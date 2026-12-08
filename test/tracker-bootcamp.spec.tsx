@@ -35,7 +35,11 @@ vi.mock("@/lib/queries/tracker", () => ({
           { id: "s2", name: "Camp School B", state: null, programmes: [{ id: "p1", name: "Bootcamp" }] },
           { id: "s3", name: "Elsewhere", state: null, programmes: [{ id: "p2", name: "Other" }] },
         ]
-      : [{ id: "f1", name: "Fellow Priya", role: "FELLOW", state: null, programmes: [{ id: "p1", name: "Bootcamp" }], schools: [{ id: "s1", name: "Camp School A" }] }],
+      : [
+          { id: "f1", name: "Fellow Priya", role: "FELLOW", state: null, programmes: [{ id: "p1", name: "Bootcamp" }], schools: [{ id: "s1", name: "Camp School A" }] },
+          { id: "f2", name: "Fellow Ravi", role: "FELLOW", state: null, programmes: [{ id: "p1", name: "Bootcamp" }], schools: [{ id: "s2", name: "Camp School B" }] },
+          { id: "z1", name: "ZM Kala", role: "ZONAL_MANAGER", state: null, programmes: [{ id: "p1", name: "Bootcamp" }], schools: [{ id: "s2", name: "Camp School B" }] },
+        ],
   }),
 }));
 vi.mock("@/lib/queries/batches", () => ({
@@ -45,6 +49,7 @@ vi.mock("@/lib/queries/batches", () => ({
       { id: "b2", name: "Evening", school_id: "s1", school_name: "Camp School A", programme_id: "p1", member_count: 300 },
       { id: "b3", name: "Other batch", school_id: "s2", school_name: "Camp School B", programme_id: "p1", member_count: 10 },
       { id: "b4", name: "Wrong programme", school_id: "s3", school_name: "Elsewhere", programme_id: "p2", member_count: 10 },
+      { id: "b5", name: "JEE Camp", school_id: null, school_name: null, programme_id: "p1", member_count: 35 },
     ],
   }),
 }));
@@ -82,7 +87,7 @@ describe("builder: Programme → Target → schools with their batches, start/en
     fireEvent.click(schoolA);
     expect(schoolA.checked).toBe(true);
     // Its in-charge is picked under "Who fills this in?".
-    expect((screen.getByLabelText("Fellow Priya") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText(/^Fellow Priya/) as HTMLInputElement).checked).toBe(true);
 
     // Open its batches and drop one: the school turns partial (–), one batch remains.
     fireEvent.click(screen.getByRole("button", { name: "Batches of Camp School A" }));
@@ -113,7 +118,7 @@ describe("builder: Programme → Target → schools with their batches, start/en
     fireEvent.click(screen.getByRole("button", { name: /Deselect all 2 schools/ }));
     expect((screen.getByLabelText("Camp School B") as HTMLInputElement).checked).toBe(false);
     // Unticking the schools takes the auto-picked in-charge back out too.
-    expect((screen.getByLabelText("Fellow Priya") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText(/^Fellow Priya/) as HTMLInputElement).checked).toBe(false);
   });
 });
 
@@ -263,14 +268,14 @@ describe("school/batch picker review fixes", () => {
     fireEvent.change(screen.getByDisplayValue("Choose a programme…"), { target: { value: "p1" } });
     fireEvent.change(screen.getByDisplayValue(/Staff/), { target: { value: "student" } });
     // Hand-pick the in-charge first.
-    fireEvent.click(screen.getByLabelText("Fellow Priya"));
+    fireEvent.click(screen.getByLabelText(/^Fellow Priya/));
     fireEvent.click(screen.getByRole("button", { name: "Batches of Camp School A" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Morning" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Evening" }));
     expect((screen.getByLabelText("Camp School A") as HTMLInputElement).checked).toBe(true);
     // Untick the school: the batches go, the hand-picked person stays.
     fireEvent.click(screen.getByLabelText("Camp School A"));
-    expect((screen.getByLabelText("Fellow Priya") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText(/^Fellow Priya/) as HTMLInputElement).checked).toBe(true);
     // The batch list is still open from before.
     fireEvent.click(screen.getByRole("checkbox", { name: "Morning" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Evening" }));
@@ -300,7 +305,7 @@ describe("Batches list grouped by school", () => {
     fireEvent.click(screen.getByLabelText("Group by school"));
     expect(screen.getByRole("checkbox", { name: "Morning" })).toBeTruthy();
     // Picking a school's batches also auto-picks that school's in-charge.
-    expect((screen.getByLabelText("Fellow Priya") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText(/^Fellow Priya/) as HTMLInputElement).checked).toBe(true);
     fireEvent.change(screen.getByPlaceholderText("Monthly Report"), { target: { value: "Att" } });
     assign.mockClear();
     fireEvent.click(screen.getByRole("button", { name: /create & publish/i }));
@@ -320,5 +325,72 @@ describe("Batches cascade keeps every school while you pick", () => {
     // Ticking a school whole in the Schools list above does narrow it.
     fireEvent.click(screen.getByLabelText("Camp School B"));
     expect(screen.queryByLabelText("All batches of Camp School A")).toBeNull();
+  });
+});
+
+describe("Who fills this in? with independent batches", () => {
+  const open = () => {
+    render(<TrackerBuilder canAuthor />);
+    fireEvent.change(screen.getByDisplayValue("Choose a programme…"), { target: { value: "p1" } });
+    fireEvent.change(screen.getByDisplayValue(/Staff/), { target: { value: "student" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Batches \(/ }));
+    fireEvent.click(screen.getByLabelText("Group by school"));
+  };
+  const box = (name: string) => screen.queryByLabelText(new RegExp(`^${name}`)) as HTMLInputElement | null;
+
+  it("a mixed pick keeps everyone visible; the school batch's in-charge stays auto-ticked", async () => {
+    open();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Morning" }));
+    // School-tied batch alone: narrowed to its school.
+    expect(box("Fellow Priya")?.checked).toBe(true);
+    expect(box("Fellow Ravi")).toBeNull();
+    expect(box("ZM Kala")).toBeNull();
+    // Adding an independent batch lifts the narrowing; nobody new is ticked for you.
+    fireEvent.click(screen.getByRole("checkbox", { name: "JEE Camp" }));
+    expect(box("Fellow Priya")?.checked).toBe(true);
+    expect(box("Fellow Ravi")?.checked).toBe(false);
+    expect(box("ZM Kala")?.checked).toBe(false);
+    // Removing it brings the narrowing back.
+    fireEvent.click(screen.getByRole("checkbox", { name: "JEE Camp" }));
+    expect(box("Fellow Ravi")).toBeNull();
+    // A ZM ticked while the list was open stays picked once it is narrowed out of view.
+    fireEvent.click(screen.getByRole("checkbox", { name: "JEE Camp" }));
+    fireEvent.click(screen.getByLabelText(/^ZM Kala/));
+    fireEvent.click(screen.getByRole("checkbox", { name: "JEE Camp" }));
+    expect(box("ZM Kala")).toBeNull();
+    expect(screen.getByText(/1 hidden by the filters above/)).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("Monthly Report"), { target: { value: "Att" } });
+    assign.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /create & publish/i }));
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    const [, doers, scope] = assign.mock.calls[0];
+    expect([...doers].sort()).toEqual(["f1", "z1"]);
+    expect(scope).toEqual({ schoolIds: [], batchIds: ["b1"] });
+  });
+
+  it("an independent batch alone hides nobody, auto-ticks nobody, and sends the hand-picked ZM", async () => {
+    open();
+    fireEvent.click(screen.getByRole("checkbox", { name: "JEE Camp" }));
+    for (const n of ["Fellow Priya", "Fellow Ravi", "ZM Kala"]) expect(box(n)?.checked).toBe(false);
+    fireEvent.click(screen.getByLabelText(/^ZM Kala/));
+    fireEvent.change(screen.getByPlaceholderText("Monthly Report"), { target: { value: "Att" } });
+    assign.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /create & publish/i }));
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    expect(assign.mock.calls[0].slice(1)).toEqual([["z1"], { schoolIds: [], batchIds: ["b5"] }]);
+  });
+
+  it("an independent batch plus a whole school: nobody hidden, the school's in-charge auto-ticked, both sent", async () => {
+    open();
+    fireEvent.click(screen.getByLabelText("Camp School B"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "JEE Camp" }));
+    expect(box("Fellow Ravi")?.checked).toBe(true);
+    expect(box("Fellow Priya")?.checked).toBe(false);
+    expect(box("ZM Kala")?.checked).toBe(false);
+    fireEvent.change(screen.getByPlaceholderText("Monthly Report"), { target: { value: "Att" } });
+    assign.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /create & publish/i }));
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    expect(assign.mock.calls[0].slice(1)).toEqual([["f2"], { schoolIds: ["s2"], batchIds: ["b5"] }]);
   });
 });
