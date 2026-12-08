@@ -196,10 +196,14 @@ export function TrackerBuilder({
   }
   const onProgramme = (v: string) => { setProgrammeId(v); onPick({ schoolIds: [], batchIds: [] }); };
   // Every school the pick touches, whole or through one of its batches — narrows the people list.
+  // An independent batch (no school: JEE, NEET, a camp) draws students from schools we can't
+  // name here, so picking one turns the narrowing off; otherwise its fellows and ZMs are hidden.
   const coveredSchoolIds = useMemo(() => {
+    const picked = batchOpts.filter((b) => batchIds.includes(b.id));
+    const independent = picked.some((b) => !b.schoolId);
     const out = new Set(schoolIds);
-    for (const id of batchIds) { const sid = batchOpts.find((b) => b.id === id)?.schoolId; if (sid) out.add(sid); }
-    return [...out];
+    picked.forEach((b) => { if (b.schoolId) out.add(b.schoolId); });
+    return independent ? [] : [...out];
   }, [schoolIds, batchIds, batchOpts]);
 
   const submittingRef = useRef(false);
