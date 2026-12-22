@@ -9,6 +9,7 @@ import { useInvalidate } from "@/lib/mutations/invalidation";
 import { useStaffProfile } from "@/lib/queries/users";
 import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
+import { useT } from "@/lib/i18n";
 import { RoleBadge } from "../_components/role-badge";
 import { card, Kpi, BRAND, muted, formatDate } from "./_components/section-card";
 import {
@@ -23,6 +24,7 @@ const backLinkStyle: React.CSSProperties = { fontSize: "13px", fontWeight: 700, 
  * page never decides permissions itself.
  */
 export default function StaffProfilePage() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data, isPending, error } = useStaffProfile(id);
@@ -36,7 +38,7 @@ export default function StaffProfilePage() {
       <div>
         <BackLink fallback="/dashboard/user-management" style={backLinkStyle} />
         <p style={{ color: BRAND.red, fontWeight: 600, marginTop: "16px" }}>
-          {error instanceof Error ? error.message : "User not found."}
+          {t(error instanceof Error ? error.message : "User not found.")}
         </p>
       </div>
     );
@@ -45,7 +47,7 @@ export default function StaffProfilePage() {
     return (
       <div>
         <BackLink fallback="/dashboard/user-management" style={backLinkStyle} />
-        <p style={{ ...muted, marginTop: "16px" }}>Loading profile…</p>
+        <p style={{ ...muted, marginTop: "16px" }}>{t("Loading profile…")}</p>
       </div>
     );
   }
@@ -54,7 +56,7 @@ export default function StaffProfilePage() {
   const meta = [
     ...user.programmes.map((p) => p.name),
     user.zone, user.district, user.state,
-    user.status === "ACTIVE" ? null : user.status,
+    user.status === "ACTIVE" ? null : t(user.status),
   ].filter(Boolean) as string[];
   const callerId = me?.user?.id ?? "";
   // The per-person list (TeamPanel) only exists for tracker authors; everyone else
@@ -80,7 +82,7 @@ export default function StaffProfilePage() {
               style={{ marginLeft: "auto", padding: "8px 14px", borderRadius: "10px", border: "1px solid rgba(3,72,82,0.15)",
                        background: "#fff", fontWeight: 700, fontSize: "13px", color: BRAND.dark, cursor: "pointer" }}
             >
-              Manage user
+              {t("Manage user")}
             </button>
           )}
         </div>
@@ -88,18 +90,18 @@ export default function StaffProfilePage() {
           <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)", margin: "8px 0 0" }}>{meta.join(" · ")}</p>
         )}
         <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)", margin: "4px 0 0" }}>
-          Joined {formatDate(user.created_at)} · Last check-in {formatDate(user.last_check_in_at)}
-          {user.email !== undefined && <> · {user.email ?? "no email"}</>}
-          {user.phone !== undefined && <> · {user.phone ?? "no phone"}</>}
+          {t("Joined {joined} · Last check-in {checkIn}", { joined: formatDate(user.created_at, t), checkIn: formatDate(user.last_check_in_at, t) })}
+          {user.email !== undefined && <> · {user.email ?? t("no email")}</>}
+          {user.phone !== undefined && <> · {user.phone ?? t("no phone")}</>}
         </p>
       </div>
 
       <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))" }}>
-        {tracker && <Kpi label="Open tasks" value={String(tracker.counts.total - tracker.counts.done)} />}
-        {tracker && <Kpi label="Overdue" value={String(tracker.counts.overdue)} />}
-        {doubts && <Kpi label="Open doubts" value={String(doubts.open_for_responsibility)} />}
-        {schools && <Kpi label="Schools" value={String(schools.total)} />}
-        <Kpi label="Direct reports" value={String(org.reports_total)} />
+        {tracker && <Kpi label={t("Open tasks")} value={String(tracker.counts.total - tracker.counts.done)} />}
+        {tracker && <Kpi label={t("Overdue")} value={String(tracker.counts.overdue)} />}
+        {doubts && <Kpi label={t("Open doubts")} value={String(doubts.open_for_responsibility)} />}
+        {schools && <Kpi label={t("Schools")} value={String(schools.total)} />}
+        <Kpi label={t("Direct reports")} value={String(org.reports_total)} />
       </div>
 
       <OrgSection org={org} />

@@ -13,6 +13,8 @@ import {
 } from "@/app/dashboard/role-management/role-management.utils";
 import { clearUserCache } from "@/hooks/use-current-user";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 interface UserOverrideEditorProps {
   userId: string;
@@ -27,6 +29,7 @@ function actionOf(permCode: string): string {
 }
 
 export function UserOverrideEditor({ userId, callerId }: UserOverrideEditorProps) {
+  const t = useT();
   const [modules, setModules] = useState<CatalogueModule[]>([]);
   const [overrides, setOverrides] = useState<Override[]>([]);
   const [effective, setEffective] = useState<EffectivePermissions | null>(null);
@@ -157,7 +160,7 @@ export function UserOverrideEditor({ userId, callerId }: UserOverrideEditorProps
       setEffective(eff);
       setSaveOk(true);
     } catch (e) {
-      setSaveErr(e instanceof Error ? e.message : "Save failed.");
+      setSaveErr(e instanceof Error ? e.message : msg("Save failed."));
     } finally {
       setSaving(false);
     }
@@ -210,15 +213,15 @@ export function UserOverrideEditor({ userId, callerId }: UserOverrideEditorProps
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: isMobile ? "12px 14px" : "14px 18px" }}>
           {loading ? (
-            <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)" }}>Loading permissions…</p>
+            <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)" }}>{t("Loading permissions…")}</p>
           ) : (
             <>
               <p style={{ fontFamily: "var(--font-heading)", fontSize: "15px", fontWeight: 700, color: "#034852", margin: "0 0 12px" }}>{selectedModuleName}</p>
               <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                 {selectedModule === "scope" ? (
                   <>
-                    <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.6)" }}>Choose one scope. Other permission overrides stay as configured.</p>
-                    <div role="radiogroup" aria-label="User scope">
+                    <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.6)" }}>{t("Choose one scope. Other permission overrides stay as configured.")}</p>
+                    <div role="radiogroup" aria-label={t("User scope")}>
                       {selectedMod?.permissions.map(permission => (
                         <label key={permission.code} style={{ display: "flex", gap: 10, padding: "10px 12px", fontSize: 13 }}>
                           <input type="radio" name={`user-scope-${userId}`} value={permission.code} checked={selectedScope === permission.code} onChange={() => selectScope(permission.code)} disabled={saving} />
@@ -226,8 +229,8 @@ export function UserOverrideEditor({ userId, callerId }: UserOverrideEditorProps
                         </label>
                       ))}
                     </div>
-                    <button type="button" disabled={saving || !selectedScopeOverride} onClick={() => selectScope(null)} style={{ alignSelf: "flex-start", padding: "8px 12px" }}>Reset scope to role default</button>
-                    {pendingScope?.[1] === "CLEAR" && <p style={{ fontSize: 12 }}>Saving will restore the role&apos;s default scope.</p>}
+                    <button type="button" disabled={saving || !selectedScopeOverride} onClick={() => selectScope(null)} style={{ alignSelf: "flex-start", padding: "8px 12px" }}>{t("Reset scope to role default")}</button>
+                    {pendingScope?.[1] === "CLEAR" && <p style={{ fontSize: 12 }}>{t("Saving will restore the role's default scope.")}</p>}
                   </>
                 ) : selectedActions.map((action) => {
                   const permCode = `${selectedModule}.${action}`;
@@ -245,15 +248,15 @@ export function UserOverrideEditor({ userId, callerId }: UserOverrideEditorProps
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "12px", gap: "10px", flexWrap: "wrap" }}>
         <div>
-          {saveErr && <span style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600 }}>{saveErr}</span>}
-          {saveOk && !dirty && <span style={{ fontSize: "12px", color: "#0abe62", fontWeight: 600 }}>Saved. Takes effect on the user&apos;s next refresh.</span>}
+          {saveErr && <span style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600 }}>{t(saveErr)}</span>}
+          {saveOk && !dirty && <span style={{ fontSize: "12px", color: "#0abe62", fontWeight: 600 }}>{t("Saved. Takes effect on the user's next refresh.")}</span>}
         </div>
         <button
           onClick={() => void handleSave()}
           disabled={saving || !dirty}
           style={{ padding: "9px 18px", border: "none", borderRadius: "10px", background: "linear-gradient(135deg, #0abe62 0%, #006d6c 100%)", color: "#fff", fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "13px", cursor: "pointer", opacity: saving || !dirty ? 0.5 : 1 }}
         >
-          {saving ? "Saving…" : dirty ? `Save (${pendingCount})` : "Saved"}
+          {saving ? t("Saving…") : dirty ? t("Save ({count})", { count: pendingCount }) : t("Saved")}
         </button>
       </div>
     </div>
@@ -261,17 +264,18 @@ export function UserOverrideEditor({ userId, callerId }: UserOverrideEditorProps
 }
 
 function PermissionRow({ action, state, isPending, onToggle, onDeny }: { action: string; state: PermState; isPending: boolean; onToggle: () => void; onDeny: () => void; }) {
+  const t = useT();
   const isAllow = state === "ALLOW";
   const isDeny = state === "DENY";
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px", borderRadius: "10px", background: isPending ? "rgba(245,158,11,0.04)" : "rgba(3,72,82,0.02)", border: isPending ? "1px solid rgba(245,158,11,0.2)" : "1px solid transparent" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-        <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852", textTransform: "capitalize" }}>{action}</span>
-        {isPending && <span style={{ fontSize: "9px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#92400e", background: "rgba(245,158,11,0.15)", padding: "2px 6px", borderRadius: "4px" }}>Unsaved</span>}
+        <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852", textTransform: "capitalize" }}>{t(action)}</span>
+        {isPending && <span style={{ fontSize: "9px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#92400e", background: "rgba(245,158,11,0.15)", padding: "2px 6px", borderRadius: "4px" }}>{t("Unsaved")}</span>}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-        <button type="button" onClick={onDeny} title={isDeny ? "Click to clear deny override" : "Click to explicitly deny"} style={{ padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, cursor: "pointer", borderWidth: "1px", borderStyle: "solid", background: isDeny ? "rgba(229,62,62,0.12)" : "transparent", borderColor: isDeny ? "rgba(229,62,62,0.4)" : "rgba(3,72,82,0.15)", color: isDeny ? "#c53030" : "rgba(3,72,82,0.35)" }}>
-          {isDeny ? "Denied" : "Deny"}
+        <button type="button" onClick={onDeny} title={isDeny ? t("Click to clear deny override") : t("Click to explicitly deny")} style={{ padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, cursor: "pointer", borderWidth: "1px", borderStyle: "solid", background: isDeny ? "rgba(229,62,62,0.12)" : "transparent", borderColor: isDeny ? "rgba(229,62,62,0.4)" : "rgba(3,72,82,0.15)", color: isDeny ? "#c53030" : "rgba(3,72,82,0.35)" }}>
+          {isDeny ? t("Denied") : t("Deny")}
         </button>
         <ToggleSwitch on={isAllow} onChange={onToggle} />
       </div>

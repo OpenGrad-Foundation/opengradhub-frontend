@@ -1,6 +1,8 @@
 'use client';
 import { Suspense } from 'react';
 import { DuplicationBrowser } from '@/components/duplication-browser';
+import { useT } from '@/lib/i18n';
 export default function CourseDuplicatePage() {
-  return <Suspense fallback={<p>Loading…</p>}><DuplicationBrowser kind='courses' /></Suspense>;
+  const t = useT();
+  return <Suspense fallback={<p>{t('Loading…')}</p>}><DuplicationBrowser kind='courses' /></Suspense>;
 }

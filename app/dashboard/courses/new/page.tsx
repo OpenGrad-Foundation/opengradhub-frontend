@@ -8,8 +8,10 @@ import { PERM } from "@/lib/permissions";
 import { createCourse } from "@/lib/api";
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import CourseMetaForm from "../_components/CourseMetaForm";
+import { useT } from "@/lib/i18n";
 
 export default function NewCoursePage() {
+  const t = useT();
   const router = useRouter();
   const { data, isLoading } = useCurrentUser();
   const { has, isLoading: permLoading } = usePermissions();
@@ -23,8 +25,8 @@ export default function NewCoursePage() {
     return (
       <PageShell>
         <div style={glassCard}>
-          <p style={label}>Access Denied</p>
-          <p style={title}>You do not have permission to create courses.</p>
+          <p style={label}>{t("Access Denied")}</p>
+          <p style={title}>{t("You do not have permission to create courses.")}</p>
         </div>
       </PageShell>
     );
@@ -49,19 +51,19 @@ export default function NewCoursePage() {
   return (
     <PageShell>
       <div style={{ marginBottom: "28px" }}>
-        <h1 style={{ ...title, fontSize: "28px", margin: 0 }}>New Course</h1>
+        <h1 style={{ ...title, fontSize: "28px", margin: 0 }}>{t("New Course")}</h1>
         {/* The other way in: start from a course another programme already
             built. Browse is read-only; the copy lands in your programme. */}
         <div style={callout}>
           <p style={{ margin: 0, fontWeight: 700, fontSize: "14px", color: "#034852" }}>
-            Already exists in another programme?
+            {t("Already exists in another programme?")}
           </p>
           <Link href="/dashboard/courses/duplicate" style={calloutBtn}>
-            Duplicate a course →
+            {t("Duplicate a course →")}
           </Link>
         </div>
       </div>
-      <CourseMetaForm onSave={handleSave} submitLabel="Save as Draft" />
+      <CourseMetaForm onSave={handleSave} submitLabel={t("Save as Draft")} />
     </PageShell>
   );
 }
@@ -71,10 +73,11 @@ function PageShell({ children }: { children: React.ReactNode }) {
 }
 
 function LoadingCard() {
+  const t = useT();
   return (
     <div style={glassCard}>
-      <p style={label}>Loading</p>
-      <p style={{ ...title, marginTop: "12px" }}>Preparing form…</p>
+      <p style={label}>{t("Loading")}</p>
+      <p style={{ ...title, marginTop: "12px" }}>{t("Preparing form…")}</p>
     </div>
   );
 }

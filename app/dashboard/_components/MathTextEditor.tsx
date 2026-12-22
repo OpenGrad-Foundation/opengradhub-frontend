@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sanitize } from "@/lib/purify";
+import { useT } from "@/lib/i18n";
 import {
   splitMathSegments,
   spliceMathSegment,
@@ -34,6 +35,7 @@ type MathSeg = Extract<MathSegment, { kind: "math" }>;
 // ── KaTeX-rendered clickable equation ──────────────────────────
 
 function KatexSpan({ latex, display, onClick }: { latex: string; display: boolean; onClick: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ function KatexSpan({ latex, display, onClick }: { latex: string; display: boolea
       ref={ref}
       role="button"
       tabIndex={0}
-      title="Click to edit equation"
+      title={t("Click to edit equation")}
       onClick={onClick}
       onKeyDown={e => { if (e.key === "Enter") onClick(); }}
       style={{
@@ -74,6 +76,7 @@ function EquationPanel({
   onSave: (latex: string) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const mfRef = useRef<MathfieldEl | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [fallback, setFallback] = useState(initialLatex);
@@ -109,7 +112,7 @@ function EquationPanel({
       background: "rgba(10,190,98,0.04)",
     }}>
       {status === "loading" && (
-        <p style={{ margin: 0, fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>Loading equation editor…</p>
+        <p style={{ margin: 0, fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>{t("Loading equation editor…")}</p>
       )}
       {status === "ready" && (
         <math-field
@@ -120,13 +123,13 @@ function EquationPanel({
       {status === "failed" && (
         <div>
           <p style={{ margin: "0 0 6px", fontSize: "12px", color: "#e53e3e" }}>
-            Equation editor failed to load — enter LaTeX directly:
+            {t("Equation editor failed to load — enter LaTeX directly:")}
           </p>
           <input
             value={fallback}
             onChange={e => setFallback(e.target.value)}
             style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", border: "1px solid rgba(3,72,82,0.2)", boxSizing: "border-box" }}
-            placeholder="e.g. \frac{1}{2}"
+            placeholder={t("e.g. \\frac{1}{2}")}
           />
         </div>
       )}
@@ -136,7 +139,7 @@ function EquationPanel({
           onClick={onCancel}
           style={{ padding: "5px 12px", borderRadius: "8px", border: "1px solid rgba(3,72,82,0.2)", background: "#fff", fontSize: "12px", fontWeight: 600, color: "#034852", cursor: "pointer" }}
         >
-          Cancel
+          {t("Cancel")}
         </button>
         <button
           type="button"
@@ -144,7 +147,7 @@ function EquationPanel({
           disabled={status === "loading"}
           style={{ padding: "5px 14px", borderRadius: "8px", border: "none", background: "#0abe62", fontSize: "12px", fontWeight: 700, color: "#fff", cursor: "pointer", opacity: status === "loading" ? 0.5 : 1 }}
         >
-          Save equation
+          {t("Save equation")}
         </button>
       </div>
     </div>
@@ -174,6 +177,7 @@ export function MathTextEditor({
   hint?: string;
   compact?: boolean;
 }) {
+  const t = useT();
   const taRef = useRef<HTMLTextAreaElement>(null);
   const cursorRef = useRef<number>(0);
   // null = closed; { seg: null } = inserting new equation
@@ -209,7 +213,7 @@ export function MathTextEditor({
             fontSize: compact ? "11px" : "12px", fontWeight: 700, cursor: "pointer",
           }}
         >
-          ƒx Equation
+          {t("ƒx Equation")}
         </button>
         {hint && <span style={{ fontSize: "10px", color: "rgba(3,72,82,0.45)" }}>{hint}</span>}
       </div>

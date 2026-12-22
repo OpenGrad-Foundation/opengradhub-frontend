@@ -30,6 +30,8 @@ import { useStudentCourses } from "@/lib/queries/students";
 import { withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n/core";
 
 const GRID_PAGE_SIZE = 6;
 const LIST_PAGE_SIZE = 10;
@@ -43,6 +45,7 @@ type AccessFilter = "ALL" | "FREE" | "PAID";
 type LockingFilter = "ALL" | "OPEN" | "SEQUENTIAL";
 
 export default function CourseCatalogue() {
+  const t = useT();
   const { data, isLoading: userLoading } = useCurrentUser();
   const { has } = usePermissions();
 
@@ -151,7 +154,7 @@ export default function CourseCatalogue() {
         setPage(response.page);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load courses.");
+      setError(err instanceof Error ? err.message : "Failed to load courses."); // i18n-ignore: translated where shown
     } finally {
       setLoading(false);
     }
@@ -259,7 +262,7 @@ export default function CourseCatalogue() {
   if (userLoading || (!isStudent && loading && !coursePage) || (isStudent && studentCoursesLoading)) {
     return (
       <PageShell>
-        <LoadingState message="Loading your course workspace..." />
+        <LoadingState message={t("Loading your course workspace...")} />
       </PageShell>
     );
   }
@@ -277,7 +280,7 @@ export default function CourseCatalogue() {
             className="text-[28px] font-bold text-[var(--dark-teal)]"
             style={{ fontFamily: "var(--font-heading)", margin: 0 }}
           >
-            Courses
+            {t("Courses")}
           </h1>
         </div>
 
@@ -287,26 +290,26 @@ export default function CourseCatalogue() {
               <ViewToggleButton
                 active={viewMode === "grid"}
                 icon={<LayoutGrid size={14} />}
-                label="Grid"
+                label={t("Grid")}
                 onClick={() => handleViewModeChange("grid")}
               />
               <ViewToggleButton
                 active={viewMode === "list"}
                 icon={<List size={14} />}
-                label="List"
+                label={t("List")}
                 onClick={() => handleViewModeChange("list")}
               />
             </div>
           )}
 
-          {canCreate && <Link href="/dashboard/courses/duplicate" className="text-sm font-semibold text-[var(--teal)]">Browse to duplicate</Link>}
+          {canCreate && <Link href="/dashboard/courses/duplicate" className="text-sm font-semibold text-[var(--teal)]">{t("Browse to duplicate")}</Link>}
           {canCreate && (
             <Link
               href="/dashboard/courses/new"
               className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(135deg,var(--green),var(--teal))] px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(10,190,98,0.25)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(10,190,98,0.32)]"
             >
               <Plus size={16} />
-              New Course
+              {t("New Course")}
             </Link>
           )}
         </div>
@@ -317,23 +320,23 @@ export default function CourseCatalogue() {
           {showStatusTabs && (
             <div
               role="tablist"
-              aria-label="Course status"
+              aria-label={t("Course status")}
               className="flex w-full items-center gap-1 overflow-x-auto border-b border-[rgba(3,72,82,0.1)]"
             >
               <CourseTabButton
                 active={tab === "PUBLISHED"}
-                label="Courses"
+                label={t("Courses")}
                 onClick={() => handleTabChange("PUBLISHED")}
               />
               <CourseTabButton
                 active={tab === "DRAFTS"}
-                label="Course Drafts"
+                label={t("Course Drafts")}
                 count={draftCount}
                 onClick={() => handleTabChange("DRAFTS")}
               />
               <CourseTabButton
                 active={tab === "ARCHIVED"}
-                label="Archived"
+                label={t("Archived")}
                 count={archivedCount}
                 onClick={() => handleTabChange("ARCHIVED")}
               />
@@ -346,7 +349,7 @@ export default function CourseCatalogue() {
               <input
                 value={searchInput}
                 onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder={isStudent ? "Search courses..." : "Search by title or description..."}
+                placeholder={isStudent ? t("Search courses...") : t("Search by title or description...")}
                 className="w-full border-0 bg-transparent text-xs text-[var(--dark-teal)] outline-none placeholder:text-[rgba(3,72,82,0.42)]"
               />
             </label>
@@ -355,12 +358,12 @@ export default function CourseCatalogue() {
               <div className="flex items-center justify-between gap-3 rounded-xl border border-[rgba(3,72,82,0.1)] bg-[rgba(248,250,251,0.9)] px-3 py-2 text-xs text-[rgba(3,72,82,0.72)]">
                 <div className="flex items-center gap-1.5">
                   <SlidersHorizontal size={13} className="text-[var(--teal)]" />
-                  <span>{activeFilterCount} active filters</span>
+                  <span>{t("{n} active filters", { n: activeFilterCount })}</span>
                 </div>
                 {loading ? (
                   <span className="inline-flex items-center gap-1.5 text-[var(--teal)]">
                     <RefreshCw size={11} className="animate-spin" />
-                    Refreshing
+                    {t("Refreshing")}
                   </span>
                 ) : null}
               </div>
@@ -370,33 +373,33 @@ export default function CourseCatalogue() {
           {!isStudent && (
             <div className="flex flex-wrap items-center gap-2">
               <FilterSelect
-                label="Programme"
+                label={t("Programme")}
                 value={programmeFilter}
                 onChange={(value) => handleProgrammeChange(value as ProgrammeFilter)}
-                options={[{ value: "ALL", label: "All programmes" }, ...PROGRAMME_KINDS]}
+                options={[{ value: "ALL", label: t("All programmes") }, ...PROGRAMME_KINDS]}
               />
               <FilterSelect
-                label="Access"
+                label={t("Access")}
                 value={accessFilter}
                 onChange={(value) => handleAccessChange(value as AccessFilter)}
                 options={[
-                  { value: "ALL", label: "All access" },
-                  { value: "FREE", label: "Free" },
-                  { value: "PAID", label: "Paid" },
+                  { value: "ALL", label: t("All access") },
+                  { value: "FREE", label: t("Free") },
+                  { value: "PAID", label: t("Paid") },
                 ]}
               />
               <FilterSelect
-                label="Locking"
+                label={t("Locking")}
                 value={lockingFilter}
                 onChange={(value) => handleLockingChange(value as LockingFilter)}
                 options={[
-                  { value: "ALL", label: "All structures" },
-                  { value: "OPEN", label: "Open" },
-                  { value: "SEQUENTIAL", label: "Sequential" },
+                  { value: "ALL", label: t("All structures") },
+                  { value: "OPEN", label: t("lock::Open") },
+                  { value: "SEQUENTIAL", label: t("Sequential") },
                 ]}
               />
               <div className="flex items-center flex-wrap gap-1.5 rounded-lg border border-[rgba(3,72,82,0.15)] bg-white px-2.5 py-1.5 shadow-sm focus-within:border-[rgba(10,190,98,0.4)] min-h-[34px]">
-                <span className="text-[11px] font-semibold tracking-wide text-[rgba(3,72,82,0.6)] uppercase">Tags</span>
+                <span className="text-[11px] font-semibold tracking-wide text-[rgba(3,72,82,0.6)] uppercase">{t("Tags")}</span>
                 {tagsFilter.map(tag => (
                   <span
                     key={tag}
@@ -406,7 +409,7 @@ export default function CourseCatalogue() {
                     <button
                       type="button"
                       onClick={() => {
-                        setTagsFilter(tagsFilter.filter(t => t !== tag));
+                        setTagsFilter(tagsFilter.filter(x => x !== tag));
                         setPage(1);
                       }}
                       className="flex items-center justify-center text-[var(--teal)] hover:text-[var(--dark-teal)]"
@@ -417,7 +420,7 @@ export default function CourseCatalogue() {
                 ))}
                 <input
                   type="text"
-                  placeholder={tagsFilter.length === 0 ? "e.g. Maths, Science" : ""}
+                  placeholder={tagsFilter.length === 0 ? t("e.g. Maths, Science") : ""}
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -443,7 +446,7 @@ export default function CourseCatalogue() {
                 className="inline-flex items-center justify-center gap-1 rounded-lg border border-dashed border-[rgba(3,72,82,0.18)] bg-white px-2.5 py-1.5 text-xs font-medium text-[rgba(3,72,82,0.72)] transition hover:border-[rgba(3,72,82,0.3)] hover:text-[var(--dark-teal)]"
               >
                 <FilterX size={12} />
-                Reset
+                {t("Reset")}
               </button>
             </div>
           )}
@@ -451,7 +454,7 @@ export default function CourseCatalogue() {
           {(!isStudent && coursePage && coursePage.total_pages > 1) && (
              <div className="mt-2 flex flex-col items-center justify-between gap-4 border-t border-[rgba(3,72,82,0.06)] pt-4 sm:flex-row">
                 <span className="text-xs text-[rgba(3,72,82,0.68)]">
-                  {rangeLabel(coursePage)}
+                  {rangeLabel(coursePage, t)}
                 </span>
                 <PaginationBar
                   currentPage={coursePage.page}
@@ -465,37 +468,37 @@ export default function CourseCatalogue() {
 
       {pageError ? (
         <section className="mt-6">
-          <StateCard eyebrow="Error" title={pageError} description="Try refreshing or adjusting the filters." />
+          <StateCard eyebrow={t("Error")} title={t(pageError)} description={t("Try refreshing or adjusting the filters.")} />
         </section>
       ) : isStudent ? (
         <StudentCoursesSection courses={visibleStudentCourses} searchTerm={deferredSearch.trim()} />
       ) : managementCourses.length === 0 ? (
         <section className="mt-6">
           <StateCard
-            eyebrow={draftsTab ? "No Drafts" : archivedTab ? "Nothing Archived" : "No Courses"}
+            eyebrow={draftsTab ? t("No Drafts") : archivedTab ? t("Nothing Archived") : t("No Courses")}
             title={
               activeFilterCount > 0
                 ? draftsTab
-                  ? "No drafts match the current filters."
+                  ? t("No drafts match the current filters.")
                   : archivedTab
-                  ? "No archived courses match the current filters."
-                  : "No courses match the current filters."
+                  ? t("No archived courses match the current filters.")
+                  : t("No courses match the current filters.")
                 : draftsTab
-                ? "No draft courses."
+                ? t("No draft courses.")
                 : archivedTab
-                ? "No archived courses."
-                : "No courses found."
+                ? t("No archived courses.")
+                : t("No courses found.")
             }
             description={
               activeFilterCount > 0
-                ? "Try widening the filters or clearing the search."
+                ? t("Try widening the filters or clearing the search.")
                 : draftsTab
-                ? "Courses stay here until they are published. Drafts are not visible to students."
+                ? t("Courses stay here until they are published. Drafts are not visible to students.")
                 : archivedTab
-                ? "Archive a course from its management page to retire it without deleting it."
+                ? t("Archive a course from its management page to retire it without deleting it.")
                 : canCreate
-                ? 'Create your first course from "New Course" to start managing content here.'
-                : "Check back soon for available courses."
+                ? t('Create your first course from "New Course" to start managing content here.')
+                : t("Check back soon for available courses.")
             }
           />
         </section>
@@ -532,16 +535,17 @@ function StudentCoursesSection({
   courses: StudentCourse[];
   searchTerm: string;
 }) {
+  const t = useT();
   if (courses.length === 0) {
     return (
       <section className="mt-6">
         <StateCard
-          eyebrow="No Courses"
-          title={searchTerm ? "No enrolled courses match your search." : "No courses assigned yet."}
+          eyebrow={t("No Courses")}
+          title={searchTerm ? t("No enrolled courses match your search.") : t("No courses assigned yet.")}
           description={
             searchTerm
-              ? "Try a different keyword."
-              : "Your administrator will enrol you in courses when they are ready."
+              ? t("Try a different keyword.")
+              : t("Your administrator will enrol you in courses when they are ready.")
           }
         />
       </section>
@@ -566,6 +570,7 @@ function ManagerCourseCard({
   canManage: boolean;
   callerId: string | null;
 }) {
+  const t = useT();
   const currentUrl = useCurrentUrl();
   // Per-course authority. Both flags are present only in the management list
   // view; an absent flag keeps legacy behaviour.
@@ -584,24 +589,24 @@ function ManagerCourseCard({
           <div className="flex-1">
             <div className="flex flex-wrap gap-1.5">
               <Badge tone="dark">{course.programme_type}</Badge>
-              <Badge tone={course.access_type === "PAID" ? "sun" : "mint"}>{course.access_type}</Badge>
-              {isShared && <Badge tone="mint">Shared</Badge>}
+              <Badge tone={course.access_type === "PAID" ? "sun" : "mint"}>{t(course.access_type)}</Badge>
+              {isShared && <Badge tone="mint">{t("Shared")}</Badge>}
               {canManage && !manageable && editableContent && (
-                <Badge tone="mint">Content edit</Badge>
+                <Badge tone="mint">{t("Content edit")}</Badge>
               )}
               {canManage && !manageable && !editableContent && (
-                <Badge tone="gray">View only</Badge>
+                <Badge tone="gray">{t("View only")}</Badge>
               )}
             </div>
             <h2 className="mt-3 line-clamp-2 text-base font-semibold leading-snug">{course.title}</h2>
           </div>
-          <Badge tone={statusTone(course.status)}>{course.status}</Badge>
+          <Badge tone={statusTone(course.status)}>{t(course.status)}</Badge>
         </div>
       </div>
 
       <div className="flex flex-1 flex-col p-4">
         <p className="line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-[rgba(3,72,82,0.7)]">
-          {course.description ?? "No description added yet."}
+          {course.description ?? t("No description added yet.")}
         </p>
 
         {course.tags && course.tags.length > 0 && (
@@ -615,10 +620,10 @@ function ManagerCourseCard({
         )}
 
         <dl className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-[rgba(248,250,251,0.95)] p-3">
-          <Metric label="Lessons" value={`${course.lesson_count}`} />
-          <Metric label="Quizzes" value={`${course.quiz_count ?? 0}`} />
-          <Metric label="Structure" value={course.locking_mode} />
-          <Metric label="Created" value={formatCompactDate(course.created_at)} />
+          <Metric label={t("Lessons")} value={`${course.lesson_count}`} />
+          <Metric label={t("Quizzes")} value={`${course.quiz_count ?? 0}`} />
+          <Metric label={t("Structure")} value={t(course.locking_mode)} />
+          <Metric label={t("Created")} value={formatCompactDate(course.created_at, t)} />
         </dl>
 
         <div className="mt-4 flex flex-wrap gap-1.5">
@@ -630,7 +635,7 @@ function ManagerCourseCard({
                 : "border border-[rgba(3,72,82,0.16)] text-[var(--dark-teal)] hover:border-[rgba(3,72,82,0.3)] hover:bg-[rgba(3,72,82,0.03)]"
             }`}
           >
-            {manageable ? "Manage" : editableContent ? "Edit content" : "Open"}
+            {manageable ? t("Manage") : editableContent ? t("Edit content") : t("Open")}
           </Link>
         </div>
       </div>
@@ -647,6 +652,7 @@ function CourseTable({
   canManage: boolean;
   callerId: string | null;
 }) {
+  const t = useT();
   const currentUrl = useCurrentUrl();
   return (
     <div className="overflow-hidden rounded-[1.75rem] border border-[rgba(3,72,82,0.08)] bg-white shadow-[0_18px_40px_rgba(3,72,82,0.06)]">
@@ -654,14 +660,14 @@ function CourseTable({
         <table className="min-w-full border-collapse text-left">
           <thead className="bg-[rgba(248,250,251,0.96)]">
             <tr className="text-xs uppercase tracking-[0.18em] text-[rgba(3,72,82,0.5)]">
-              <TableHead>Course</TableHead>
-              <TableHead>Programme</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Access</TableHead>
-              <TableHead>Structure</TableHead>
-              <TableHead>Lessons</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead>{t("Course")}</TableHead>
+              <TableHead>{t("Programme")}</TableHead>
+              <TableHead>{t("Status")}</TableHead>
+              <TableHead>{t("Access")}</TableHead>
+              <TableHead>{t("Structure")}</TableHead>
+              <TableHead>{t("Lessons")}</TableHead>
+              <TableHead>{t("Created")}</TableHead>
+              <TableHead>{t("Actions")}</TableHead>
             </tr>
           </thead>
           <tbody>
@@ -674,7 +680,7 @@ function CourseTable({
                   <div className="max-w-[18rem]">
                     <p className="font-semibold">{course.title}</p>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-[rgba(3,72,82,0.58)]">
-                      {course.description ?? "No description added yet."}
+                      {course.description ?? t("No description added yet.")}
                     </p>
                     {course.tags && course.tags.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -692,18 +698,18 @@ function CourseTable({
                 </td>
                 <td className="px-5 py-4">
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge tone={statusTone(course.status)}>{course.status}</Badge>
+                    <Badge tone={statusTone(course.status)}>{t(course.status)}</Badge>
                     {Boolean(course.can_manage) && callerId !== null && course.created_by !== callerId && (
-                      <Badge tone="mint">Shared</Badge>
+                      <Badge tone="mint">{t("Shared")}</Badge>
                     )}
-                    {canManage && !manageable && editableContent && <Badge tone="mint">Content edit</Badge>}
-                    {canManage && !manageable && !editableContent && <Badge tone="gray">View only</Badge>}
+                    {canManage && !manageable && editableContent && <Badge tone="mint">{t("Content edit")}</Badge>}
+                    {canManage && !manageable && !editableContent && <Badge tone="gray">{t("View only")}</Badge>}
                   </div>
                 </td>
-                <td className="px-5 py-4 text-[rgba(3,72,82,0.72)]">{course.access_type}</td>
-                <td className="px-5 py-4 text-[rgba(3,72,82,0.72)]">{course.locking_mode}</td>
+                <td className="px-5 py-4 text-[rgba(3,72,82,0.72)]">{t(course.access_type)}</td>
+                <td className="px-5 py-4 text-[rgba(3,72,82,0.72)]">{t(course.locking_mode)}</td>
                 <td className="px-5 py-4 font-medium">{course.lesson_count}</td>
-                <td className="px-5 py-4 text-[rgba(3,72,82,0.72)]">{formatCompactDate(course.created_at)}</td>
+                <td className="px-5 py-4 text-[rgba(3,72,82,0.72)]">{formatCompactDate(course.created_at, t)}</td>
                 <td className="px-5 py-4">
                   <div className="flex flex-wrap gap-2">
                     <Link
@@ -714,7 +720,7 @@ function CourseTable({
                           : "border border-[rgba(3,72,82,0.14)] text-[var(--dark-teal)] hover:border-[rgba(3,72,82,0.28)] hover:bg-[rgba(3,72,82,0.03)]"
                       }`}
                     >
-                      {manageable ? "Manage" : editableContent ? "Edit content" : "Open"}
+                      {manageable ? t("Manage") : editableContent ? t("Edit content") : t("Open")}
                     </Link>
                   </div>
                 </td>
@@ -818,6 +824,7 @@ function PaginationBar({
 }
 
 function StudentCourseCard({ course }: { course: StudentCourse }) {
+  const t = useT();
   const currentUrl = useCurrentUrl();
   const completion = Math.max(0, Math.min(100, course.completion_percent));
 
@@ -830,7 +837,7 @@ function StudentCourseCard({ course }: { course: StudentCourse }) {
         <div className="flex items-start justify-between gap-2">
           <Badge tone="dark">{course.programme_type}</Badge>
           <Badge tone={completion === 100 ? "mint" : "dark"}>
-            {completion === 100 ? "Complete" : `${completion}%`}
+            {completion === 100 ? t("Complete") : `${completion}%`}
           </Badge>
         </div>
         <h2 className="relative mt-3 text-base font-semibold leading-snug">{course.title}</h2>
@@ -839,9 +846,9 @@ function StudentCourseCard({ course }: { course: StudentCourse }) {
       <div className="p-4">
         <div className="flex items-center justify-between text-xs text-[rgba(3,72,82,0.72)]">
           <span>
-            {course.completed_lessons} / {course.total_lessons} lessons
+            {t("{done} / {total} lessons", { done: course.completed_lessons, total: course.total_lessons })}
           </span>
-          <span className="font-semibold text-[var(--teal)]">{completion}% complete</span>
+          <span className="font-semibold text-[var(--teal)]">{t("{percent}% complete", { percent: completion })}</span>
         </div>
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[rgba(3,72,82,0.08)]">
           <div
@@ -966,6 +973,7 @@ function PageShell({ children }: { children: ReactNode }) {
 }
 
 function LoadingState({ message }: { message: string }) {
+  const t = useT();
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
       <div className="rounded-[1.75rem] border border-[rgba(3,72,82,0.08)] bg-white px-8 py-8 text-center shadow-[0_18px_36px_rgba(3,72,82,0.08)]">
@@ -973,7 +981,7 @@ function LoadingState({ message }: { message: string }) {
           <RefreshCw size={20} className="animate-spin" />
         </div>
         <p className="mt-4 text-[0.7rem] font-bold uppercase tracking-[0.28em] text-[var(--light-teal)]">
-          Loading
+          {t("Loading")}
         </p>
         <p className="mt-2 text-lg font-semibold text-[var(--dark-teal)]">{message}</p>
       </div>
@@ -1054,21 +1062,21 @@ function statusTone(status: string): "green" | "sun" | "gray" | "red" {
   return "gray";
 }
 
-function formatCompactDate(value: string) {
+function formatCompactDate(value: string, t: Translate) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "--";
 
-  return new Intl.DateTimeFormat("en-IN", {
+  return new Intl.DateTimeFormat(t.dateLocale("en-IN"), {
     day: "2-digit",
     month: "short",
     year: "numeric",
   }).format(date);
 }
 
-function rangeLabel(page: PaginatedCoursesResponse | null) {
-  if (!page || page.total === 0) return "Showing 0 courses";
+function rangeLabel(page: PaginatedCoursesResponse | null, t: Translate) {
+  if (!page || page.total === 0) return t("Showing 0 courses");
 
   const start = (page.page - 1) * page.page_size + 1;
   const end = Math.min(page.total, start + page.page_size - 1);
-  return `Showing ${start}-${end} of ${page.total} courses`;
+  return t("Showing {start}-{end} of {total} courses", { start, end, total: page.total });
 }

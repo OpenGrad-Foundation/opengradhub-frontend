@@ -11,16 +11,19 @@ import {
   isClerkMode,
   persistAuthToken,
 } from "@/lib/auth-session";
+import LanguageSwitcher from "@/components/language-switcher";
 import { IN_CHARGE } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 const roleOptions = [
-  { value: "SUPER_ADMIN", label: "Super Admin" },
-  { value: "PROGRAM_MANAGER", label: "Program Manager" },
-  { value: "ZONAL_MANAGER", label: "Zonal Manager" },
+  { value: "SUPER_ADMIN", label: msg("Super Admin") },
+  { value: "PROGRAM_MANAGER", label: msg("Program Manager") },
+  { value: "ZONAL_MANAGER", label: msg("Zonal Manager") },
   { value: "FELLOW", label: IN_CHARGE },
-  { value: "STUDENT", label: "Student" },
-  { value: "GOVERNMENT", label: "Government" },
-  { value: "FUNDING_PARTNER", label: "Funding Partner" },
+  { value: "STUDENT", label: msg("Student") },
+  { value: "GOVERNMENT", label: msg("Government") },
+  { value: "FUNDING_PARTNER", label: msg("Funding Partner") },
 ];
 
 type AuthMode = "sign-in" | "sign-up";
@@ -138,6 +141,7 @@ function ClerkSignInForm({
 }: SignInFormProps) {
   // Clerk v7 "Future" signal API: { signIn, errors, fetchStatus }
   const { signIn } = useSignIn();
+  const t = useT();
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -155,7 +159,7 @@ function ClerkSignInForm({
       // create() initiates sign-in; status updates on the resource reactively
       const { error: createError } = await signIn.create({ identifier: identifier.trim(), password: password.trim() });
       if (createError) {
-        setError(createError.message ?? "Sign-in failed.");
+        setError(createError.message ?? msg("Sign-in failed."));
         return;
       }
 
@@ -163,7 +167,7 @@ function ClerkSignInForm({
         // finalize() sets the new session as active
         const { error: finalizeError } = await signIn.finalize();
         if (finalizeError) {
-          setError(finalizeError.message ?? "Could not activate session.");
+          setError(finalizeError.message ?? msg("Could not activate session."));
           return;
         }
         // Hard navigation so middleware sees the new Clerk session cookie
@@ -172,11 +176,11 @@ function ClerkSignInForm({
       }
 
       setError(
-        `Sign-in requires additional steps (status: ${signIn.status}). Please contact an administrator.`,
+        msg("Sign-in requires additional steps (status: {status}). Please contact an administrator."),
       );
     } catch (err: unknown) {
       const clerkErrors = (err as { errors?: Array<{ message: string }> })?.errors;
-      setError(clerkErrors?.[0]?.message ?? "We could not sign you in right now.");
+      setError(clerkErrors?.[0]?.message ?? msg("We could not sign you in right now."));
     } finally {
       setIsSubmitting(false);
     }
@@ -187,7 +191,7 @@ function ClerkSignInForm({
       {/* Identifier */}
       <div>
         <label htmlFor="clerk-identifier" className={labelClass}>
-          Email or roll number
+          {t("Email or roll number")}
         </label>
         <div className="relative">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
@@ -199,7 +203,7 @@ function ClerkSignInForm({
             type="text"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="name@opengrad.edu or OG-STU-001"
+            placeholder={t("name@opengrad.edu or OG-STU-001")}
             className={`${inputClass} pl-11 pr-4`}
             autoComplete="email"
             required
@@ -210,7 +214,7 @@ function ClerkSignInForm({
       {/* Password */}
       <div>
         <label htmlFor="clerk-password" className={labelClass}>
-          Password
+          {t("Password")}
         </label>
         <div className="relative">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
@@ -231,7 +235,7 @@ function ClerkSignInForm({
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={showPassword ? t("Hide password") : t("Show password")}
             className={`absolute right-0 top-0 h-full w-[44px] flex items-center justify-center text-zinc-400 hover:text-[var(--teal)] cursor-pointer transition-colors ${focusRing}`}
           >
             {showPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -245,7 +249,7 @@ function ClerkSignInForm({
           role="status"
           className="rounded-xl border border-[var(--teal)]/30 bg-[var(--teal)]/8 px-4 py-3 text-sm text-black/80"
         >
-          {successMessage}
+          {t(successMessage)}
         </p>
       ) : null}
 
@@ -255,11 +259,11 @@ function ClerkSignInForm({
           role="alert"
           className="rounded-xl border border-red-400/50 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
-          {error}
+          {t(error, { status: signIn?.status ?? "" })}
         </p>
       ) : null}
 
-      <SubmitButton isSubmitting={isSubmitting} label="Sign In to Platform" loadingLabel="Signing in…" />
+      <SubmitButton isSubmitting={isSubmitting} label={t("Sign In to Platform")} loadingLabel={t("Signing in…")} />
     </form>
   );
 }
@@ -276,6 +280,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
   setRetryAt: (retryAt: number | undefined) => void;
 }) {
   const { signIn } = useSignIn();
+  const t = useT();
   const [identifier, setIdentifier] = useState("");
   const [dob, setDob] = useState("");
   const [code, setCode] = useState("");
@@ -312,19 +317,19 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
     if (!signIn) return false;
     const { error: createError } = await signIn.create({ identifier: identifier.trim() });
     if (createError) {
-      if (isEmail) setError(createError.message ?? "Could not start the reset.");
+      if (isEmail) setError(createError.message ?? msg("Could not start the reset."));
       return false;
     }
     const emailFactor = signIn.supportedFirstFactors.find(
       (f) => f.strategy === "reset_password_email_code",
     );
     if (!emailFactor) {
-      if (isEmail) setError("No email address is available for this account.");
+      if (isEmail) setError(msg("No email address is available for this account."));
       return false;
     }
     const { error: sendError } = await signIn.resetPasswordEmailCode.sendCode();
     if (sendError) {
-      setError(sendError.message ?? "Could not send the reset code.");
+      setError(sendError.message ?? msg("Could not send the reset code."));
       // A real send failure on an email-capable account should surface, not
       // silently downgrade to the DOB path.
       return true;
@@ -352,7 +357,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
         return;
       }
       if (!dob) {
-        setError("Please enter your date of birth.");
+        setError(msg("Please enter your date of birth."));
         return;
       }
       const { message } = await requestUgPasswordReset(identifier.trim(), dob);
@@ -361,11 +366,11 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 429) {
         setRetryAt(err.retryAfterAt);
-        setError("Server is busy. Please try again.");
+        setError(msg("Server is busy. Please try again."));
         return;
       }
       const clerkErrors = (err as { errors?: Array<{ message: string }> })?.errors;
-      setError(clerkErrors?.[0]?.message ?? "Something went wrong. Please try again.");
+      setError(clerkErrors?.[0]?.message ?? msg("Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -376,11 +381,11 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
     if (!signIn) return;
     if (!passwordSaved) {
       if (password !== confirmPassword) {
-        setError("Passwords do not match.");
+        setError(msg("Passwords do not match."));
         return;
       }
       if (password.length < 8) {
-        setError("Password must be at least 8 characters long.");
+        setError(msg("Password must be at least 8 characters long."));
         return;
       }
     }
@@ -392,7 +397,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
       if (signIn.status === "needs_first_factor") {
         const { error: verifyError } = await signIn.resetPasswordEmailCode.verifyCode({ code: code.trim() });
         if (verifyError) {
-          setError(verifyError.message ?? "Invalid code.");
+          setError(verifyError.message ?? msg("Invalid code."));
           return;
         }
       }
@@ -402,23 +407,23 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
           signOutOfOtherSessions: true,
         });
         if (submitError) {
-          setError(submitError.message ?? "Could not set the new password.");
+          setError(submitError.message ?? msg("Could not set the new password."));
           return;
         }
       }
       if (signIn.status === "complete") {
         const { error: finalizeError } = await signIn.finalize();
         if (finalizeError) {
-          setError(finalizeError.message ?? "Could not activate session.");
+          setError(finalizeError.message ?? msg("Could not activate session."));
           return;
         }
         window.location.replace("/dashboard");
         return;
       }
-      setError(`Reset requires additional steps (status: ${signIn.status}). Please contact an administrator.`);
+      setError(msg("Reset requires additional steps (status: {status}). Please contact an administrator."));
     } catch (err: unknown) {
       const clerkErrors = (err as { errors?: Array<{ message: string }> })?.errors;
-      setError(clerkErrors?.[0]?.message ?? "Something went wrong. Please try again.");
+      setError(clerkErrors?.[0]?.message ?? msg("Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -430,7 +435,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
         <form onSubmit={handleStart} className="space-y-5">
           <div>
             <label htmlFor="forgot-identifier" className={labelClass}>
-              Email or roll number
+              {t("Email or roll number")}
             </label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
@@ -442,7 +447,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
                 type="text"
                 value={identifier}
                 onChange={(e) => handleIdentifierChange(e.target.value)}
-                placeholder="name@opengrad.edu or OG-STU-001"
+                placeholder={t("name@opengrad.edu or OG-STU-001")}
                 className={`${inputClass} pl-11 pr-4`}
                 autoComplete="email"
                 required
@@ -453,10 +458,10 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
           {!isEmail && needsDob ? (
             <div>
               <p className="mb-3 text-[13px] text-black/60">
-                We couldn&apos;t send a code to an email for this roll number. Enter your date of birth to request a reset instead.
+                {t("We couldn't send a code to an email for this roll number. Enter your date of birth to request a reset instead.")}
               </p>
               <label htmlFor="forgot-dob" className={labelClass}>
-                Date of birth
+                {t("Date of birth")}
               </label>
               <input
                 id="forgot-dob"
@@ -468,7 +473,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
                 required
               />
               <p className="mt-2 text-[13px] text-black/60">
-                Your fellow will review the request and share your new password with you.
+                {t("Your fellow will review the request and share your new password with you.")}
               </p>
             </div>
           ) : null}
@@ -478,15 +483,15 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
               role="alert"
               className="rounded-xl border border-red-400/50 bg-red-50 px-4 py-3 text-sm text-red-700"
             >
-              {!isEmail && retrySeconds > 0 ? `Server is busy. Try again in ${retrySeconds} s.` : error}
+              {!isEmail && retrySeconds > 0 ? t("Server is busy. Try again in {seconds} s.", { seconds: retrySeconds }) : (error && t(error, { status: signIn?.status ?? "" }))}
             </p>
           ) : null}
 
           <SubmitButton
             isSubmitting={isSubmitting}
             disabled={!isEmail && retrySeconds > 0}
-            label={isEmail || !needsDob ? "Send reset code" : "Request password reset"}
-            loadingLabel="Submitting…"
+            label={isEmail || !needsDob ? t("Send reset code") : t("Request password reset")}
+            loadingLabel={t("Submitting…")}
           />
         </form>
       ) : null}
@@ -494,12 +499,12 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
       {step === "emailCode" ? (
         <form onSubmit={handleEmailReset} className="space-y-5">
           <p className="text-sm text-black/70">
-            We sent a 6-digit code to <strong>{codeSentTo ?? identifier}</strong>
+            {t.rich("We sent a 6-digit code to {address}", { address: <strong>{codeSentTo ?? identifier}</strong> })}
           </p>
 
           <div>
             <label htmlFor="forgot-code" className={labelClass}>
-              Reset code
+              {t("Reset code")}
             </label>
             <input
               id="forgot-code"
@@ -518,7 +523,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
 
           <div>
             <label htmlFor="forgot-password" className={labelClass}>
-              New password
+              {t("New password")}
             </label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
@@ -541,7 +546,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
 
           <div>
             <label htmlFor="forgot-confirm-password" className={labelClass}>
-              Confirm new password
+              {t("Confirm new password")}
             </label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
@@ -567,11 +572,11 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
               role="alert"
               className="rounded-xl border border-red-400/50 bg-red-50 px-4 py-3 text-sm text-red-700"
             >
-              {error}
+              {t(error)}
             </p>
           ) : null}
 
-          <SubmitButton isSubmitting={isSubmitting} label="Set new password" loadingLabel="Updating…" />
+          <SubmitButton isSubmitting={isSubmitting} label={t("Set new password")} loadingLabel={t("Updating…")} />
         </form>
       ) : null}
 
@@ -580,7 +585,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
           role="status"
           className="rounded-xl border border-[var(--teal)]/30 bg-[var(--teal)]/8 px-4 py-3 text-sm text-black/80"
         >
-          {info}
+          {info ? t(info) : null}
         </p>
       ) : null}
 
@@ -592,7 +597,7 @@ function ForgotPasswordFlow({ onBack, retryAt, setRetryAt }: {
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--dark-teal)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--teal)")}
       >
-        ← Back to sign in
+        {t("← Back to sign in")}
       </button>
     </div>
   );
@@ -655,6 +660,7 @@ function SubmitButton({
 
 export default function LoginPage() {
   const router = useRouter();
+  const t = useT();
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -708,7 +714,7 @@ export default function LoginPage() {
       const message =
         caughtError instanceof Error
           ? caughtError.message
-          : "We could not sign you in right now.";
+          : msg("We could not sign you in right now.");
 
       if (
         typeof caughtError === "object" &&
@@ -750,14 +756,14 @@ export default function LoginPage() {
       setPassword("");
       setMode("sign-in");
       setSuccessMessage(
-        "Account created. Sign in now with your email or roll number and password.",
+        msg("Account created. Sign in now with your email or roll number and password."),
       );
       setSignUpForm((s) => ({ ...s, password: "", confirmPassword: "" }));
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : "We could not create this account right now.",
+          : msg("We could not create this account right now."),
       );
     } finally {
       setIsSubmitting(false);
@@ -821,10 +827,13 @@ export default function LoginPage() {
             transform: "translateY(30px)",
           }}
         >
+          <LanguageSwitcher className="mb-6 ml-auto w-36" />
+
           {/* Logo */}
           <div className="flex items-center justify-center mb-8">
             <Image
               src="/logo.png"
+              // i18n-ignore
               alt="OpenGrad"
               width={120}
               height={64}
@@ -838,12 +847,12 @@ export default function LoginPage() {
               className="text-[26px] sm:text-[28px] font-bold text-black mb-2 leading-tight"
               style={{ fontFamily: "var(--font-heading)" }}
             >
-              {mode === "sign-in" ? "Welcome back" : "Create account"}
+              {mode === "sign-in" ? t("Welcome back") : t("Create account")}
             </h1>
             <p className="text-[14px] leading-relaxed text-black/70">
               {mode === "sign-in"
-                ? "Enter your details to access your learning portal"
-                : "Set up your OpenGradHub account"}
+                ? t("Enter your details to access your learning portal")
+                : t("Set up your OpenGradHub account")}
             </p>
           </div>
 
@@ -851,7 +860,7 @@ export default function LoginPage() {
           {!clerkMode && (
             <div
               role="tablist"
-              aria-label="Authentication mode"
+              aria-label={t("Authentication mode")}
               className="grid grid-cols-2 rounded-xl p-1.5 mb-8"
               style={{
                 background: "rgba(0, 0, 0, 0.05)",
@@ -870,7 +879,7 @@ export default function LoginPage() {
                 }`}
                 style={{ fontFamily: "var(--font-heading)" }}
               >
-                Sign in
+                {t("Sign in")}
               </button>
               <button
                 role="tab"
@@ -884,7 +893,7 @@ export default function LoginPage() {
                 }`}
                 style={{ fontFamily: "var(--font-heading)" }}
               >
-                Sign up
+                {t("Sign up")}
               </button>
             </div>
           )}
@@ -907,7 +916,7 @@ export default function LoginPage() {
                     onClick={() => setShowForgot(true)}
                     className="mt-4 w-full text-center text-sm text-black/60 hover:text-[var(--teal)] cursor-pointer px-1 py-1"
                   >
-                    Forgot password?
+                    {t("Forgot password?")}
                   </button>
                 </>
               )
@@ -916,7 +925,7 @@ export default function LoginPage() {
                 {/* Identifier */}
                 <div>
                   <label htmlFor="identifier" className={labelClass}>
-                    Email or roll number
+                    {t("Email or roll number")}
                   </label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
@@ -928,7 +937,7 @@ export default function LoginPage() {
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="name@opengrad.edu or OG-STU-001"
+                      placeholder={t("name@opengrad.edu or OG-STU-001")}
                       className={`${inputClass} pl-11 pr-4`}
                       autoComplete="email"
                       required
@@ -943,7 +952,7 @@ export default function LoginPage() {
                       htmlFor="password"
                       className="text-[11px] font-semibold uppercase tracking-[0.6px] text-zinc-500"
                     >
-                      Password
+                      {t("Password")}
                     </label>
                     {/* Forgot password: px-1 py-1 gives a larger hit area */}
                     <a
@@ -953,7 +962,7 @@ export default function LoginPage() {
                       onMouseEnter={(e) => (e.currentTarget.style.color = "var(--dark-teal)")}
                       onMouseLeave={(e) => (e.currentTarget.style.color = "var(--teal)")}
                     >
-                      Forgot password?
+                      {t("Forgot password?")}
                     </a>
                   </div>
                   <div className="relative">
@@ -975,7 +984,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={showPassword ? t("Hide password") : t("Show password")}
                       className={`absolute right-0 top-0 h-full w-[44px] flex items-center justify-center text-zinc-400 hover:text-[var(--teal)] cursor-pointer transition-colors ${focusRing}`}
                     >
                       {showPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -989,7 +998,7 @@ export default function LoginPage() {
                     role="status"
                     className="rounded-xl border border-[var(--teal)]/30 bg-[var(--teal)]/[0.08] px-4 py-3 text-[14px] leading-relaxed text-black/80"
                   >
-                    {successMessage}
+                    {t(successMessage)}
                   </p>
                 ) : null}
 
@@ -999,14 +1008,14 @@ export default function LoginPage() {
                     role="alert"
                     className="rounded-xl border border-red-400/50 bg-red-50 px-4 py-3 text-[14px] leading-relaxed text-red-700"
                   >
-                    {error}
+                    {t(error)}
                   </p>
                 ) : null}
 
                 <SubmitButton
                   isSubmitting={isSubmitting}
-                  label="Sign In to Platform"
-                  loadingLabel="Signing in…"
+                  label={t("Sign In to Platform")}
+                  loadingLabel={t("Signing in…")}
                 />
               </form>
             )
@@ -1021,7 +1030,7 @@ export default function LoginPage() {
                 {/* Full name */}
                 <div>
                   <label htmlFor="fullName" className={labelClass}>
-                    Full name <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
+                    {t("Full name")} <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
                   </label>
                   <input
                     id="fullName"
@@ -1038,7 +1047,7 @@ export default function LoginPage() {
                 {/* Role — full width; determines which identity field shows */}
                 <div>
                   <label htmlFor="roleCode" className={labelClass}>
-                    Role <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
+                    {t("Role")} <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
                   </label>
                   <select
                     id="roleCode"
@@ -1049,7 +1058,7 @@ export default function LoginPage() {
                   >
                     {roleOptions.map((o) => (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {t(o.label)}
                       </option>
                     ))}
                   </select>
@@ -1059,7 +1068,7 @@ export default function LoginPage() {
                 {isStudentSignUp ? (
                   <div>
                     <label htmlFor="rollNumber" className={labelClass}>
-                      Roll number <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
+                      {t("Roll number")} <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
                     </label>
                     <input
                       id="rollNumber"
@@ -1067,6 +1076,7 @@ export default function LoginPage() {
                       type="text"
                       value={signUpForm.rollNumber}
                       onChange={(e) => updateSignUpField("rollNumber", e.target.value)}
+                      // i18n-ignore
                       placeholder="OG-STU-001"
                       className={`${inputClass} px-4`}
                       required
@@ -1075,7 +1085,7 @@ export default function LoginPage() {
                 ) : (
                   <div>
                     <label htmlFor="signupEmail" className={labelClass}>
-                      Email <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
+                      {t("Email")} <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
                     </label>
                     <input
                       id="signupEmail"
@@ -1095,11 +1105,11 @@ export default function LoginPage() {
               {/* ── Optional details ── */}
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.6px] text-zinc-400 mb-3">
-                  Optional details
+                  {t("Optional details")}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="phone" className={labelClass}>Phone</label>
+                    <label htmlFor="phone" className={labelClass}>{t("Phone")}</label>
                     <input
                       id="phone"
                       name="phone"
@@ -1112,7 +1122,7 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="programme" className={labelClass}>Programme</label>
+                    <label htmlFor="programme" className={labelClass}>{t("Programme")}</label>
                     <input
                       id="programme"
                       name="programme"
@@ -1124,7 +1134,7 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="zone" className={labelClass}>Zone</label>
+                    <label htmlFor="zone" className={labelClass}>{t("Zone")}</label>
                     <input
                       id="zone"
                       name="zone"
@@ -1136,7 +1146,7 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="schoolName" className={labelClass}>School name</label>
+                    <label htmlFor="schoolName" className={labelClass}>{t("School name")}</label>
                     <input
                       id="schoolName"
                       name="schoolName"
@@ -1152,12 +1162,12 @@ export default function LoginPage() {
               {/* ── Password ── */}
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.6px] text-zinc-400 mb-3">
-                  Set a password
+                  {t("Set a password")}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="signUpPassword" className={labelClass}>
-                      Password <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
+                      {t("Password")} <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
                     </label>
                     <div className="relative">
                       <input
@@ -1173,7 +1183,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={() => setShowSignUpPassword((v) => !v)}
-                        aria-label={showSignUpPassword ? "Hide password" : "Show password"}
+                        aria-label={showSignUpPassword ? t("Hide password") : t("Show password")}
                         className={`absolute right-0 top-0 h-full w-[44px] flex items-center justify-center text-zinc-400 hover:text-[var(--teal)] cursor-pointer transition-colors ${focusRing}`}
                       >
                         {showSignUpPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -1183,7 +1193,7 @@ export default function LoginPage() {
 
                   <div>
                     <label htmlFor="confirmPassword" className={labelClass}>
-                      Confirm <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
+                      {t("Confirm")} <span aria-hidden="true" className="text-red-400 ml-0.5">*</span>
                     </label>
                     <input
                       id="confirmPassword"
@@ -1201,13 +1211,13 @@ export default function LoginPage() {
                 </div>
 
                 <p className="text-[11px] text-zinc-400 mt-1">
-                  Passwords are hashed before storage.
+                  {t("Passwords are hashed before storage.")}
                 </p>
               </div>
 
               {/* Required note */}
               <p className="text-[11px] text-zinc-400">
-                <span aria-hidden="true" className="text-red-400">*</span> Required fields
+                <span aria-hidden="true" className="text-red-400">*</span> {t("Required fields")}
               </p>
 
               {/* Error */}
@@ -1216,14 +1226,14 @@ export default function LoginPage() {
                   role="alert"
                   className="rounded-xl border border-red-400/50 bg-red-50 px-4 py-3 text-[14px] leading-relaxed text-red-700"
                 >
-                  {error}
+                  {t(error)}
                 </p>
               ) : null}
 
               <SubmitButton
                 isSubmitting={isSubmitting}
-                label="Create Account"
-                loadingLabel="Creating account…"
+                label={t("Create Account")}
+                loadingLabel={t("Creating account…")}
               />
             </form>
           )}
@@ -1233,7 +1243,7 @@ export default function LoginPage() {
             <div className="text-center mt-8 text-[14px] text-black/70">
               {mode === "sign-in" ? (
                 <>
-                  Don&apos;t have an account?{" "}
+                  {t("Don't have an account?")}{" "}
                   <button
                     type="button"
                     onClick={goToSignUp}
@@ -1242,12 +1252,12 @@ export default function LoginPage() {
                     onMouseEnter={(e) => (e.currentTarget.style.color = "var(--dark-teal)")}
                     onMouseLeave={(e) => (e.currentTarget.style.color = "var(--teal)")}
                   >
-                    Apply now
+                    {t("Apply now")}
                   </button>
                 </>
               ) : (
                 <>
-                  Already have an account?{" "}
+                  {t("Already have an account?")}{" "}
                   <button
                     type="button"
                     onClick={goToSignIn}
@@ -1256,7 +1266,7 @@ export default function LoginPage() {
                     onMouseEnter={(e) => (e.currentTarget.style.color = "var(--dark-teal)")}
                     onMouseLeave={(e) => (e.currentTarget.style.color = "var(--teal)")}
                   >
-                    Sign in
+                    {t("Sign in")}
                   </button>
                 </>
               )}

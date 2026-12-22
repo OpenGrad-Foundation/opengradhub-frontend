@@ -22,8 +22,11 @@ import { useBulkSaveJob } from "@/hooks/use-bulk-save-job";
 import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { MoveQuizModal } from "@/app/dashboard/_components/MoveQuizModal";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export default function CourseCurriculumEditor({ courseId }: { courseId: string }) {
+  const t = useT();
   const [modules, setModules] = useState<CourseModule[]>([]);
   const [loading, setLoading] = useState(true);
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export default function CourseCurriculumEditor({ courseId }: { courseId: string 
       const data = await getCourseModules(courseId);
       setModules(data);
     } catch (error) {
-      setGlobalError(error instanceof Error ? error.message : "Failed to load curriculum.");
+      setGlobalError(error instanceof Error ? error.message : msg("Failed to load curriculum."));
     }
   }, [courseId]);
 
@@ -53,35 +56,35 @@ export default function CourseCurriculumEditor({ courseId }: { courseId: string 
   if (loading) {
     return (
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={labelSt}>Curriculum</p>
-        <p style={{ ...headingSt, marginTop: "12px" }}>Loading module structure…</p>
+        <p style={labelSt}>{t("Curriculum")}</p>
+        <p style={{ ...headingSt, marginTop: "12px" }}>{t("Loading module structure…")}</p>
       </div>
     );
   }
 
   return (
     <div>
-      {globalError && <div style={{ ...errorBox, marginBottom: "16px" }}>{globalError}</div>}
+      {globalError && <div style={{ ...errorBox, marginBottom: "16px" }}>{t(globalError)}</div>}
 
       {uploadJobId && (
         <div style={uploadBanner}>
-          <span>⏳ Bulk uploaded quiz — {uploadStatus}</span>
-          <span style={{ opacity: 0.7 }}>It will appear in its module when saving finishes.</span>
+          <span>{t("⏳ Bulk uploaded quiz — {status}", { status: uploadStatus })}</span>
+          <span style={{ opacity: 0.7 }}>{t("It will appear in its module when saving finishes.")}</span>
         </div>
       )}
 
       {uploadExpired && (
         <div style={uploadBanner}>
-          <span>This upload’s progress is no longer being tracked.</span>
+          <span>{t("This upload’s progress is no longer being tracked.")}</span>
           <span style={{ opacity: 0.7 }}>
-            It may still have saved — reload the page to see the current curriculum.
+            {t("It may still have saved — reload the page to see the current curriculum.")}
           </span>
         </div>
       )}
 
       <div style={{ marginBottom: "18px" }}>
-        <h3 style={{ ...headingSt, fontSize: "20px", marginTop: "4px" }}>Modules and lessons</h3>
-        <p style={subSt}>Reorder modules, edit lessons, and manage module quizzes inside the course workspace.</p>
+        <h3 style={{ ...headingSt, fontSize: "20px", marginTop: "4px" }}>{t("Modules and lessons")}</h3>
+        <p style={subSt}>{t("Reorder modules, edit lessons, and manage module quizzes inside the course workspace.")}</p>
       </div>
 
       <ModuleList
@@ -123,6 +126,7 @@ function ModuleList({
   setGlobalError: (value: string | null) => void;
   onReload: () => Promise<void>;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [addingModule, setAddingModule] = useState(false);
   const [newModuleTitle, setNewModuleTitle] = useState("");
@@ -162,7 +166,7 @@ function ModuleList({
       await reorderModules(courseId, reordered.map((item) => item.id));
       invalidate('courses');
     } catch (error) {
-      setGlobalError(error instanceof Error ? error.message : "Module reorder failed.");
+      setGlobalError(error instanceof Error ? error.message : msg("Module reorder failed."));
     }
   }
 
@@ -176,7 +180,7 @@ function ModuleList({
       setNewModuleTitle("");
       setAddingModule(false);
     } catch (error) {
-      setGlobalError(error instanceof Error ? error.message : "Failed to create module.");
+      setGlobalError(error instanceof Error ? error.message : msg("Failed to create module."));
     } finally {
       setSavingModule(false);
     }
@@ -186,8 +190,8 @@ function ModuleList({
     <div>
       {modules.length === 0 && !addingModule && (
         <div style={{ ...glassCard, textAlign: "center", marginBottom: "20px" }}>
-          <p style={labelSt}>No modules yet</p>
-          <p style={{ ...subSt, marginTop: "8px" }}>Add your first module to start building the curriculum.</p>
+          <p style={labelSt}>{t("No modules yet")}</p>
+          <p style={{ ...subSt, marginTop: "8px" }}>{t("Add your first module to start building the curriculum.")}</p>
         </div>
       )}
 
@@ -232,7 +236,7 @@ function ModuleList({
                 setNewModuleTitle("");
               }
             }}
-            placeholder="Module title…"
+            placeholder={t("Module title…")}
             style={{ ...inputSt, flex: 1 }}
           />
           <button
@@ -240,7 +244,7 @@ function ModuleList({
             disabled={savingModule || !newModuleTitle.trim()}
             style={{ ...primaryBtn, opacity: savingModule ? 0.7 : 1 }}
           >
-            {savingModule ? "Adding…" : "Add"}
+            {savingModule ? t("Adding…") : t("Add")}
           </button>
           <button
             onClick={() => {
@@ -249,7 +253,7 @@ function ModuleList({
             }}
             style={ghostBtn}
           >
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       ) : (
@@ -257,7 +261,7 @@ function ModuleList({
           onClick={() => setAddingModule(true)}
           style={{ ...ghostBtn, width: "100%", justifyContent: "center", padding: "14px" }}
         >
-          + Add Module
+          {t("+ Add Module")}
         </button>
       )}
     </div>
@@ -287,6 +291,7 @@ function ModuleItem({
   dragOverItemInfo: { moduleId: string; idx: number } | null;
   setDragOverItemInfo: React.Dispatch<React.SetStateAction<{ moduleId: string; idx: number } | null>>;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const { has } = usePermissions();
   const canCreateQuiz = has(PERM.test_bank.create);
@@ -313,7 +318,7 @@ function ModuleItem({
       setModules((prev) => prev.map((item) => (item.id === module.id ? { ...item, title: editTitle.trim() } : item)));
       setEditing(false);
     } catch (error) {
-      setGlobalError(error instanceof Error ? error.message : "Failed to update module.");
+      setGlobalError(error instanceof Error ? error.message : msg("Failed to update module."));
     } finally {
       setSaving(false);
     }
@@ -326,12 +331,12 @@ function ModuleItem({
       invalidate('courses');
       setModules((prev) => prev.filter((item) => item.id !== module.id));
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : "Cannot delete module.");
+      setDeleteError(error instanceof Error ? error.message : msg("Cannot delete module."));
     }
   }
 
   async function handleDeleteLesson(lessonId: string) {
-    if (!confirm("Delete this lesson?")) return;
+    if (!confirm(t("Delete this lesson?"))) return;
     try {
       await deleteLesson(lessonId);
       invalidate('courses');
@@ -341,12 +346,12 @@ function ModuleItem({
         ),
       );
     } catch (error) {
-      setGlobalError(error instanceof Error ? error.message : "Failed to delete lesson.");
+      setGlobalError(error instanceof Error ? error.message : msg("Failed to delete lesson."));
     }
   }
 
   async function handleDeleteQuiz(quizId: string) {
-    if (!confirm("Delete this quiz?")) return;
+    if (!confirm(t("Delete this quiz?"))) return;
     try {
       await deleteQuiz(quizId);
       invalidate('courses');
@@ -356,7 +361,7 @@ function ModuleItem({
         ),
       );
     } catch (error) {
-      setGlobalError(error instanceof Error ? error.message : "Failed to delete quiz.");
+      setGlobalError(error instanceof Error ? error.message : msg("Failed to delete quiz."));
     }
   }
 
@@ -422,14 +427,14 @@ function ModuleItem({
       await reorderModuleItems(module.id, targetItems.map((item) => ({ id: item.id, type: item.itemType })));
       invalidate('courses');
     } catch (error) {
-      setGlobalError(error instanceof Error ? error.message : "Item reorder failed.");
+      setGlobalError(error instanceof Error ? error.message : msg("Item reorder failed."));
     }
   }
 
   return (
     <div style={moduleCard}>
       <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-        <span style={dragHandle} title="Drag to reorder">⠿</span>
+        <span style={dragHandle} title={t("Drag to reorder")}>⠿</span>
         {editing ? (
           <>
             <input
@@ -446,7 +451,7 @@ function ModuleItem({
               style={{ ...inputSt, flex: 1, fontSize: "15px", fontWeight: 700 }}
             />
             <button onClick={() => void saveTitle()} disabled={saving} style={{ ...primaryBtn, padding: "6px 14px", fontSize: "12px" }}>
-              {saving ? "…" : "Save"}
+              {saving ? "…" : t("Save")}
             </button>
             <button
               onClick={() => {
@@ -455,7 +460,7 @@ function ModuleItem({
               }}
               style={{ ...ghostBtn, padding: "6px 12px", fontSize: "12px" }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </>
         ) : (
@@ -463,24 +468,24 @@ function ModuleItem({
             <span style={{ flex: 1, fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "15px", color: "#034852" }}>
               {module.title}
             </span>
-            <button onClick={() => setEditing(true)} style={{ fontSize: "12px", fontWeight: 700, color: "#209379", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>Edit</button>
+            <button onClick={() => setEditing(true)} style={{ fontSize: "12px", fontWeight: 700, color: "#209379", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>{t("Edit")}</button>
             <button
               onClick={() => {
                 if (items.length > 0) {
-                  setDeleteError("Remove all items before deleting this module.");
+                  setDeleteError(msg("Remove all items before deleting this module."));
                 } else {
                   void handleDelete();
                 }
               }}
               style={{ fontSize: "12px", fontWeight: 700, color: "#e53e3e", background: "none", border: "none", cursor: "pointer", padding: "4px" }}
             >
-              Delete
+              {t("Delete")}
             </button>
           </>
         )}
       </div>
 
-      {deleteError && <div style={{ ...errorBox, marginBottom: "12px" }}>{deleteError}</div>}
+      {deleteError && <div style={{ ...errorBox, marginBottom: "12px" }}>{t(deleteError)}</div>}
 
       {items.length === 0 && (
         <div 
@@ -492,7 +497,7 @@ function ModuleItem({
           onDrop={(event) => void onItemDrop(event, 0, items)}
           style={{ opacity: dragOverItemInfo?.moduleId === module.id ? 0.4 : 1, padding: "8px 0" }}
         >
-          <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.4)", marginBottom: "12px", paddingLeft: "28px" }}>No items yet.</p>
+          <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.4)", marginBottom: "12px", paddingLeft: "28px" }}>{t("No items yet.")}</p>
         </div>
       )}
 
@@ -539,7 +544,7 @@ function ModuleItem({
           onClick={() => onOpenSlideOver(module.id)}
           style={{ ...ghostBtn, flex: 1, justifyContent: "center", padding: "10px", fontSize: "13px" }}
         >
-          + Add Lesson
+          {t("+ Add Lesson")}
         </button>
         {/* The destination page is gated on test_bank.create and the server
             re-checks course authority — this only avoids offering a dead end. */}
@@ -559,7 +564,7 @@ function ModuleItem({
               borderColor: "rgba(32,147,121,0.3)",
             }}
           >
-            + Add Module Quiz
+            {t("+ Add Module Quiz")}
           </Link>
         )}
       </div>
@@ -591,6 +596,7 @@ function LessonRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   return (
     <div
       style={{
@@ -608,13 +614,13 @@ function LessonRow({
       <span style={{ ...dragHandle, fontSize: "14px" }}>⠿</span>
       <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852", flex: 1 }}>{lesson.title}</span>
       {lesson.duration_minutes && (
-        <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)", whiteSpace: "nowrap" }}>{lesson.duration_minutes} min</span>
+        <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)", whiteSpace: "nowrap" }}>{t("{minutes} min", { minutes: lesson.duration_minutes })}</span>
       )}
       <a href={lesson.youtube_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "#209379", textDecoration: "none" }}>
-        Preview
+        {t("Preview")}
       </a>
-      <button onClick={onEdit} style={{ fontSize: "11px", fontWeight: 700, color: "#209379", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>Edit</button>
-      <button onClick={onDelete} style={{ fontSize: "11px", fontWeight: 700, color: "#e53e3e", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>Delete</button>
+      <button onClick={onEdit} style={{ fontSize: "11px", fontWeight: 700, color: "#209379", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>{t("Edit")}</button>
+      <button onClick={onDelete} style={{ fontSize: "11px", fontWeight: 700, color: "#e53e3e", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>{t("Delete")}</button>
     </div>
   );
 }
@@ -630,6 +636,7 @@ function QuizRow({
   onDelete: () => void;
   onMove: () => void;
 }) {
+  const t = useT();
   return (
     <div
       style={{
@@ -645,7 +652,7 @@ function QuizRow({
       }}
     >
       <span style={{ ...dragHandle, fontSize: "14px" }}>⠿</span>
-      <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852", flex: 1 }}>{quiz.title} (Quiz)</span>
+      <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852", flex: 1 }}>{t("{title} (Quiz)", { title: quiz.title })}</span>
       <span
         style={{
           padding: "2px 8px",
@@ -657,19 +664,19 @@ function QuizRow({
           color: quiz.published ? "#0abe62" : "#956f00",
         }}
       >
-        {quiz.published ? "Published" : "Unpublished"}
+        {quiz.published ? t("Published") : t("Unpublished")}
       </span>
       <Link
         href={`/dashboard/quiz-builder/${quiz.id}?course_id=${courseId}`}
         style={{ fontSize: "11px", fontWeight: 700, color: "#209379", textDecoration: "none", padding: "4px" }}
       >
-        Edit
+        {t("Edit")}
       </Link>
       <button onClick={onMove} style={{ fontSize: "11px", fontWeight: 700, color: "#209379", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>
-        Move
+        {t("Move")}
       </button>
       <button onClick={onDelete} style={{ fontSize: "11px", fontWeight: 700, color: "#e53e3e", background: "none", border: "none", cursor: "pointer", padding: "4px" }}>
-        Delete
+        {t("Delete")}
       </button>
     </div>
   );
@@ -686,6 +693,7 @@ function LessonSlideOver({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [title, setTitle] = useState(lesson?.title ?? "");
   const [youtubeUrl, setYoutubeUrl] = useState(lesson?.youtube_url ?? "");
@@ -718,11 +726,11 @@ function LessonSlideOver({
   async function handleSave() {
     setError(null);
     if (!title.trim()) {
-      setError("Title is required.");
+      setError(msg("Title is required."));
       return;
     }
     if (!youtubeUrl.trim()) {
-      setError("YouTube URL is required.");
+      setError(msg("YouTube URL is required."));
       return;
     }
     setSaving(true);
@@ -746,7 +754,7 @@ function LessonSlideOver({
       }
       onSaved();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Save failed.");
+      setError(saveError instanceof Error ? saveError.message : msg("Save failed."));
       setSaving(false);
     }
   }
@@ -771,18 +779,18 @@ function LessonSlideOver({
       >
         <div style={{ padding: "28px 32px 20px", borderBottom: "1px solid rgba(3,72,82,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <p style={labelSt}>{lesson ? "Edit Lesson" : "Add Lesson"}</p>
-            <h2 style={{ ...headingSt, fontSize: "18px", margin: "4px 0 0" }}>{lesson ? lesson.title : "New Lesson"}</h2>
+            <p style={labelSt}>{lesson ? t("Edit Lesson") : t("Add Lesson")}</p>
+            <h2 style={{ ...headingSt, fontSize: "18px", margin: "4px 0 0" }}>{lesson ? lesson.title : t("New Lesson")}</h2>
           </div>
           <button onClick={onClose} style={{ ...iconBtn, fontSize: "18px", padding: "6px" }}>✕</button>
         </div>
 
         <div style={{ padding: "24px 32px", display: "flex", flexDirection: "column", gap: "20px", flex: 1 }}>
-          <FieldGroup label="Title *">
-            <input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Introduction to Python" style={inputSt} />
+          <FieldGroup label={t("Title *")}>
+            <input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("e.g. Introduction to Python")} style={inputSt} />
           </FieldGroup>
 
-          <FieldGroup label="YouTube URL *">
+          <FieldGroup label={t("YouTube URL *")}>
             <input
               value={youtubeUrl}
               onChange={(event) => {
@@ -795,26 +803,26 @@ function LessonSlideOver({
             />
           </FieldGroup>
 
-          <FieldGroup label="Duration (minutes)">
+          <FieldGroup label={t("Duration (minutes)")}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <input type="number" min={1} value={duration} onChange={(event) => setDuration(event.target.value)} placeholder="e.g. 12" style={{ ...inputSt, width: "120px" }} />
+              <input type="number" min={1} value={duration} onChange={(event) => setDuration(event.target.value)} placeholder={t("e.g. 12")} style={{ ...inputSt, width: "120px" }} />
               {probingDuration && (
-                <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>Reading from YouTube…</span>
+                <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>{t("Reading from YouTube…")}</span>
               )}
             </div>
           </FieldGroup>
 
-          <FieldGroup label="Notes">
-            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Supplementary notes, links, key points…" rows={8} style={{ ...inputSt, resize: "vertical", fontFamily: "var(--font-body)" }} />
+          <FieldGroup label={t("Notes")}>
+            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={t("Supplementary notes, links, key points…")} rows={8} style={{ ...inputSt, resize: "vertical", fontFamily: "var(--font-body)" }} />
           </FieldGroup>
 
-          {error && <div style={errorBox}>{error}</div>}
+          {error && <div style={errorBox}>{t(error)}</div>}
         </div>
 
         <div style={{ padding: "20px 32px", borderTop: "1px solid rgba(3,72,82,0.08)", display: "flex", gap: "10px", justifyContent: "flex-end" }}>
-          <button onClick={onClose} style={ghostBtn}>Cancel</button>
+          <button onClick={onClose} style={ghostBtn}>{t("Cancel")}</button>
           <button onClick={() => void handleSave()} disabled={saving} style={{ ...primaryBtn, opacity: saving ? 0.7 : 1 }}>
-            {saving ? "Saving…" : lesson ? "Save Changes" : "Add Lesson"}
+            {saving ? t("Saving…") : lesson ? t("Save Changes") : t("Add Lesson")}
           </button>
         </div>
       </div>

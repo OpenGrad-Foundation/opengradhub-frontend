@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Tabs } from './Tabs';
+import { useT } from '@/lib/i18n';
 
 export type DashboardTab = 'overview' | 'activity';
 
@@ -16,12 +17,13 @@ type DashboardTabsProps = {
  * existing two-slot API.
  */
 export default function DashboardTabs({ overview, activity }: DashboardTabsProps) {
+  const t = useT();
   return (
     <Tabs
-      ariaLabel="Dashboard tabs"
+      ariaLabel={t("Dashboard tabs")}
       tabs={[
-        { key: 'overview', label: 'Overview', panel: overview },
-        { key: 'activity', label: 'Activity', panel: activity },
+        { key: 'overview', label: t("Overview"), panel: overview },
+        { key: 'activity', label: t("Activity"), panel: activity },
       ]}
     />
   );

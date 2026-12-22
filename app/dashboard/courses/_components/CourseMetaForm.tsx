@@ -3,6 +3,7 @@
 import { useState, KeyboardEvent } from "react";
 import { X } from "lucide-react";
 import type { Course } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 type FormFields = {
   title: string;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) {
+  const t = useT();
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [programmeType, setProgrammeType] = useState(initial?.programme_type ?? "UG");
@@ -34,7 +36,7 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) { setError("Title is required."); return; }
+    if (!title.trim()) { setError("Title is required."); /* i18n-ignore: translated where shown */ return; }
     setSubmitting(true);
     setError(null);
     try {
@@ -49,7 +51,7 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
       });
       setSubmitting(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : "Something went wrong."); // i18n-ignore: translated where shown
       setSubmitting(false);
     }
   }
@@ -77,31 +79,31 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
       <div className="course-mgmt-form-card" style={card}>
 
         {/* ── Title ─────────────────────────────────────────── */}
-        <Section label="Title *">
+        <Section label={t("Title *")}>
           <input
             id="course-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Introduction to Data Science"
+            placeholder={t("e.g. Introduction to Data Science")}
             required
             style={inputStyle}
           />
         </Section>
 
         {/* ── Description ───────────────────────────────────── */}
-        <Section label="Description">
+        <Section label={t("Description")}>
           <textarea
             id="course-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="What will students learn in this course?"
+            placeholder={t("What will students learn in this course?")}
             rows={4}
             style={{ ...inputStyle, resize: "vertical" as const }}
           />
         </Section>
 
         {/* ── Tags ──────────────────────────────────────────── */}
-        <Section label="Tags">
+        <Section label={t("Tags")}>
           <div
             style={{
               display: "flex",
@@ -133,7 +135,7 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
                 {tag}
                 <button
                   type="button"
-                  onClick={() => setTags(tags.filter((t) => t !== tag))}
+                  onClick={() => setTags(tags.filter((x) => x !== tag))}
                   style={{
                     background: "none",
                     border: "none",
@@ -166,7 +168,7 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
                   setTags(tags.slice(0, -1));
                 }
               }}
-              placeholder={tags.length === 0 ? "Type and press Enter to add tags" : ""}
+              placeholder={tags.length === 0 ? t("Type and press Enter to add tags") : ""}
               style={{
                 flex: 1,
                 minWidth: "120px",
@@ -182,7 +184,7 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
         </Section>
 
         {/* ── Programme Type ────────────────────────────────── */}
-        <Section label="Programme Type">
+        <Section label={t("Programme Type")}>
           <div className="course-mgmt-form-flex-row" style={{ display: "flex", gap: "12px" }}>
             {(["UG", "PG"] as const).map((p) => (
               <ToggleChip
@@ -196,12 +198,12 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
         </Section>
 
         {/* ── Cover Image URL ───────────────────────────────── */}
-        <Section label="Cover Image URL">
+        <Section label={t("Cover Image URL")}>
           <input
             id="course-cover-url"
             value={coverImageUrl}
             onChange={(e) => setCoverImageUrl(e.target.value)}
-            placeholder="https://… (leave blank for default cover)"
+            placeholder={t("https://… (leave blank for default cover)")}
             style={inputStyle}
           />
           {coverImageUrl && (
@@ -218,17 +220,17 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
         </Section>
 
         {/* ── Locking Mode ──────────────────────────────────── */}
-        <Section label="Locking Mode">
+        <Section label={t("Locking Mode")}>
           <div className="course-mgmt-form-flex-row" style={{ display: "flex", gap: "12px" }}>
             <ToggleChip
-              label="Open"
-              sublabel="Students can take any lesson in any order"
+              label={t("lock::Open")}
+              sublabel={t("Students can take any lesson in any order")}
               active={lockingMode === "OPEN"}
               onClick={() => setLockingMode("OPEN")}
             />
             <ToggleChip
-              label="Sequential"
-              sublabel="Must complete lessons in order"
+              label={t("Sequential")}
+              sublabel={t("Must complete lessons in order")}
               active={lockingMode === "SEQUENTIAL"}
               onClick={() => setLockingMode("SEQUENTIAL")}
             />
@@ -236,19 +238,19 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
         </Section>
 
         {/* ── Access Type ───────────────────────────────────── */}
-        <Section label="Access Type">
+        <Section label={t("Access Type")}>
           <div className="course-mgmt-form-flex-row" style={{ display: "flex", gap: "12px" }}>
             <RadioCard
               id="access-free"
-              label="Free"
-              sublabel="Available to all enrolled students"
+              label={t("Free")}
+              sublabel={t("Available to all enrolled students")}
               checked={accessType === "FREE"}
               onChange={() => setAccessType("FREE")}
             />
             <RadioCard
               id="access-paid"
-              label="Paid"
-              sublabel="Requires payment or special access"
+              label={t("Paid")}
+              sublabel={t("Requires payment or special access")}
               checked={accessType === "PAID"}
               onChange={() => setAccessType("PAID")}
             />
@@ -257,7 +259,7 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
 
         {error && (
           <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginTop: "4px" }}>
-            {error}
+            {t(error)}
           </p>
         )}
 
@@ -273,7 +275,7 @@ export default function CourseMetaForm({ initial, onSave, submitLabel }: Props) 
               cursor: submitting || !title.trim() ? "not-allowed" : "pointer",
             }}
           >
-            {submitting ? "Saving…" : submitLabel}
+            {submitting ? t("Saving…") : submitLabel}
           </button>
         </div>
       </div>

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
 import { usePartnerBreakdown } from "@/lib/queries/tracker";
 import { PARTNER_NO_PLACE, type PartnerTaskRow } from "@/lib/tracker-api";
-import { ZONE } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import { PartnerRecords } from "./partner-records";
 
 /**
@@ -32,7 +33,7 @@ function leafFor(target: PartnerTaskRow["target_type"]): Level {
 }
 
 const LEVEL_TITLE: Record<Level, string> = {
-  state: "States", zone: `${ZONE}s`, school: "Schools", student: "Students",
+  state: msg("States"), zone: msg("Zones"), school: msg("Schools"), student: msg("Students"),
 };
 
 const DRILL_LEVELS: Level[] = ["state", "zone", "school", "student"];
@@ -46,6 +47,7 @@ export function PartnerDrill({ task, filters }: {
    *  and nothing says which is right. */
   filters: Record<string, unknown>;
 }) {
+  const t = useT();
   // A staff task has no geography at all, so the drill would be one bucket deep.
   // Rendering its records directly inside the card is more honest than a level that
   // only ever says "Not tied to a place".
@@ -85,7 +87,7 @@ export function PartnerDrill({ task, filters }: {
             onClick={() => setPath(path.slice(0, -1))}
             className="inline-flex items-center gap-1 text-gray-500 hover:text-gray-900"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> {t("Back")}
           </button>
         )}
         <button
@@ -93,7 +95,7 @@ export function PartnerDrill({ task, filters }: {
           onClick={() => setPath([])}
           className="text-gray-500 hover:text-gray-900"
         >
-          All
+          {t("All")}
         </button>
         {path.map((c, i) => (
           <span key={`${c.level}-${c.key}`} className="flex items-center gap-2">
@@ -103,12 +105,12 @@ export function PartnerDrill({ task, filters }: {
               onClick={() => setPath(path.slice(0, i + 1))}
               className={`hover:text-gray-900 ${i === path.length - 1 ? "font-semibold text-gray-900" : "text-gray-700"}`}
             >
-              {c.label}
+              {c.key === PARTNER_NO_PLACE ? t(c.label) : c.label}
             </button>
           </span>
         ))}
         <span className="ml-auto text-xs uppercase tracking-wide text-gray-400">
-          {showRecords ? "Records" : LEVEL_TITLE[currentLevel]}
+          {showRecords ? t("Records") : t(LEVEL_TITLE[currentLevel])}
         </span>
       </header>
 
@@ -121,7 +123,7 @@ export function PartnerDrill({ task, filters }: {
           <Loader2 className="h-5 w-5 animate-spin text-teal-600" aria-hidden="true" />
         </div>
       ) : !rows?.length ? (
-        <p className="p-5 text-sm text-gray-500">Nothing recorded here yet.</p>
+        <p className="p-5 text-sm text-gray-500">{t("Nothing recorded here yet.")}</p>
       ) : (
         <ul className="divide-y divide-gray-100">
           {rows.map((r) => {
@@ -132,7 +134,7 @@ export function PartnerDrill({ task, filters }: {
               {
                 level: currentLevel,
                 key: r.key,
-                label: isNoPlace ? "No school on record" : r.label,
+                label: isNoPlace ? msg("No school on record") : r.label,
               },
             ]);
             return (
@@ -146,13 +148,13 @@ export function PartnerDrill({ task, filters }: {
                     <div className="truncate text-sm text-gray-900">
                       {r.label}
                       {isNoPlace && (
-                        <span className="ml-2 text-xs text-gray-400">no school on record</span>
+                        <span className="ml-2 text-xs text-gray-400">{t("no school on record")}</span>
                       )}
                     </div>
                     {(r.overdue > 0 || r.blocked > 0) && (
                       <div className="mt-0.5 flex gap-3 text-xs">
-                        {r.overdue > 0 && <span className="text-amber-700">{r.overdue} overdue</span>}
-                        {r.blocked > 0 && <span className="text-red-700">{r.blocked} blocked</span>}
+                        {r.overdue > 0 && <span className="text-amber-700">{t("{n} overdue", { n: r.overdue })}</span>}
+                        {r.blocked > 0 && <span className="text-red-700">{t("{n} blocked", { n: r.blocked })}</span>}
                       </div>
                     )}
                   </div>
@@ -160,7 +162,7 @@ export function PartnerDrill({ task, filters }: {
                     <div className="h-2 rounded-full bg-gray-100">
                       <div className="h-2 rounded-full bg-teal-600" style={{ width: `${pct}%` }} />
                     </div>
-                    <div className="mt-1 text-right text-xs text-gray-600">{r.done} of {r.total}</div>
+                    <div className="mt-1 text-right text-xs text-gray-600">{t("{done} of {total}", { done: r.done, total: r.total })}</div>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" aria-hidden="true" />
                 </button>

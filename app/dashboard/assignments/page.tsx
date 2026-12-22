@@ -10,8 +10,11 @@ import { useAssignments, useSubmissionQueue, useDeleteAssignment } from "@/lib/q
 import { GradePanel, StatusBadge } from "@/app/dashboard/assignments/_components/GradePanel";
 import { withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export default function AssignmentsPage() {
+  const t = useT();
   const { isLoading } = useCurrentUser();
   const { has } = usePermissions();
 
@@ -34,16 +37,16 @@ export default function AssignmentsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-7">
         <div>
-          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>Assignments</h1>
+          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>{t("Assignments")}</h1>
           {isManager && (
             <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)", marginTop: "4px" }}>
-              {assignments.length} assignment{assignments.length !== 1 ? "s" : ""}
+              {t.n(assignments.length, "{count} assignment", "{count} assignments")}
             </p>
           )}
         </div>
         {canCreate && (
           <Link href="/dashboard/assignments/new" style={{ ...S.primaryBtn, textDecoration: "none" }}>
-            + New Assignment
+            {t("+ New Assignment")}
           </Link>
         )}
       </div>
@@ -52,17 +55,17 @@ export default function AssignmentsPage() {
         <LoadingState />
       ) : error ? (
         <div style={{ ...glassCard, textAlign: "center" }}>
-          <p style={{ color: "#e53e3e", fontWeight: 600 }}>{error}</p>
+          <p style={{ color: "#e53e3e", fontWeight: 600 }}>{t(error)}</p>
         </div>
       ) : assignments.length === 0 ? (
         <div style={{ ...glassCard, textAlign: "center", padding: "48px" }}>
-          <p style={S.label}>{isManager ? "No Assignments" : "Nothing Yet"}</p>
+          <p style={S.label}>{isManager ? t("No Assignments") : t("Nothing Yet")}</p>
           <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>
-            {isManager ? "Create your first assignment." : "No assignments have been set for your courses yet."}
+            {isManager ? t("Create your first assignment.") : t("No assignments have been set for your courses yet.")}
           </p>
           {canCreate && (
             <Link href="/dashboard/assignments/new" style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>
-              + New Assignment
+              {t("+ New Assignment")}
             </Link>
           )}
         </div>
@@ -72,8 +75,8 @@ export default function AssignmentsPage() {
           <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "13px" }}>
             <thead>
               <tr style={{ borderBottom: "2px solid rgba(3,72,82,0.08)" }}>
-                {["Title", "Course", "Due", "Status", isManager ? "Submissions" : "Score", ""].map(h => (
-                  <th key={h} style={thStyle}>{h}</th>
+                {[msg("Title"), msg("Course"), msg("Due"), msg("Status"), isManager ? msg("Submissions") : msg("Score"), ""].map(h => (
+                  <th key={h} style={thStyle}>{t(h)}</th>
                 ))}
               </tr>
             </thead>
@@ -91,23 +94,24 @@ export default function AssignmentsPage() {
 }
 
 function ManagerAssignmentsView({ canCreate }: { canCreate: boolean }) {
+  const t = useT();
   const [tab, setTab] = useState<"all" | "queue">("all");
 
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-5">
         <div>
-          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>Assignments</h1>
+          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>{t("Assignments")}</h1>
         </div>
         {canCreate && (
           <Link href="/dashboard/assignments/new" style={{ ...S.primaryBtn, textDecoration: "none" }}>
-            + New Assignment
+            {t("+ New Assignment")}
           </Link>
         )}
       </div>
 
       <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
-        {([["all", "All assignments"], ["queue", "Submission queue"]] as const).map(([key, label]) => (
+        {([["all", msg("All assignments")], ["queue", msg("Submission queue")]] as const).map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -123,7 +127,7 @@ function ManagerAssignmentsView({ canCreate }: { canCreate: boolean }) {
               cursor: "pointer",
             }}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -134,6 +138,7 @@ function ManagerAssignmentsView({ canCreate }: { canCreate: boolean }) {
 }
 
 function ManagerAssignmentsList() {
+  const t = useT();
   const { data: assignments = [], isPending, error: queryError } = useAssignments();
   const error = queryError ? (queryError as Error).message : null;
 
@@ -141,15 +146,15 @@ function ManagerAssignmentsList() {
   if (error) {
     return (
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={{ color: "#e53e3e", fontWeight: 600 }}>{error}</p>
+        <p style={{ color: "#e53e3e", fontWeight: 600 }}>{t(error)}</p>
       </div>
     );
   }
   if (assignments.length === 0) {
     return (
       <div style={{ ...glassCard, textAlign: "center", padding: "48px" }}>
-        <p style={S.label}>No Assignments</p>
-        <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>Create your first assignment.</p>
+        <p style={S.label}>{t("No Assignments")}</p>
+        <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>{t("Create your first assignment.")}</p>
       </div>
     );
   }
@@ -160,8 +165,8 @@ function ManagerAssignmentsList() {
         <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "13px" }}>
           <thead>
             <tr style={{ borderBottom: "2px solid rgba(3,72,82,0.08)" }}>
-              {["Title", "Course", "Due", "Status", "Submissions", ""].map(h => (
-                <th key={h} style={thStyle}>{h}</th>
+              {[msg("Title"), msg("Course"), msg("Due"), msg("Status"), msg("Submissions"), ""].map(h => (
+                <th key={h} style={thStyle}>{t(h)}</th>
               ))}
             </tr>
           </thead>
@@ -177,6 +182,7 @@ function ManagerAssignmentsList() {
 }
 
 function AssignmentRow({ assignment: a, isManager }: { assignment: Assignment; isManager: boolean }) {
+  const t = useT();
   const currentUrl = useCurrentUrl();
   const { has } = usePermissions();
   const canEdit   = has(PERM.assignments.edit);
@@ -196,14 +202,14 @@ function AssignmentRow({ assignment: a, isManager }: { assignment: Assignment; i
       <td style={tdStyle}>{a.course_title ?? <span style={{ color: "rgba(3,72,82,0.35)" }}>—</span>}</td>
       <td style={tdStyle}>
         <span style={{ color: isPast && status !== "GRADED" ? "#dc2626" : "rgba(3,72,82,0.7)", fontWeight: isPast ? 600 : 400 }}>
-          {due.toLocaleDateString()} {due.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          {due.toLocaleDateString(t.dateLocale())} {due.toLocaleTimeString(t.dateLocale(), { hour: "2-digit", minute: "2-digit" })}
         </span>
       </td>
       <td style={tdStyle}><StatusBadge status={status} /></td>
       <td style={tdStyle}>
         {isManager ? (
           <Link href={withFrom(`/dashboard/assignments/${a.id}/submissions`, currentUrl)} style={{ fontSize: "12px", color: "#209379", fontWeight: 600, textDecoration: "none" }}>
-            View Submissions →
+            {t("View Submissions →")}
           </Link>
         ) : (
           <span style={{ color: "rgba(3,72,82,0.55)" }}>—</span>
@@ -215,7 +221,7 @@ function AssignmentRow({ assignment: a, isManager }: { assignment: Assignment; i
             href={withFrom(isManager ? `/dashboard/assignments/${a.id}/submissions` : `/dashboard/assignments/${a.id}`, currentUrl)}
             style={{ padding: "5px 12px", border: "1.5px solid rgba(3,72,82,0.2)", borderRadius: "8px", background: "transparent", color: "#034852", fontSize: "12px", fontWeight: 600, textDecoration: "none" }}
           >
-            {isManager ? "Grade" : "Open"}
+            {isManager ? t("Grade") : t("Open")}
           </Link>
 
           {canEdit && (
@@ -223,27 +229,29 @@ function AssignmentRow({ assignment: a, isManager }: { assignment: Assignment; i
               href={withFrom(`/dashboard/assignments/${a.id}/edit`, currentUrl)}
               style={{ padding: "5px 12px", border: "1.5px solid rgba(32,147,121,0.3)", borderRadius: "8px", background: "transparent", color: "#209379", fontSize: "12px", fontWeight: 600, textDecoration: "none" }}
             >
-              Edit
+              {t("Edit")}
             </Link>
           )}
 
           {canDelete && (
             <button
               type="button"
-              title="Deletes the assignment and all of its submissions"
+              title={t("Deletes the assignment and all of its submissions")}
               onClick={() => setConfirmDelete(true)}
               style={{ padding: "5px 12px", border: "1.5px solid rgba(220,38,38,0.3)", borderRadius: "8px", background: "transparent", color: "#dc2626", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}
             >
-              Delete
+              {t("Delete")}
             </button>
           )}
 
           {canDelete && confirmDelete && (
             <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
               <div style={{ background: "#fff", padding: "24px", borderRadius: "12px", maxWidth: "400px", width: "90%", boxShadow: "0 10px 25px rgba(0,0,0,0.2)" }}>
-                <h3 style={{ margin: "0 0 16px 0", color: "#034852", fontSize: "18px", fontWeight: 700 }}>Delete Assignment</h3>
+                <h3 style={{ margin: "0 0 16px 0", color: "#034852", fontSize: "18px", fontWeight: 700 }}>{t("Delete Assignment")}</h3>
                 <p style={{ margin: "0 0 24px 0", color: "#4a5568", fontSize: "14px", lineHeight: 1.5 }}>
-                  Are you sure you want to delete <strong>{a.title}</strong>? This action cannot be undone and will delete all associated submissions.
+                  {t.rich("Are you sure you want to delete {title}? This action cannot be undone and will delete all associated submissions.", {
+                    title: <strong key="title">{a.title}</strong>,
+                  })}
                 </p>
                 <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
                   <button
@@ -251,7 +259,7 @@ function AssignmentRow({ assignment: a, isManager }: { assignment: Assignment; i
                     onClick={() => setConfirmDelete(false)}
                     style={{ padding: "8px 16px", border: "1.5px solid rgba(3,72,82,0.2)", borderRadius: "8px", background: "transparent", color: "#034852", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                   <button
                     type="button"
@@ -259,7 +267,7 @@ function AssignmentRow({ assignment: a, isManager }: { assignment: Assignment; i
                     disabled={del.isPending}
                     style={{ padding: "8px 16px", border: "none", borderRadius: "8px", background: "#dc2626", color: "#fff", fontSize: "14px", fontWeight: 700, cursor: "pointer", opacity: del.isPending ? 0.6 : 1 }}
                   >
-                    {del.isPending ? "Deleting..." : "Delete Assignment"}
+                    {del.isPending ? t("Deleting...") : t("Delete Assignment")}
                   </button>
                 </div>
               </div>
@@ -272,17 +280,19 @@ function AssignmentRow({ assignment: a, isManager }: { assignment: Assignment; i
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>Fetching assignments…</p>
+        <p style={S.label}>{t("Loading")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("Fetching assignments…")}</p>
       </div>
     </div>
   );
 }
 
 function SubmissionQueue({ canCreate }: { canCreate: boolean }) {
+  const t = useT();
   const { data: userData } = useCurrentUser();
   const graderId = userData?.user?.id ?? "";
 
@@ -336,48 +346,48 @@ function SubmissionQueue({ canCreate }: { canCreate: boolean }) {
 
   return (
     <div>
-      <style>{`
+      <style>{/* i18n-ignore: CSS */ `
         @keyframes gradeSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
         @keyframes gradeFadeIn  { from { opacity: 0; } to { opacity: 1; } }
       `}</style>
       <div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-5">
           <div>
-            <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>Submission Queue</h1>
+            <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>{t("Submission Queue")}</h1>
             <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)", marginTop: "4px" }}>
-              {rows.length} obligation{rows.length !== 1 ? "s" : ""}
+              {t.n(rows.length, "{count} obligation", "{count} obligations")}
             </p>
           </div>
           {canCreate && (
             <Link href="/dashboard/assignments/new" style={{ ...S.primaryBtn, textDecoration: "none" }}>
-              + New Assignment
+              {t("+ New Assignment")}
             </Link>
           )}
         </div>
 
         <div style={{ ...glassCard, padding: "14px 18px", marginBottom: "16px", display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
           <select value={schoolId} onChange={(e) => setSchoolId(e.target.value)} style={{ ...filterInput, flex: "1 1 140px" }}>
-            <option value="">All schools</option>
+            <option value="">{t("All schools")}</option>
             {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
           <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ ...filterInput, flex: "1 1 120px" }}>
-            <option value="">All statuses</option>
-            {["NOT_STARTED", "SUBMITTED", "LATE", "GRADING", "GRADED"].map((s) => <option key={s} value={s}>{s}</option>)}
+            <option value="">{t("All statuses")}</option>
+            {["NOT_STARTED", "SUBMITTED", "LATE", "GRADING", "GRADED"].map((s) => <option key={s} value={s}>{t(s)}</option>)}
           </select>
           <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#034852", fontWeight: 600 }}>
-            <input type="checkbox" checked={overdue} onChange={(e) => setOverdue(e.target.checked)} /> Overdue only
+            <input type="checkbox" checked={overdue} onChange={(e) => setOverdue(e.target.checked)} /> {t("Overdue only")}
           </label>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search student…" style={{ ...filterInput, flex: "1 1 160px", minWidth: 0 }} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search student…")} style={{ ...filterInput, flex: "1 1 160px", minWidth: 0 }} />
         </div>
 
         {isPending ? (
-          <div style={{ ...glassCard, textAlign: "center", padding: "40px" }}><p style={S.label}>Loading…</p></div>
+          <div style={{ ...glassCard, textAlign: "center", padding: "40px" }}><p style={S.label}>{t("Loading…")}</p></div>
         ) : error ? (
-          <div style={{ ...glassCard, textAlign: "center" }}><p style={{ color: "#e53e3e", fontWeight: 600 }}>{(error as Error).message}</p></div>
+          <div style={{ ...glassCard, textAlign: "center" }}><p style={{ color: "#e53e3e", fontWeight: 600 }}>{t((error as Error).message)}</p></div>
         ) : rows.length === 0 ? (
           <div style={{ ...glassCard, textAlign: "center", padding: "48px" }}>
-            <p style={S.label}>Nothing Here</p>
-            <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>No submissions match your filters.</p>
+            <p style={S.label}>{t("Nothing Here")}</p>
+            <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>{t("No submissions match your filters.")}</p>
           </div>
         ) : (
           <div>
@@ -460,6 +470,7 @@ const thStyle: React.CSSProperties = { padding: "12px 20px", textAlign: "left", 
 const tdStyle: React.CSSProperties = { padding: "12px 20px", textAlign: "left", color: "rgba(3,72,82,0.75)", fontSize: "13px" };
 
 function SubmissionQueueGroup({ group, active, setActive }: { group: any; active: SubmissionQueueRow | null; setActive: (r: SubmissionQueueRow | null) => void }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const due = new Date(group.due_at);
 
@@ -474,14 +485,16 @@ function SubmissionQueueGroup({ group, active, setActive }: { group: any; active
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", fontSize: "12px", color: "rgba(3,72,82,0.55)", fontWeight: 600 }}>
             {group.course_title && <span>{group.course_title}</span>}
             {group.course_title && <span>·</span>}
-            <span style={{ whiteSpace: "nowrap" }}>Due <strong style={{ color: group.is_overdue ? "#dc2626" : "inherit" }}>{due.toLocaleDateString()} {due.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong></span>
-            {group.is_overdue && <span style={{ padding: "1px 6px", borderRadius: "6px", fontSize: "9px", fontWeight: 800, background: "rgba(220,38,38,0.1)", color: "#dc2626" }}>OVERDUE</span>}
+            <span style={{ whiteSpace: "nowrap" }}>{t.rich("Due {when}", {
+              when: <strong key="when" style={{ color: group.is_overdue ? "#dc2626" : "inherit" }}>{due.toLocaleDateString(t.dateLocale())} {due.toLocaleTimeString(t.dateLocale(), { hour: "2-digit", minute: "2-digit" })}</strong>,
+            })}</span>
+            {group.is_overdue && <span style={{ padding: "1px 6px", borderRadius: "6px", fontSize: "9px", fontWeight: 800, background: "rgba(220,38,38,0.1)", color: "#dc2626" }}>{t("OVERDUE")}</span>}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0, marginTop: "2px" }}>
-          <span style={{ fontSize: "12px", fontWeight: 700, color: "rgba(3,72,82,0.5)" }}>{group.rows.length} {group.rows.length === 1 ? 'student' : 'students'}</span>
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "rgba(3,72,82,0.5)" }}>{t.n(group.rows.length, "{count} student", "{count} students")}</span>
           <button style={{ padding: "6px 12px", background: "rgba(32,147,121,0.08)", borderRadius: "6px", border: "none", fontSize: "12px", fontWeight: 700, color: "#209379", cursor: "pointer" }}>
-            {expanded ? "Collapse" : "Expand"}
+            {expanded ? t("Collapse") : t("Expand")}
           </button>
         </div>
       </div>
@@ -490,7 +503,7 @@ function SubmissionQueueGroup({ group, active, setActive }: { group: any; active
           <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "13px", minWidth: "500px" }}>
             <thead>
               <tr style={{ borderBottom: "2px solid rgba(3,72,82,0.08)" }}>
-                {["Student", "School", "Status", ""].map((h) => <th key={h} style={thStyle}>{h}</th>)}
+                {[msg("Student"), msg("School"), msg("Status"), ""].map((h) => <th key={h} style={thStyle}>{t(h)}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -507,10 +520,10 @@ function SubmissionQueueGroup({ group, active, setActive }: { group: any; active
                     <td style={tdStyle}>
                       {r.submission_id ? (
                         <button onClick={() => setActive(isActive ? null : r)} style={{ padding: "5px 12px", border: "1.5px solid rgba(3,72,82,0.2)", borderRadius: "8px", background: "transparent", color: "#034852", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>
-                          {isActive ? "Close" : "Grade"}
+                          {isActive ? t("Close") : t("Grade")}
                         </button>
                       ) : (
-                        <span style={{ color: "rgba(3,72,82,0.35)", fontSize: "12px" }}>Not submitted</span>
+                        <span style={{ color: "rgba(3,72,82,0.35)", fontSize: "12px" }}>{t("Not submitted")}</span>
                       )}
                     </td>
                   </tr>

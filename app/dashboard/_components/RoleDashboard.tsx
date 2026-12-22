@@ -5,6 +5,7 @@ import DashboardTabs from './DashboardTabs';
 import EmptyState from '@/components/dashboard/primitives/EmptyState';
 import UnreadAnnouncements from '@/components/dashboard/UnreadAnnouncements';
 import RegisterGaps from '@/components/dashboard/RegisterGaps';
+import { useT } from '@/lib/i18n';
 
 import StudentOverview from '@/components/dashboard/roles/student/Overview';
 import StudentActivity from '@/components/dashboard/roles/student/Activity';
@@ -45,6 +46,7 @@ export default function RoleDashboard({
   programmeType?: string | null;
   userId?: string;
 }) {
+  const t = useT();
   const id = userId ?? '';
 
   // Prepend the unread-announcements widget to every role's Overview tab.
@@ -102,7 +104,7 @@ export default function RoleDashboard({
   };
 
   const node = dispatchers[role as Role];
-  if (!node) return overview(<EmptyState helperText="No dashboard for this role" />);
+  if (!node) return overview(<EmptyState helperText={t("No dashboard for this role")} />);
 
   void programmeType;
   return <>{node}</>;

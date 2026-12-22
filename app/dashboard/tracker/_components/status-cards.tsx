@@ -1,4 +1,7 @@
+"use client";
+
 import { TASK_STATE_META, TASK_STATE_ORDER, type StateCounts, type TaskState } from "@/lib/tracker-status";
+import { useT } from "@/lib/i18n";
 
 const TONE_TEXT = {
   green: "text-emerald-700",
@@ -28,6 +31,7 @@ export function StatusCards({
   activeState?: TaskState | null;
   onSelect?: (state: TaskState) => void;
 }) {
+  const t = useT();
   return (
     <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {TASK_STATE_ORDER.map((state) => {
@@ -35,7 +39,7 @@ export function StatusCards({
         const active = activeState === state;
         const body = (
           <>
-            <p className="text-xs font-medium uppercase text-gray-500">{meta.label}</p>
+            <p className="text-xs font-medium uppercase text-gray-500">{t(meta.label)}</p>
             <p className={`mt-1 text-2xl font-semibold ${TONE_TEXT[meta.tone]}`}>{counts[state]}</p>
           </>
         );

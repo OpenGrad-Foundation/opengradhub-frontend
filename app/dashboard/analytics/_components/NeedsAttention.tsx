@@ -3,6 +3,8 @@
 import { EntityLink } from "../../programmes/_components/entity-link";
 import { PERM, STUDENT_PROFILE_PERMISSIONS } from "@/lib/permissions";
 import { InsightsResponse } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n/core";
 
 const card: React.CSSProperties = {
   background: "#ffffff",
@@ -16,24 +18,25 @@ const header: React.CSSProperties = {
   letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: "12px",
 };
 
-function timeAgo(iso: string | null): string {
+function timeAgo(iso: string | null, t: Translate): string {
   if (!iso) return "—";
   const ms = Date.now() - new Date(iso).getTime();
   const d = Math.floor(ms / 86_400_000);
-  if (d === 0) return "today";
-  if (d === 1) return "1d ago";
-  return `${d}d ago`;
+  if (d === 0) return t("today");
+  if (d === 1) return t("1d ago");
+  return t("{d}d ago", { d });
 }
 
 export function NeedsAttention({
   data,
 }: { data: NonNullable<InsightsResponse["needs_attention"]> }) {
+  const t = useT();
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "16px" }}>
       <div style={card}>
-        <p style={header}>At-risk students</p>
+        <p style={header}>{t("At-risk students")}</p>
         {data.at_risk_students.length === 0 ? (
-          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>No at-risk students in scope.</p>
+          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>{t("No at-risk students in scope.")}</p>
         ) : (
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {data.at_risk_students.map((s) => (
@@ -44,7 +47,7 @@ export function NeedsAttention({
                 >
                   <span style={{ fontWeight: 600 }}>{s.name}</span>
                   <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.6)" }}>
-                    {s.completion_pct}% · {s.avg_score ?? "—"}% · {timeAgo(s.last_activity_at)}
+                    {s.completion_pct}% · {s.avg_score ?? "—"}% · {timeAgo(s.last_activity_at, t)}
                   </span>
                 </EntityLink>
               </li>
@@ -54,9 +57,9 @@ export function NeedsAttention({
       </div>
 
       <div style={card}>
-        <p style={header}>Worst-performing quizzes</p>
+        <p style={header}>{t("Worst-performing quizzes")}</p>
         {data.worst_quizzes.length === 0 ? (
-          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>All quizzes performing above 40%.</p>
+          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>{t("All quizzes performing above 40%.")}</p>
         ) : (
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {data.worst_quizzes.map((q) => (
@@ -67,7 +70,7 @@ export function NeedsAttention({
                 >
                   <span style={{ fontWeight: 600 }}>{q.title}</span>
                   <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.6)" }}>
-                    {q.avg_score}% · {q.attempts} attempts
+                    {q.avg_score}% · {t("{n} attempts", { n: q.attempts })}
                   </span>
                 </EntityLink>
               </li>

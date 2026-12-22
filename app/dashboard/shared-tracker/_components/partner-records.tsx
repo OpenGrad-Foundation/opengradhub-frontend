@@ -5,10 +5,12 @@ import { Loader2 } from "lucide-react";
 import { usePartnerRecords, usePartnerProofs } from "@/lib/queries/tracker";
 import type { PartnerRecord, PartnerTaskRow } from "@/lib/tracker-api";
 import { IN_CHARGE_LOWER } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 const STATE_LABEL: Record<string, string> = {
-  done: "Done", in_progress: "In progress", not_started: "Not started",
-  overdue: "Overdue", blocked: "Blocked",
+  done: msg("Done"), in_progress: msg("In progress"), not_started: msg("Not started"),
+  overdue: msg("Overdue"), blocked: msg("Blocked"),
 };
 const STATE_TONE: Record<string, string> = {
   done: "bg-teal-50 text-teal-800", in_progress: "bg-blue-50 text-blue-800",
@@ -22,6 +24,7 @@ export function PartnerRecords({ task, scope, filters }: {
   scope: { state?: string; district?: string; schoolId?: string; studentId?: string };
   filters: Record<string, unknown>;
 }) {
+  const t = useT();
   const [page, setPage] = useState(1);
   // Page 3 of one school is not page 3 of the next. Without this an official who
   // drills sideways lands on an empty page and reads it as "no records".
@@ -40,15 +43,15 @@ export function PartnerRecords({ task, scope, filters }: {
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
             <tr>
-              <th className="px-4 py-2">School</th>
-              {anyStudent && <th className="px-4 py-2">Student</th>}
-              <th className="px-4 py-2">Status</th>
+              <th className="px-4 py-2">{t("School")}</th>
+              {anyStudent && <th className="px-4 py-2">{t("Student")}</th>}
+              <th className="px-4 py-2">{t("Status")}</th>
               {/* Not "Completed by". tracker_records has no completion columns —
                   only updated_by — so on a record an in-charge filled and a
                   manager later corrected, this names the manager. */}
-              <th className="px-4 py-2">Last updated by</th>
-              <th className="px-4 py-2">Period</th>
-              <th className="px-4 py-2">Evidence</th>
+              <th className="px-4 py-2">{t("Last updated by")}</th>
+              <th className="px-4 py-2">{t("Period")}</th>
+              <th className="px-4 py-2">{t("Evidence")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -59,7 +62,7 @@ export function PartnerRecords({ task, scope, filters }: {
             )}
             {!isLoading && rows.length === 0 && (
               <tr><td colSpan={6} className="px-4 py-4 text-gray-500">
-                No records match these filters.
+                {t("No records match these filters.")}
               </td></tr>
             )}
             {rows.map((r) => (
@@ -73,7 +76,7 @@ export function PartnerRecords({ task, scope, filters }: {
                 {anyStudent && <td className="px-4 py-2">{r.student_name ?? "—"}</td>}
                 <td className="px-4 py-2">
                   <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATE_TONE[r.lifecycle] ?? ""}`}>
-                    {STATE_LABEL[r.lifecycle] ?? r.status}
+                    {STATE_LABEL[r.lifecycle] ? t(STATE_LABEL[r.lifecycle]) : r.status}
                   </span>
                 </td>
                 <td className="px-4 py-2">{r.last_updated_by ?? "—"}</td>
@@ -81,8 +84,9 @@ export function PartnerRecords({ task, scope, filters }: {
                 <td className="px-4 py-2">
                   {r.photo_count + r.geo_count > 0 ? (
                     <button onClick={() => setOpenProofs(r)} className="text-teal-700 underline hover:text-teal-900">
-                      {r.photo_count} photo{r.photo_count === 1 ? "" : "s"}
-                      {r.geo_count > 0 && ", location"}
+                      {r.geo_count > 0
+                        ? t.n(r.photo_count, "{count} photo, location", "{count} photos, location")
+                        : t.n(r.photo_count, "{count} photo", "{count} photos")}
                     </button>
                   ) : <span className="text-gray-400">—</span>}
                 </td>
@@ -95,13 +99,13 @@ export function PartnerRecords({ task, scope, filters }: {
       {data && data.total > data.limit && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-gray-500">
-            {(data.page - 1) * data.limit + 1}–{Math.min(data.page * data.limit, data.total)} of {data.total}
+            {t("{from}–{to} of {total}", { from: (data.page - 1) * data.limit + 1, to: Math.min(data.page * data.limit, data.total), total: data.total })}
           </span>
           <div className="flex gap-2">
             <button disabled={page <= 1} onClick={() => setPage(page - 1)}
-                    className="rounded-md border border-gray-200 px-3 py-1 disabled:opacity-40">Previous</button>
+                    className="rounded-md border border-gray-200 px-3 py-1 disabled:opacity-40">{t("Previous")}</button>
             <button disabled={page >= pages} onClick={() => setPage(page + 1)}
-                    className="rounded-md border border-gray-200 px-3 py-1 disabled:opacity-40">Next</button>
+                    className="rounded-md border border-gray-200 px-3 py-1 disabled:opacity-40">{t("Next")}</button>
           </div>
         </div>
       )}
@@ -119,20 +123,21 @@ export function PartnerRecords({ task, scope, filters }: {
  * told which page the official was reading.
  */
 function ProofPanel({ record, onClose }: { record: PartnerRecord; onClose: () => void }) {
+  const t = useT();
   const { data: proofs, isLoading } = usePartnerProofs(record.id);
 
   return (
     <section className="rounded-lg border border-gray-200 bg-white">
       <header className="flex items-center justify-between border-b border-gray-100 px-4 py-2">
         <h3 className="text-sm font-medium text-gray-900">
-          Evidence — {record.school_name ?? record.student_name ?? "record"}
+          {t("Evidence — {name}", { name: record.school_name ?? record.student_name ?? t("record") })}
         </h3>
-        <button onClick={onClose} className="text-xs text-gray-500 hover:text-gray-900">Close</button>
+        <button onClick={onClose} className="text-xs text-gray-500 hover:text-gray-900">{t("Close")}</button>
       </header>
       {isLoading ? (
-        <p className="p-4 text-sm text-gray-500">Loading…</p>
+        <p className="p-4 text-sm text-gray-500">{t("Loading…")}</p>
       ) : !proofs?.length ? (
-        <p className="p-4 text-sm text-gray-500">No evidence attached.</p>
+        <p className="p-4 text-sm text-gray-500">{t("No evidence attached.")}</p>
       ) : (
         <ul className="divide-y divide-gray-100">
           {proofs.map((p) => (
@@ -141,7 +146,7 @@ function ProofPanel({ record, onClose }: { record: PartnerRecord; onClose: () =>
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={p.url}
-                  alt="Proof photograph"
+                  alt={t("Proof photograph")}
                   referrerPolicy="no-referrer"
                   className="h-24 w-24 shrink-0 rounded object-cover"
                 />
@@ -149,7 +154,7 @@ function ProofPanel({ record, onClose }: { record: PartnerRecord; onClose: () =>
               <div>
                 <div className="font-medium text-gray-900">{p.kind}</div>
                 <div className="text-xs text-gray-600">
-                  {p.captured_at ? new Date(p.captured_at).toLocaleString() : "no capture time"}
+                  {p.captured_at ? new Date(p.captured_at).toLocaleString(t.dateLocale()) : t("no capture time")}
                   {p.lat != null && p.lng != null && (
                     <> · {p.lat.toFixed(5)}, {p.lng.toFixed(5)}
                       {p.accuracy_m != null && <> (±{p.accuracy_m}m)</>}
@@ -160,8 +165,7 @@ function ProofPanel({ record, onClose }: { record: PartnerRecord; onClose: () =>
                     person taking it can edit. Saying so where the coordinates are
                     shown is the difference between evidence and a claim of proof. */}
                 <p className="mt-1 text-xs text-gray-500">
-                  Captured by the {IN_CHARGE_LOWER} on their phone. Location comes from the
-                  photo&apos;s metadata — it is evidence, not proof of physical presence.
+                  {t("Captured by the {role} on their phone. Location comes from the photo's metadata — it is evidence, not proof of physical presence.", { role: t(IN_CHARGE_LOWER) })}
                 </p>
               </div>
             </li>

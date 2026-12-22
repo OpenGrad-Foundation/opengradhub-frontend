@@ -5,6 +5,7 @@
  *  catching bad rows here is what keeps one typo from wasting an import. The server re-runs all
  *  of these checks regardless — this is a better error message, not a security boundary.
  */
+import { english, type Translate } from "./i18n/core";
 import type { TrackerBatchEdit, TrackerField, TrackerGridRow } from "./tracker-api";
 import {
   CONTEXT_HEADERS, PROBLEM_HEADER, RECORD_ID_HEADER,
@@ -53,14 +54,16 @@ export function prepareUpload(
   gridRows: TrackerGridRow[],
   headers: string[],
   sheetRows: SheetRow[],
+  t: Translate = english,
 ): PreparedSheet {
   const fatal: string[] = [];
   const byHeader = fieldsByHeader(columns);
 
   for (const option of undelimitableOptions(columns))
     fatal.push(
-      `The option ${option} contains a "${";"}", which bulk upload uses to separate multiple `
-      + "answers in one cell. Edit that option before using bulk upload for this task.",
+      t('The option {option} contains a "{delimiter}", which bulk upload uses to separate multiple answers in one cell. Edit that option before using bulk upload for this task.', {
+        option, delimiter: ";",
+      }),
     );
 
   // An unrecognised column usually means the file came from a different task, or the task's
@@ -71,8 +74,9 @@ export function prepareUpload(
   const unknownHeaders = headers.filter((h) => h !== "" && !known.has(h));
   if (unknownHeaders.length)
     fatal.push(
-      `This file has columns that do not belong to this task: ${unknownHeaders.map((h) => `"${h}"`).join(", ")}. `
-      + "Download a fresh copy and fill that in instead.",
+      t('This file has columns that do not belong to this task: {columns}. Download a fresh copy and fill that in instead.', {
+        columns: unknownHeaders.map((h) => `"${h}"`).join(", "),
+      }),
     );
 
   // Two columns that trim to the same heading would have silently overwritten one another when
@@ -80,7 +84,9 @@ export function prepareUpload(
   const dupHeaders = headers.filter((h, i) => h !== "" && headers.indexOf(h) !== i);
   if (dupHeaders.length)
     fatal.push(
-      `This file has more than one "${dupHeaders[0]}" column. Download a fresh copy and fill that in instead.`,
+      t('This file has more than one "{column}" column. Download a fresh copy and fill that in instead.', {
+        column: dupHeaders[0],
+      }),
     );
 
   const byRecordId = new Map(gridRows.map((r) => [r.record_id, r] as const));
@@ -91,13 +97,13 @@ export function prepareUpload(
     const sheetRow = i + 2; // +1 for 0-based index, +1 for the header line
     const recordId = (sheet[RECORD_ID_HEADER] ?? "").trim();
     const gridRow = byRecordId.get(recordId);
-    const label = sheet.Name || sheet.School || recordId || `Row ${sheetRow}`;
+    const label = sheet.Name || sheet.School || recordId || t("Row {n}", { n: sheetRow });
     const errors: CellIssue[] = [];
     const warnings: CellIssue[] = [];
     const values: Record<string, unknown> = {};
 
     if (!recordId) {
-      errors.push({ header: RECORD_ID_HEADER, message: "This row has no record_id, so there is nothing to fill in." });
+      errors.push({ header: RECORD_ID_HEADER, message: t("This row has no record_id, so there is nothing to fill in.") });
       rows.push({ sheetRow, recordId, label, values, errors, warnings, unchanged: false });
       return;
     }
@@ -108,15 +114,14 @@ export function prepareUpload(
     if (firstSeen !== undefined)
       errors.push({
         header: RECORD_ID_HEADER,
-        message: `This record already appears on row ${firstSeen}. Remove the duplicate before uploading.`,
+        message: t("This record already appears on row {n}. Remove the duplicate before uploading.", { n: firstSeen }),
       });
     else seen.set(recordId, sheetRow);
 
     if (!gridRow) {
       errors.push({
         header: RECORD_ID_HEADER,
-        message: "This record is not in the task list you are looking at. It may have been removed, or the file "
-          + "may be from a different task or a different filter.",
+        message: t("This record is not in the task list you are looking at. It may have been removed, or the file may be from a different task or a different filter."),
       });
       rows.push({ sheetRow, recordId, label, values, errors, warnings, unchanged: false });
       return;
@@ -125,9 +130,9 @@ export function prepareUpload(
     // The context columns are for orientation only and are never written back, but a mismatch is
     // worth pointing out: it means the sheet was taken before something changed.
     if (sheet.Name && gridRow.target_name && sheet.Name !== gridRow.target_name)
-      warnings.push({ header: "Name", message: `This row is now "${gridRow.target_name}" in the task list.` });
+      warnings.push({ header: "Name", message: t('This row is now "{name}" in the task list.', { name: gridRow.target_name }) }); // i18n-ignore
     if (sheet.Status && gridRow.status && sheet.Status !== gridRow.status)
-      warnings.push({ header: "Status", message: `Status has since changed to "${gridRow.status}".` });
+      warnings.push({ header: "Status", message: t('Status has since changed to "{status}".', { status: gridRow.status }) }); // i18n-ignore
 
     for (const header of headers) {
       const field = byHeader.get(header);
@@ -146,14 +151,14 @@ export function prepareUpload(
         if (!isBlankCell)
           warnings.push({
             header,
-            message: "This field does not apply to this row, so it was left out.",
+            message: t("This field does not apply to this row, so it was left out."),
           });
         continue;
       }
 
       if (isBlankCell) continue; // blank means "leave as it is", never "clear it"
 
-      const parsed = parseCellValue(field, rawText);
+      const parsed = parseCellValue(field, rawText, t);
       if (!parsed.ok) {
         errors.push({ header, message: parsed.message });
         continue;
@@ -174,7 +179,7 @@ export function prepareUpload(
         if (isBlankValue(after))
           errors.push({
             header: field.label,
-            message: `${field.label} is required and is still empty, so this row cannot be saved.`,
+            message: t("{label} is required and is still empty, so this row cannot be saved.", { label: field.label }),
           });
       }
     }

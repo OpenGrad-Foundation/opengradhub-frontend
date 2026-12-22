@@ -8,6 +8,7 @@ import type { Course, ModuleWithProgress, LessonWithProgress } from "@/lib/api";
 import type { MaterialNode } from "@/lib/duplicate-material";
 import { withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
+import { useT } from "@/lib/i18n";
 
 /**
  * How the course view sources its content.
@@ -42,6 +43,7 @@ export function CourseView({
   quizMaterial,
   headerAside,
 }: CourseViewProps) {
+  const t = useT();
   const totalLessons = modules.reduce((sum, m) => sum + m.lessons.length, 0);
   const completedLessons = modules.reduce((sum, m) => sum + m.lessons.filter(l => l.is_complete).length, 0);
   const pct = totalLessons === 0 ? 0 : Math.round(100 * completedLessons / totalLessons);
@@ -63,7 +65,7 @@ export function CourseView({
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", gap: "8px", marginBottom: "8px", flexWrap: "wrap" }}>
               <Pill>{course.programme_type}</Pill>
-              <Pill>{course.locking_mode}</Pill>
+              <Pill>{t(course.locking_mode)}</Pill>
             </div>
             <h1 style={{ ...S.heading, fontSize: "24px", margin: "0 0 8px" }}>{course.title}</h1>
             {course.description && (
@@ -74,14 +76,14 @@ export function CourseView({
           {/* Progress summary (learners) / preview badge (staff) */}
           {headerAside ?? (isPreview ? (
             <div style={{ flexShrink: 0, textAlign: "right", minWidth: "110px" }}>
-              <span style={badgeStyle}>STAFF PREVIEW</span>
-              <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: "8px 0 0" }}>{totalLessons} lessons</p>
+              <span style={badgeStyle}>{t("STAFF PREVIEW")}</span>
+              <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: "8px 0 0" }}>{t("{n} lessons", { n: totalLessons })}</p>
             </div>
           ) : (
             <div style={{ flexShrink: 0, textAlign: "right", minWidth: "110px" }}>
-              <p style={{ ...S.label, marginBottom: "6px" }}>Progress</p>
+              <p style={{ ...S.label, marginBottom: "6px" }}>{t("Progress")}</p>
               <p style={{ fontFamily: "var(--font-heading)", fontSize: "28px", fontWeight: 700, color: pct === 100 ? "#0abe62" : "#034852", margin: 0 }}>{pct}%</p>
-              <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: "4px 0 10px" }}>{completedLessons} / {totalLessons} lessons</p>
+              <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: "4px 0 10px" }}>{t("{done} / {total} lessons", { done: completedLessons, total: totalLessons })}</p>
               <div style={{ height: "6px", borderRadius: "3px", background: "rgba(3,72,82,0.1)", overflow: "hidden" }}>
                 <div style={{ height: "100%", width: `${pct}%`, borderRadius: "3px", background: pct === 100 ? "#0abe62" : "linear-gradient(90deg, #0abe62, #209379)", transition: "width 600ms ease" }} />
               </div>
@@ -93,8 +95,8 @@ export function CourseView({
       {/* ── Modules list ──────────────────────────────────── */}
       {modules.length === 0 ? (
         <div style={{ ...glassCard, textAlign: "center" }}>
-          <p style={S.label}>No Content</p>
-          <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>No lessons added yet.</p>
+          <p style={S.label}>{t("No Content")}</p>
+          <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>{t("No lessons added yet.")}</p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -130,6 +132,7 @@ function ModuleSection({ module, courseId, isSequential, isPreview, variant, qui
   quizMaterial?: Record<string, MaterialNode>;
   prevModuleTitle: string;
 }) {
+  const t = useT();
   const currentUrl = useCurrentUrl();
   const done  = module.lessons.filter(l => l.is_complete).length;
   const total = module.lessons.length;
@@ -156,12 +159,12 @@ function ModuleSection({ module, courseId, isSequential, isPreview, variant, qui
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           {isPreview ? (
             <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", fontWeight: 600 }}>
-              {items.length} item{items.length !== 1 ? "s" : ""}
+              {t.n(items.length, "{count} item", "{count} items")}
             </span>
           ) : (
             <>
               <span style={{ fontSize: "12px", color: allDone ? "#0abe62" : "rgba(3,72,82,0.5)", fontWeight: 600 }}>
-                {done} / {total} lessons complete
+                {t("{done} / {total} lessons complete", { done, total })}
               </span>
               {allDone && <span style={{ fontSize: "14px" }}>✓</span>}
             </>
@@ -175,22 +178,22 @@ function ModuleSection({ module, courseId, isSequential, isPreview, variant, qui
           background: "rgba(3,72,82,0.04)", border: "1px solid rgba(3,72,82,0.08)",
           fontSize: "12px", color: "rgba(3,72,82,0.5)", textAlign: "center",
         }}>
-          🔒 Complete &ldquo;{prevModuleTitle}&rdquo; to unlock this module
+          🔒 {t("Complete “{title}” to unlock this module", { title: prevModuleTitle })}
         </div>
       )}
 
       {/* Items */}
       {items.length === 0 ? (
-        <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.4)", margin: 0 }}>No content in this module.</p>
+        <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.4)", margin: 0 }}>{t("No content in this module.")}</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "0" }}>
           {items.map((item, idx) => {
             const isStudent = !isPreview;
             const isItemLocked = isStudent && isSequential && (isModuleLocked || (idx > 0 && !items[idx - 1].is_complete));
             const lockTooltip = isModuleLocked
-              ? `Complete "${prevModuleTitle}" module to unlock`
+              ? t('Complete "{title}" module to unlock', { title: prevModuleTitle })
               : idx > 0 && !items[idx - 1].is_complete
-                ? `Complete "${items[idx - 1].title}" to unlock`
+                ? t('Complete "{title}" to unlock', { title: items[idx - 1].title })
                 : null;
 
             if (item.itemType === 'LESSON') {
@@ -240,6 +243,7 @@ function LessonRow({ lesson, index, courseId, isLast, isLocked, lockTooltip, cur
   currentUrl: string;
   variant: CourseViewVariant;
 }) {
+  const t = useT();
   const [tooltip, setTooltip] = useState(false);
   const [open, setOpen] = useState(false);
   const isMaterial = variant === "material";
@@ -278,7 +282,7 @@ function LessonRow({ lesson, index, courseId, isLast, isLocked, lockTooltip, cur
         </p>
         {lesson.duration_minutes && (
           <p style={{ margin: "2px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.45)" }}>
-            {lesson.duration_minutes} min
+            {t("{n} min", { n: lesson.duration_minutes })}
           </p>
         )}
       </div>
@@ -313,12 +317,12 @@ function LessonRow({ lesson, index, courseId, isLast, isLocked, lockTooltip, cur
           <div style={panelStyle}>
             {lesson.youtube_url && (
               <a href={lesson.youtube_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "13px", color: "#209379", fontWeight: 600 }}>
-                Open lesson video ↗
+                {t("Open lesson video ↗")}
               </a>
             )}
             {lesson.notes_html
               ? <MathContent html={lesson.notes_html} style={{ fontSize: "14px", color: "#034852" }} />
-              : <p style={{ margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.45)" }}>This lesson has no notes.</p>}
+              : <p style={{ margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.45)" }}>{t("This lesson has no notes.")}</p>}
           </div>
         )}
       </div>
@@ -346,6 +350,7 @@ function QuizRow({ quiz, isLast, isPreview, isLocked, lockTooltip, currentUrl, v
   variant: CourseViewVariant;
   material?: MaterialNode;
 }) {
+  const t = useT();
   const [tooltip, setTooltip] = useState(false);
   const [open, setOpen] = useState(false);
   const isMaterial = variant === "material";
@@ -379,7 +384,7 @@ function QuizRow({ quiz, isLast, isPreview, isLocked, lockTooltip, currentUrl, v
           {quiz.title}
         </p>
         <p style={{ margin: "2px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.45)" }}>
-          Module quiz
+          {t("Module quiz")}
         </p>
       </div>
       {isMaterial ? (

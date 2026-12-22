@@ -10,12 +10,15 @@ import { PERM } from "@/lib/permissions";
 import { submitDoubt, answerDoubt, deleteDoubt, type Doubt } from "@/lib/api";
 import { useStaffDoubts } from "@/lib/queries/doubts";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export default function DoubtsPage() {
   return <Suspense fallback={<LoadingState />}><DoubtsPageContent /></Suspense>;
 }
 
 function DoubtsPageContent() {
+  const t = useT();
   const programmeId = useSearchParams().get("programme_id");
   const { data, isLoading: userLoading } = useCurrentUser();
   const { has } = usePermissions();
@@ -54,7 +57,7 @@ function DoubtsPageContent() {
   const { data: doubtsData, isPending, isError, error: queryError } = useStaffDoubts({ programme_id: programmeId ?? undefined });
   const doubts = doubtsData ?? [];
   const loading = isPending;
-  const error = isError ? (queryError instanceof Error ? queryError.message : "Failed to load doubts.") : null;
+  const error = isError ? (queryError instanceof Error ? queryError.message : msg("Failed to load doubts.")) : null;
 
   // After any mutation (answer / delete / submit) invalidate the doubts cache so
   // the list refreshes immediately instead of waiting for the staleTime window.
@@ -83,9 +86,9 @@ function DoubtsPageContent() {
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       <BackLink fallback="/dashboard" />
       {/* ── Header ─────────────────────────────────────────── */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "32px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", marginBottom: "32px" }}>
         <div>
-          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>Doubts</h1>
+          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>{t("Doubts")}</h1>
         </div>
         {canSubmit && (
           <button
@@ -94,7 +97,7 @@ function DoubtsPageContent() {
             onMouseEnter={hoverIn}
             onMouseLeave={hoverOut}
           >
-            + Ask a Question
+            {t("+ Ask a Question")}
           </button>
         )}
       </div>
@@ -112,12 +115,12 @@ function DoubtsPageContent() {
       {loading ? (
         <LoadingState />
       ) : error ? (
-        <div style={glassCard}><p style={{ ...titleStyle, color: "#e53e3e" }}>{error}</p></div>
+        <div style={glassCard}><p style={{ ...titleStyle, color: "#e53e3e" }}>{t(error)}</p></div>
       ) : doubts.length === 0 ? (
         <div style={{ ...glassCard, textAlign: "center" }}>
-          <p style={{ ...titleStyle, marginTop: "8px" }}>No Doubts Yet</p>
+          <p style={{ ...titleStyle, marginTop: "8px" }}>{t("No Doubts Yet")}</p>
           <p style={{ ...subtitleStyle, marginTop: "8px" }}>
-            Click &ldquo;Ask a Question&rdquo; to get started.
+            {t("Click “Ask a Question” to get started.")}
           </p>
         </div>
       ) : (
@@ -141,6 +144,7 @@ function StaffDoubtsView({ doubts, loading, error, onReload, canRespond, canDele
   focusId: string | null;
   statusParam: StaffFilter | null;
 }) {
+  const t = useT();
   // When deep-linked to a specific doubt, show ALL so it isn't hidden by the
   // default OPEN filter (it may already be answered). An explicit ?status wins
   // over the default but not over a focused doubt, which would otherwise be
@@ -165,19 +169,22 @@ function StaffDoubtsView({ doubts, loading, error, onReload, canRespond, canDele
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     el.style.transition = "box-shadow 300ms ease";
     el.style.boxShadow = "0 0 0 3px rgba(10,190,98,0.55)";
-    const t = setTimeout(() => { el.style.boxShadow = "0 4px 16px rgba(0,0,0,0.05)"; }, 2200);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => { el.style.boxShadow = "0 4px 16px rgba(0,0,0,0.05)"; }, 2200);
+    return () => clearTimeout(timer);
   }, [focusId, loading, doubts]);
 
   async function handleDelete(doubt: Doubt) {
-    if (!confirm(`Delete this doubt from ${doubt.student_name ?? "this student"}? This cannot be undone.`)) return;
+    const question = doubt.student_name
+      ? t("Delete this doubt from {name}? This cannot be undone.", { name: doubt.student_name })
+      : t("Delete this doubt from this student? This cannot be undone.");
+    if (!confirm(question)) return;
     setDeletingId(doubt.id);
     try {
       await deleteDoubt(doubt.id);
       invalidate('doubts');
       onReload();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to delete doubt.");
+      alert(t(err instanceof Error ? err.message : msg("Failed to delete doubt.")));
     } finally {
       setDeletingId(null);
     }
@@ -195,7 +202,7 @@ function StaffDoubtsView({ doubts, loading, error, onReload, canRespond, canDele
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       <BackLink fallback="/dashboard" />
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>Doubts</h1>
+        <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>{t("Doubts")}</h1>
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
@@ -210,20 +217,20 @@ function StaffDoubtsView({ doubts, loading, error, onReload, canRespond, canDele
               color: filter === f ? "#0abe62" : "#034852",
               fontWeight: 700, fontSize: 13, cursor: "pointer",
             }}
-          >{f.charAt(0) + f.slice(1).toLowerCase()}</button>
+          >{f === "ALL" ? t("All") : f === "OPEN" ? t("status::Open") : t("Answered")}</button>
         ))}
       </div>
 
       {error && (
         <div style={{ background: "rgba(229,62,62,0.07)", padding: 16, borderRadius: 12, marginBottom: 16 }}>
-          <p style={{ color: "#c53030", fontSize: 14, margin: 0 }}>{error}</p>
+          <p style={{ color: "#c53030", fontSize: 14, margin: 0 }}>{t(error)}</p>
         </div>
       )}
 
       {loading ? (
-        <p style={{ color: "rgba(3,72,82,0.5)" }}>Loading&hellip;</p>
+        <p style={{ color: "rgba(3,72,82,0.5)" }}>{t("Loading…")}</p>
       ) : filtered.length === 0 ? (
-        <p style={{ color: "rgba(3,72,82,0.5)" }}>No doubts match this filter.</p>
+        <p style={{ color: "rgba(3,72,82,0.5)" }}>{t("No doubts match this filter.")}</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {filtered.map((d) => (
@@ -255,6 +262,7 @@ function StaffDoubtCard({ doubt, onAnswer, onDelete, deleting }: {
   onDelete: (() => void) | null;
   deleting: boolean;
 }) {
+  const t = useT();
   const daysOpen = Math.floor((Date.now() - new Date(doubt.created_at).getTime()) / (1000 * 60 * 60 * 24));
 
   // Age, stated directly, where the escalation tier used to be.
@@ -265,10 +273,10 @@ function StaffDoubtCard({ doubt, onAnswer, onDelete, deleting }: {
   // from the moment it is asked, so the colour reads off the age instead. The
   // old thresholds are kept: 3 days was when it used to reach a ZM, 6 a PM.
   const tier =
-    doubt.status === "ANSWERED" ? { label: "Answered",             color: "#0abe62",           bg: "rgba(10,190,98,0.1)" } :
-    daysOpen >= 6               ? { label: `Open · ${daysOpen}d`,  color: "#c53030",           bg: "rgba(229,62,62,0.1)" } :
-    daysOpen >= 3               ? { label: `Open · ${daysOpen}d`,  color: "#d97706",           bg: "rgba(217,119,6,0.1)" } :
-                                  { label: `Open · ${daysOpen}d`,  color: "rgba(3,72,82,0.6)", bg: "rgba(3,72,82,0.06)" };
+    doubt.status === "ANSWERED" ? { label: t("Answered"),                                color: "#0abe62",           bg: "rgba(10,190,98,0.1)" } :
+    daysOpen >= 6               ? { label: t("Open · {days}d", { days: daysOpen }),  color: "#c53030",           bg: "rgba(229,62,62,0.1)" } :
+    daysOpen >= 3               ? { label: t("Open · {days}d", { days: daysOpen }),  color: "#d97706",           bg: "rgba(217,119,6,0.1)" } :
+                                  { label: t("Open · {days}d", { days: daysOpen }),  color: "rgba(3,72,82,0.6)", bg: "rgba(3,72,82,0.06)" };
 
   return (
     <div id={`doubt-${doubt.id}`} style={{
@@ -279,7 +287,7 @@ function StaffDoubtCard({ doubt, onAnswer, onDelete, deleting }: {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ margin: 0, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.22em", color: "#209379" }}>
-            {doubt.student_name ?? "—"}{doubt.school_name ? ` · ${doubt.school_name}` : " · no school"}
+            {doubt.student_name ?? "—"}{doubt.school_name ? ` · ${doubt.school_name}` : ` · ${t("no school")}`}
           </p>
           <h3 style={{ margin: "3px 0 6px", fontFamily: "var(--font-heading)", fontSize: 16, fontWeight: 700, color: "#034852" }}>
             {doubt.subject}
@@ -303,7 +311,7 @@ function StaffDoubtCard({ doubt, onAnswer, onDelete, deleting }: {
                 background: "linear-gradient(135deg, #0abe62 0%, #006d6c 100%)",
                 color: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer",
               }}
-            >Answer</button>
+            >{t("verb::Answer")}</button>
           )}
           {onDelete && (
             <button
@@ -316,7 +324,7 @@ function StaffDoubtCard({ doubt, onAnswer, onDelete, deleting }: {
                 cursor: deleting ? "default" : "pointer",
                 opacity: deleting ? 0.6 : 1,
               }}
-            >{deleting ? "Deleting…" : "Delete"}</button>
+            >{deleting ? t("Deleting…") : t("Delete")}</button>
           )}
         </div>
       </div>
@@ -329,18 +337,19 @@ function AnswerModal({ doubt, onClose, onAnswered }: {
   onClose: () => void;
   onAnswered: () => void;
 }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr]   = useState<string | null>(null);
 
   async function submit() {
-    if (!text.trim()) { setErr("Answer required."); return; }
+    if (!text.trim()) { setErr(msg("Answer required.")); return; }
     setBusy(true); setErr(null);
     try {
       await answerDoubt(doubt.id, text.trim());
       onAnswered();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to answer.");
+      setErr(e instanceof Error ? e.message : msg("Failed to answer."));
     } finally {
       setBusy(false);
     }
@@ -357,11 +366,11 @@ function AnswerModal({ doubt, onClose, onAnswered }: {
         width: "min(560px, 92vw)", background: "#fff", borderRadius: 14, padding: 24, zIndex: 51,
         boxShadow: "0 16px 48px rgba(0,0,0,0.15)",
       }}>
-        <h2 style={{ margin: "0 0 4px", fontSize: 18, color: "#034852" }}>Answer doubt</h2>
+        <h2 style={{ margin: "0 0 4px", fontSize: 18, color: "#034852" }}>{t("Answer doubt")}</h2>
         <p style={{ margin: "0 0 4px", fontSize: 13, fontWeight: 700, color: "#034852" }}>{doubt.subject}</p>
         {doubt.student_name && (
           <p style={{ margin: "0 0 10px", fontSize: 11, color: "rgba(3,72,82,0.5)" }}>
-            from {doubt.student_name}{doubt.school_name ? ` · ${doubt.school_name}` : ""}
+            {t("from {name}", { name: doubt.student_name })}{doubt.school_name ? ` · ${doubt.school_name}` : ""}
           </p>
         )}
         <div style={{
@@ -375,21 +384,21 @@ function AnswerModal({ doubt, onClose, onAnswered }: {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={6}
-          placeholder="Your answer…"
+          placeholder={t("Your answer…")}
           style={{ width: "100%", padding: 12, borderRadius: 8, border: "1px solid rgba(3,72,82,0.15)", fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" }}
         />
-        {err && <p style={{ color: "#c53030", fontSize: 13, marginTop: 8 }}>{err}</p>}
+        {err && <p style={{ color: "#c53030", fontSize: 13, marginTop: 8 }}>{t(err)}</p>}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 14 }}>
           <button
             onClick={onClose}
             disabled={busy}
             style={{ padding: "8px 14px", border: "1px solid rgba(3,72,82,0.15)", borderRadius: 8, background: "#fff", cursor: busy ? "default" : "pointer" }}
-          >Cancel</button>
+          >{t("Cancel")}</button>
           <button
             onClick={() => void submit()}
             disabled={busy}
             style={{ padding: "8px 14px", border: "none", borderRadius: 8, background: "linear-gradient(135deg, #0abe62 0%, #006d6c 100%)", color: "#fff", fontWeight: 700, cursor: busy ? "default" : "pointer" }}
-          >{busy ? "Sending…" : "Send answer"}</button>
+          >{busy ? t("Sending…") : t("Send answer")}</button>
         </div>
       </div>
     </>
@@ -399,6 +408,7 @@ function AnswerModal({ doubt, onClose, onAnswered }: {
 // ── Student View ───────────────────────────────────────────────
 
 function StudentDoubtsList({ doubts }: { doubts: Doubt[] }) {
+  const t = useT();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       {doubts.map((d) => (
@@ -415,14 +425,14 @@ function StudentDoubtsList({ doubts }: { doubts: Doubt[] }) {
           </p>
           {d.status === "ANSWERED" && d.answer && (
             <div style={{ marginTop: "20px", padding: "16px 20px", background: "rgba(10,190,98,0.06)", borderRadius: "12px", borderLeft: "3px solid #0abe62" }}>
-              <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#0abe62", marginBottom: "6px" }}>Answer</p>
+              <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#0abe62", marginBottom: "6px" }}>{t("Answer")}</p>
               <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.85)", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>
                 {d.answer}
               </p>
             </div>
           )}
           <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.4)", marginTop: "12px" }}>
-            {new Date(d.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+            {new Date(d.created_at).toLocaleDateString(t.dateLocale("en-GB"), { day: "2-digit", month: "short", year: "numeric" })}
           </p>
         </div>
       ))}
@@ -441,6 +451,7 @@ function SubmitDoubtModal({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const t = useT();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -461,7 +472,7 @@ function SubmitDoubtModal({
       invalidate('doubts');
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit doubt.");
+      setError(err instanceof Error ? err.message : msg("Failed to submit doubt."));
     } finally {
       setSubmitting(false);
     }
@@ -473,36 +484,36 @@ function SubmitDoubtModal({
 
       <div style={{ ...glassCard, position: "relative", width: "100%", maxWidth: "560px", textAlign: "left", animation: "floatIn 0.3s ease-out forwards" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-          <p style={labelStyle}>Ask a Question</p>
+          <p style={labelStyle}>{t("Ask a Question")}</p>
           <button onClick={onClose} style={closeBtnStyle}>✕</button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: "grid", gap: "16px" }}>
           <div>
-            <label style={formLabelStyle}>Subject *</label>
+            <label style={formLabelStyle}>{t("Subject *")}</label>
             <input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               required
               style={inputStyle}
-              placeholder="e.g. Explain the concept of recursion"
+              placeholder={t("e.g. Explain the concept of recursion")}
             />
           </div>
 
           <div>
-            <label style={formLabelStyle}>Question *</label>
+            <label style={formLabelStyle}>{t("Question *")}</label>
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               required
               rows={5}
               style={{ ...inputStyle, resize: "vertical" }}
-              placeholder="Describe your doubt in detail…"
+              placeholder={t("Describe your doubt in detail…")}
             />
           </div>
 
           {error && (
-            <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{error}</p>
+            <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{t(error)}</p>
           )}
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "8px" }}>
@@ -511,14 +522,14 @@ function SubmitDoubtModal({
               onClick={onClose}
               style={{ padding: "10px 20px", background: "none", border: "1px solid rgba(3,72,82,0.2)", borderRadius: "10px", color: "#034852", fontWeight: 600, fontSize: "13px", cursor: "pointer" }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting || !subject.trim() || !body.trim()}
               style={{ ...primaryButton, opacity: submitting || !subject.trim() || !body.trim() ? 0.6 : 1 }}
             >
-              {submitting ? "Submitting…" : "Submit Question"}
+              {submitting ? t("Submitting…") : t("Submit Question")}
             </button>
           </div>
         </form>
@@ -530,6 +541,7 @@ function SubmitDoubtModal({
 // ── Helpers ────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: string }) {
+  const t = useT();
   const isAnswered = status === "ANSWERED";
   return (
     <span style={{
@@ -543,7 +555,7 @@ function StatusBadge({ status }: { status: string }) {
       color: isAnswered ? "#0a944e" : "#7a6600",
       border: isAnswered ? "1px solid rgba(10,190,98,0.25)" : "1px solid rgba(255,222,0,0.4)",
     }}>
-      {status}
+      {status === "OPEN" ? t("doubt::OPEN") : t(status)}
     </span>
   );
 }
@@ -553,12 +565,13 @@ function statusColor(status: string) {
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={labelStyle}>Loading</p>
-        <p style={{ marginTop: "12px", fontSize: "22px", fontWeight: 700, color: "#034852" }}>Fetching doubts</p>
-        <p style={{ ...subtitleStyle, marginTop: "8px" }}>Please wait&hellip;</p>
+        <p style={labelStyle}>{t("Loading")}</p>
+        <p style={{ marginTop: "12px", fontSize: "22px", fontWeight: 700, color: "#034852" }}>{t("Fetching doubts")}</p>
+        <p style={{ ...subtitleStyle, marginTop: "8px" }}>{t("Please wait…")}</p>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { STATES, districtsForState, districtDisabled, normState } from "@/lib/geo";
 import { ZONE, ZONE_LOWER } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
 
 type Props = {
   state: string;
@@ -35,12 +36,13 @@ export function StateDistrictPicker({
   onStateChange,
   onDistrictChange,
   includeAll = true,
-  blankStateLabel = "Select…",
+  blankStateLabel,
   inputStyle,
   layout = "row",
   stateId,
   districtId,
 }: Props) {
+  const t = useT();
   const style = { ...defaultInput, ...inputStyle };
   const options = STATES.filter((s) => includeAll || s.value !== "ALL");
   const districts = districtsForState(state);
@@ -67,12 +69,12 @@ export function StateDistrictPicker({
     <div style={wrap}>
       <select
         id={stateId}
-        aria-label="State"
+        aria-label={t("State")}
         value={stateValue}
         onChange={(e) => handleState(e.target.value)}
         style={style}
       >
-        <option value="">{blankStateLabel}</option>
+        <option value="">{blankStateLabel ?? t("Select…")}</option>
         {options.map((s) => (
           <option key={s.value} value={s.value}>{s.label}</option>
         ))}
@@ -80,14 +82,14 @@ export function StateDistrictPicker({
 
       <select
         id={districtId}
-        aria-label={ZONE}
+        aria-label={t(ZONE)}
         value={district}
         onChange={(e) => onDistrictChange(e.target.value)}
         style={style}
         disabled={districtOff}
       >
         <option value="">
-          {districtOff ? "—" : `Select ${ZONE_LOWER}…`}
+          {districtOff ? "—" : t("Select {zone}…", { zone: t(ZONE_LOWER) })}
         </option>
         {districts.map((d) => (
           <option key={d} value={d}>{d}</option>

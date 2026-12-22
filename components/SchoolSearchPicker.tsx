@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SchoolOption } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 /**
  * Searchable school combobox that resolves a typed name/code to a school id (UUID).
@@ -15,7 +16,7 @@ export function SchoolSearchPicker({
   schools,
   value,
   onChange,
-  placeholder = "Search school by name or code…",
+  placeholder,
   disabled = false,
   inputStyle,
 }: {
@@ -26,6 +27,7 @@ export function SchoolSearchPicker({
   disabled?: boolean;
   inputStyle?: React.CSSProperties;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export function SchoolSearchPicker({
         type="text"
         value={display}
         disabled={disabled}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("Search school by name or code…")}
         onFocus={() => { setOpen(true); setQuery(""); }}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
         style={inputStyle ?? defaultInput}
@@ -86,7 +88,7 @@ export function SchoolSearchPicker({
       {value && !open && (
         <button
           type="button"
-          aria-label="Clear school"
+          aria-label={t("Clear school")}
           onClick={() => { onChange(""); setQuery(""); }}
           style={clearBtn}
         >
@@ -97,7 +99,7 @@ export function SchoolSearchPicker({
         <div style={dropdown}>
           {matches.length === 0 ? (
             <div style={{ ...row, color: "rgba(3,72,82,0.5)", cursor: "default" }}>
-              No schools found
+              {t("No schools found")}
             </div>
           ) : (
             matches.map((s) => (

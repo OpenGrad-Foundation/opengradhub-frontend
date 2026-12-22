@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { ParsedBulkQuiz, ParseDiagnostic } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { groupDiagnostics, type DiagGroup } from "@/lib/quiz-import-diagnostics";
 
 /**
@@ -44,6 +45,7 @@ export function QuizIssueTree({
   showLines?: boolean;
   dense?: boolean;
 }) {
+  const t = useT();
   const [errorsOnly, setErrorsOnly] = useState(false);
   // Explicit user toggles win; otherwise groups with errors are open.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
@@ -52,7 +54,7 @@ export function QuizIssueTree({
     () => diagnostics.filter((d) => d.severity !== "info" && (!errorsOnly || d.severity === "error")),
     [diagnostics, errorsOnly],
   );
-  const groups = useMemo(() => groupDiagnostics(quiz, visible), [quiz, visible]);
+  const groups = useMemo(() => groupDiagnostics(quiz, visible, t), [quiz, visible, t]);
 
   const allKeys = useMemo(() => {
     const out: string[] = [];
@@ -77,20 +79,20 @@ export function QuizIssueTree({
           borderBottom: "1px solid rgba(3,72,82,0.06)", color: "rgba(3,72,82,0.6)", fontSize: "11px",
         }}
       >
-        <button type="button" onClick={() => setAll(true)} style={linkBtn}>Expand all</button>
+        <button type="button" onClick={() => setAll(true)} style={linkBtn}>{t("Expand all")}</button>
         <span aria-hidden>·</span>
-        <button type="button" onClick={() => setAll(false)} style={linkBtn}>Collapse all</button>
+        <button type="button" onClick={() => setAll(false)} style={linkBtn}>{t("Collapse all")}</button>
         {hasWarnings && (
           <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "5px", cursor: "pointer" }}>
             <input type="checkbox" checked={errorsOnly} onChange={(e) => setErrorsOnly(e.target.checked)} />
-            Errors only
+            {t("Errors only")}
           </label>
         )}
       </div>
 
       {groups.length === 0 && (
         <div style={{ padding: "12px", color: "rgba(3,72,82,0.5)" }}>
-          {errorsOnly ? "No errors." : "No issues."}
+          {errorsOnly ? t("No errors.") : t("No issues.")}
         </div>
       )}
 
@@ -100,7 +102,7 @@ export function QuizIssueTree({
           group={g}
           depth={0}
           isOpen={isOpen}
-          toggle={(k, open) => setToggled((t) => ({ ...t, [k]: open }))}
+          toggle={(k, open) => setToggled((prev) => ({ ...prev, [k]: open }))}
           onItemClick={onItemClick}
           itemAction={itemAction}
           onGroupClick={onGroupClick}
@@ -151,6 +153,7 @@ function GroupNode({
   showLines: boolean;
   dense: boolean;
 }) {
+  const t = useT();
   const open = isOpen(group);
   const pad = 10 + depth * 14;
   const rowPad = dense ? "5px" : "7px";
@@ -173,7 +176,7 @@ function GroupNode({
         <span
           style={{ flex: 1, minWidth: 0, fontWeight: depth === 0 ? 800 : 700, color: "#034852", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
           onClick={(e) => { if (onGroupClick) { e.stopPropagation(); onGroupClick(group); } }}
-          title={onGroupClick ? "Go to this item" : undefined}
+          title={onGroupClick ? t("Go to this item") : undefined}
         >
           {group.label}
         </span>
@@ -207,10 +210,10 @@ function GroupNode({
                 {showLines && d.line != null && (
                   <span style={{ fontFamily: MONO, fontSize: "10px", color: "rgba(3,72,82,0.45)", flexShrink: 0, paddingTop: "2px" }}>L{d.line}</span>
                 )}
-                <span style={{ flex: 1, minWidth: 0, color: "#034852", fontWeight: 500 }}>{d.message}</span>
+                <span style={{ flex: 1, minWidth: 0, color: "#034852", fontWeight: 500 }}>{t(d.message)}</span>
                 {applied && (
                   <span style={{ flexShrink: 0, fontSize: "10px", fontWeight: 700, color: "#0f6b58" }}>
-                    applied — reparsing…
+                    {t("applied — reparsing…")}
                   </span>
                 )}
                 {action && (

@@ -29,6 +29,8 @@ import {
 } from "@/lib/api";
 import type { RoleCode } from "@/lib/moduleAccess";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { english, msg, type Translate } from "@/lib/i18n/core";
 
 const TABS = ["curriculum", "overview", "students", "analytics", "settings"] as const;
 type TabKey = (typeof TABS)[number];
@@ -41,6 +43,7 @@ export default function CourseManagementPage() {
   const { has } = usePermissions();
   const invalidate = useInvalidate();
   const currentUrl = useCurrentUrl();
+  const t = useT();
 
   const courseId = params.id;
   const roleCode = (userData?.role?.code ?? "") as RoleCode;
@@ -122,7 +125,7 @@ export default function CourseManagementPage() {
       setStudents(response);
       if (response.page !== page) setPage(response.page);
     } catch (studentsError) {
-      setError(studentsError instanceof Error ? studentsError.message : "Failed to load students.");
+      setError(studentsError instanceof Error ? studentsError.message : msg("Failed to load students."));
     } finally {
       setStudentsLoading(false);
     }
@@ -130,7 +133,7 @@ export default function CourseManagementPage() {
 
   const handleRemoveStudent = useCallback(
     async (studentId: string, studentName: string) => {
-      if (!window.confirm(`Remove ${studentName} from this course? Their enrolment will be deleted.`)) {
+      if (!window.confirm(t("Remove {name} from this course? Their enrolment will be deleted.", { name: studentName }))) {
         return;
       }
       setRemovingStudentId(studentId);
@@ -144,12 +147,12 @@ export default function CourseManagementPage() {
         // course list, dashboards, enrolment counts).
         invalidate('enrolment', 'courses');
       } catch (removeError) {
-        setError(removeError instanceof Error ? removeError.message : "Failed to remove student.");
+        setError(removeError instanceof Error ? removeError.message : msg("Failed to remove student."));
       } finally {
         setRemovingStudentId(null);
       }
     },
-    [courseId, invalidate, loadStudents, selectedStudentId],
+    [courseId, invalidate, loadStudents, selectedStudentId, t],
   );
 
   useEffect(() => {
@@ -158,7 +161,7 @@ export default function CourseManagementPage() {
     setError(null);
     void loadSummary()
       .catch((loadError) => {
-        setError(loadError instanceof Error ? loadError.message : "Failed to load course management workspace.");
+        setError(loadError instanceof Error ? loadError.message : msg("Failed to load course management workspace."));
       })
       .finally(() => setLoading(false));
   }, [canAccess, callerId, loadSummary, userLoading]);
@@ -175,7 +178,7 @@ export default function CourseManagementPage() {
       void getCourseManagementCurriculum(courseId)
         .then(setCurriculumSummary)
         .catch((curriculumError) => {
-          setError(curriculumError instanceof Error ? curriculumError.message : "Failed to load curriculum summary.");
+          setError(curriculumError instanceof Error ? curriculumError.message : msg("Failed to load curriculum summary."));
         });
     }
   }, [activeTab, callerId, canAccess, contentOnly, courseId, curriculumSummary, loadStudents]);
@@ -189,7 +192,7 @@ export default function CourseManagementPage() {
     void getCourseManagementStudentDetail(courseId, selectedStudentId)
       .then(setDetail)
       .catch((detailError) => {
-        setError(detailError instanceof Error ? detailError.message : "Failed to load student detail.");
+        setError(detailError instanceof Error ? detailError.message : msg("Failed to load student detail."));
       })
       .finally(() => setDetailLoading(false));
   }, [courseId, selectedStudentId]);
@@ -204,9 +207,9 @@ export default function CourseManagementPage() {
   const curriculumPreview = curriculumSummary ?? summary?.module_progress ?? [];
   const studentsRows = students?.items ?? [];
   const emptyMessage = useMemo(() => {
-    if (studentsLoading) return "Loading students…";
+    if (studentsLoading) return msg("Loading students…");
     if (studentsRows.length > 0) return null;
-    return "No students matched the current filters.";
+    return msg("No students matched the current filters.");
   }, [studentsLoading, studentsRows.length]);
 
   // Duplicate → jump into the copy's workspace. The caller is the copy's
@@ -231,7 +234,7 @@ export default function CourseManagementPage() {
       invalidate('courses');
       await loadSummary();
     } catch (toggleError) {
-      setError(toggleError instanceof Error ? toggleError.message : "Failed to update course status.");
+      setError(toggleError instanceof Error ? toggleError.message : msg("Failed to update course status."));
     } finally {
       setActionLoading(false);
     }
@@ -241,8 +244,8 @@ export default function CourseManagementPage() {
     return (
       <div style={{ maxWidth: "1180px", margin: "0 auto" }}>
         <div style={{ ...card, textAlign: "center" }}>
-          <p style={eyebrow}>Course Management</p>
-          <p style={{ ...title, marginTop: "12px" }}>Opening course workspace…</p>
+          <p style={eyebrow}>{t("Course Management")}</p>
+          <p style={{ ...title, marginTop: "12px" }}>{t("Opening course workspace…")}</p>
         </div>
       </div>
     );
@@ -252,10 +255,10 @@ export default function CourseManagementPage() {
     return (
       <div style={{ maxWidth: "980px", margin: "0 auto" }}>
         <div style={{ ...card, textAlign: "center" }}>
-          <p style={eyebrow}>Access denied</p>
-          <p style={{ ...title, marginTop: "12px" }}>This workspace is available to Super Admins and Program Managers only.</p>
+          <p style={eyebrow}>{t("Access denied")}</p>
+          <p style={{ ...title, marginTop: "12px" }}>{t("This workspace is available to Super Admins and Program Managers only.")}</p>
           <BackLink fallback="/dashboard/courses" style={{ ...primaryBtn, textDecoration: "none", marginTop: "16px", display: "inline-flex" }}>
-            Back to Courses
+            {t("Back to Courses")}
           </BackLink>
         </div>
       </div>
@@ -266,10 +269,10 @@ export default function CourseManagementPage() {
     return (
       <div style={{ maxWidth: "980px", margin: "0 auto" }}>
         <div style={{ ...card, textAlign: "center" }}>
-          <p style={eyebrow}>Course Management</p>
-          <p style={{ ...title, marginTop: "12px" }}>{error}</p>
+          <p style={eyebrow}>{t("Course Management")}</p>
+          <p style={{ ...title, marginTop: "12px" }}>{t(error)}</p>
           <BackLink fallback="/dashboard/courses" style={{ ...primaryBtn, textDecoration: "none", marginTop: "16px", display: "inline-flex" }}>
-            Back to Courses
+            {t("Back to Courses")}
           </BackLink>
         </div>
       </div>
@@ -385,9 +388,9 @@ export default function CourseManagementPage() {
       <div className="course-mgmt-header-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", flexWrap: "wrap" }}>
         <div>
           <BackLink fallback="/dashboard/courses" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 700 }}>
-            ← Courses
+            {t("← Courses")}
           </BackLink>
-          <p style={{ ...eyebrow, marginTop: "14px" }}>Course Management</p>
+          <p style={{ ...eyebrow, marginTop: "14px" }}>{t("Course Management")}</p>
           <h1 className="course-mgmt-title" style={{ ...title, fontSize: "30px", marginTop: "6px" }}>{currentCourse?.title}</h1>
         </div>
 
@@ -395,15 +398,15 @@ export default function CourseManagementPage() {
           {currentCourse && (
             <>
               <Link href={`/dashboard/courses/${currentCourse.id}?from=management`} style={ghostLinkBtn}>
-                Preview as student
+                {t("Preview as student")}
               </Link>
               {canCreate && (
                 <button onClick={handleDuplicate} style={ghostLinkBtn}>
-                  Duplicate
+                  {t("Duplicate")}
                 </button>
               )}
               <button onClick={() => void handleStatusToggle()} disabled={actionLoading} style={{ ...primaryBtn, opacity: actionLoading ? 0.7 : 1 }}>
-                {actionLoading ? "Updating…" : currentCourse.status === "ACTIVE" ? "Archive course" : "Publish course"}
+                {actionLoading ? t("Updating…") : currentCourse.status === "ACTIVE" ? t("Archive course") : t("Publish course")}
               </button>
             </>
           )}
@@ -428,26 +431,26 @@ export default function CourseManagementPage() {
             <div style={{ flex: 1, minWidth: "260px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 <Pill>{currentCourse.programme_type}</Pill>
-                <Pill>{currentCourse.access_type}</Pill>
-                <Pill>{currentCourse.locking_mode}</Pill>
+                <Pill>{t(currentCourse.access_type)}</Pill>
+                <Pill>{t(currentCourse.locking_mode)}</Pill>
                 <Pill tone={currentCourse.status === "ACTIVE" ? "green" : currentCourse.status === "ARCHIVED" ? "red" : "amber"}>
-                  {currentCourse.status}
+                  {t(currentCourse.status)}
                 </Pill>
               </div>
               <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.66)", marginTop: "14px", lineHeight: 1.65 }}>
-                {currentCourse.description ?? "No description added yet."}
+                {currentCourse.description ?? t("No description added yet.")}
               </p>
             </div>
             <div className="course-mgmt-meta-col" style={{ minWidth: "180px", display: "grid", gap: "8px" }}>
-              <MetaLine label="Lessons" value={String(currentCourse.lesson_count)} />
-              <MetaLine label="Created" value={formatDate(currentCourse.created_at)} />
-              <MetaLine label="Status" value={currentCourse.status} />
+              <MetaLine label={t("Lessons")} value={String(currentCourse.lesson_count)} />
+              <MetaLine label={t("Created")} value={formatDate(currentCourse.created_at, t)} />
+              <MetaLine label={t("Status")} value={t(currentCourse.status)} />
             </div>
           </div>
         </div>
       )}
 
-      {error && summary && <div style={errorBox}>{error}</div>}
+      {error && summary && <div style={errorBox}>{t(error)}</div>}
 
       <div className="course-mgmt-tabs-strip" style={tabStrip}>
         {visibleTabs.map((tab) => (
@@ -462,7 +465,7 @@ export default function CourseManagementPage() {
               color: activeTab === tab ? "#034852" : "rgba(3,72,82,0.55)",
             }}
           >
-            {tabLabel(tab)}
+            {t(tabLabel(tab))}
           </button>
         ))}
       </div>
@@ -476,7 +479,7 @@ export default function CourseManagementPage() {
           <div className="course-mgmt-card" style={card}>
             <div className="course-mgmt-filters-row" style={{ display: "flex", justifyContent: "space-between", gap: "14px", flexWrap: "wrap", alignItems: "center" }}>
               <div>
-                <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>Roster and progress</h3>
+                <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>{t("Roster and progress")}</h3>
               </div>
               <div className="course-mgmt-filters-box" style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                 <input
@@ -485,7 +488,7 @@ export default function CourseManagementPage() {
                     setSearch(event.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search student name or email…"
+                  placeholder={t("Search student name or email…")}
                   className="course-mgmt-filter-input"
                   style={{ ...inputStyle, width: "260px" }}
                 />
@@ -498,12 +501,12 @@ export default function CourseManagementPage() {
                   className="course-mgmt-filter-select"
                   style={selectStyle}
                 >
-                  <option value="ALL">All assignment states</option>
-                  <option value="NOT_STARTED">Not started</option>
-                  <option value="SUBMITTED">Submitted</option>
-                  <option value="LATE">Late</option>
-                  <option value="GRADING">Grading</option>
-                  <option value="GRADED">Graded</option>
+                  <option value="ALL">{t("All assignment states")}</option>
+                  <option value="NOT_STARTED">{t("Not started")}</option>
+                  <option value="SUBMITTED">{t("Submitted")}</option>
+                  <option value="LATE">{t("Late")}</option>
+                  <option value="GRADING">{t("Grading")}</option>
+                  <option value="GRADED">{t("Graded")}</option>
                 </select>
                 <select
                   value={progressBucket}
@@ -514,17 +517,17 @@ export default function CourseManagementPage() {
                   className="course-mgmt-filter-select"
                   style={selectStyle}
                 >
-                  <option value="ALL">All progress</option>
-                  <option value="AT_RISK">At risk</option>
-                  <option value="ON_TRACK">On track</option>
-                  <option value="COMPLETE">Complete</option>
+                  <option value="ALL">{t("All progress")}</option>
+                  <option value="AT_RISK">{t("At risk")}</option>
+                  <option value="ON_TRACK">{t("On track")}</option>
+                  <option value="COMPLETE">{t("Complete")}</option>
                 </select>
                 <select value={sort} onChange={(event) => setSort(event.target.value)} className="course-mgmt-filter-select" style={selectStyle}>
-                  <option value="name">Sort: name</option>
-                  <option value="progress">Sort: progress</option>
-                  <option value="quiz">Sort: quiz marks</option>
-                  <option value="recent">Sort: recent activity</option>
-                  <option value="enrolled">Sort: enrolled date</option>
+                  <option value="name">{t("Sort: name")}</option>
+                  <option value="progress">{t("Sort: progress")}</option>
+                  <option value="quiz">{t("Sort: quiz marks")}</option>
+                  <option value="recent">{t("Sort: recent activity")}</option>
+                  <option value="enrolled">{t("Sort: enrolled date")}</option>
                 </select>
               </div>
             </div>
@@ -535,10 +538,10 @@ export default function CourseManagementPage() {
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "900px" }}>
                 <thead>
                   <tr>
-                    {["Student", "Enrolled", "Progress", "Quiz marks", "Assignments", "Last active"].map((heading) => (
+                    {[t("Student"), t("Enrolled"), t("Progress"), t("Quiz marks"), t("Assignments"), t("Last active")].map((heading) => (
                       <th key={heading} style={tableHead}>{heading}</th>
                     ))}
-                    {canEnrol && <th style={tableHead}>Actions</th>}
+                    {canEnrol && <th style={tableHead}>{t("Actions")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -547,25 +550,25 @@ export default function CourseManagementPage() {
                       <td style={tableCell}>
                         <div>
                           <p style={{ margin: 0, fontWeight: 700, color: "#034852" }}>{student.name}</p>
-                          <p style={{ margin: "3px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>{student.email ?? "No email"}</p>
+                          <p style={{ margin: "3px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>{student.email ?? t("No email")}</p>
                         </div>
                       </td>
-                      <td style={tableCell}>{formatDate(student.enrolled_at)}</td>
+                      <td style={tableCell}>{formatDate(student.enrolled_at, t)}</td>
                       <td style={tableCell}>
                         <div style={{ display: "grid", gap: "6px" }}>
                           <div style={progressTrack}>
                             <div style={{ ...progressFill, width: `${student.progress_percent}%` }} />
                           </div>
                           <span style={{ fontSize: "12px", fontWeight: 700, color: "#034852" }}>
-                            {student.progress_percent}% • {student.completed_lessons}/{student.total_lessons} lessons
+                            {t("{percent}% • {done}/{total} lessons", { percent: student.progress_percent, done: student.completed_lessons, total: student.total_lessons })}
                           </span>
                         </div>
                       </td>
-                      <td style={tableCell}>{student.average_quiz_score_percent != null ? `${student.average_quiz_score_percent}%` : "No attempts"}</td>
+                      <td style={tableCell}>{student.average_quiz_score_percent != null ? `${student.average_quiz_score_percent}%` : t("No attempts")}</td>
                       <td style={tableCell}>
-                        <span style={statusBadge(student.assignment_status)}>{humanizeStatus(student.assignment_status)}</span>
+                        <span style={statusBadge(student.assignment_status)}>{t(humanizeStatus(student.assignment_status))}</span>
                       </td>
-                      <td style={tableCell}>{student.last_active_at ? formatRelativeTime(student.last_active_at) : "No recent activity"}</td>
+                      <td style={tableCell}>{student.last_active_at ? formatRelativeTime(student.last_active_at, t) : t("No recent activity")}</td>
                       {canEnrol && (
                         <td style={tableCell} onClick={(event) => event.stopPropagation()}>
                           <button
@@ -574,7 +577,7 @@ export default function CourseManagementPage() {
                             disabled={removingStudentId === student.id}
                             style={removeBtn}
                           >
-                            {removingStudentId === student.id ? "Removing…" : "Remove"}
+                            {removingStudentId === student.id ? t("Removing…") : t("Remove")}
                           </button>
                         </td>
                       )}
@@ -584,19 +587,19 @@ export default function CourseManagementPage() {
               </table>
             </div>
 
-            {emptyMessage && <p style={{ marginTop: "18px", color: "rgba(3,72,82,0.58)" }}>{emptyMessage}</p>}
+            {emptyMessage && <p style={{ marginTop: "18px", color: "rgba(3,72,82,0.58)" }}>{t(emptyMessage)}</p>}
 
             {students && students.total_pages > 1 && (
               <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", alignItems: "center", marginTop: "18px", flexWrap: "wrap" }}>
                 <span style={{ fontSize: "13px", color: "rgba(3,72,82,0.55)" }}>
-                  Page {students.page} of {students.total_pages} • {students.total} students
+                  {t.n(students.total, "Page {page} of {pages} • {count} student", "Page {page} of {pages} • {count} students", { page: students.page, pages: students.total_pages })}
                 </span>
                 <div style={{ display: "flex", gap: "10px" }}>
                   <button onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={!students.has_prev} style={ghostBtn}>
-                    Previous
+                    {t("Previous")}
                   </button>
                   <button onClick={() => setPage((value) => value + 1)} disabled={!students.has_next} style={ghostBtn}>
-                    Next
+                    {t("Next")}
                   </button>
                 </div>
               </div>
@@ -611,16 +614,16 @@ export default function CourseManagementPage() {
               snapshot goes with the rest of the management payload. */}
           {!contentOnly && (
           <div className="course-mgmt-card" style={card}>
-            <p style={eyebrow}>Curriculum Snapshot</p>
+            <p style={eyebrow}>{t("Curriculum Snapshot")}</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px", marginTop: "14px" }}>
               {curriculumPreview.map((module) => (
                 <div key={module.id} style={miniCard}>
                   <p style={{ margin: 0, fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.14em", color: "#209379", fontWeight: 800 }}>
-                    Module {module.order_index + 1}
+                    {t("Module {n}", { n: module.order_index + 1 })}
                   </p>
                   <p style={{ margin: "8px 0 0", fontWeight: 700, color: "#034852" }}>{module.title}</p>
                   <p style={{ margin: "8px 0 0", fontSize: "13px", color: "rgba(3,72,82,0.58)" }}>
-                    {module.lesson_count} lessons • {module.avg_completion_percent}% avg completion
+                    {t("{lessons} lessons • {percent}% avg completion", { lessons: module.lesson_count, percent: module.avg_completion_percent })}
                   </p>
                 </div>
               ))}
@@ -630,8 +633,7 @@ export default function CourseManagementPage() {
           {contentOnly && (
             <div className="course-mgmt-card" style={card}>
               <p style={subtitle}>
-                You can edit this course because a programme you belong to owns it. Its
-                students, progress and analytics stay with the course&apos;s own managers.
+                {t("You can edit this course because a programme you belong to owns it. Its students, progress and analytics stay with the course's own managers.")}
               </p>
             </div>
           )}
@@ -642,8 +644,7 @@ export default function CourseManagementPage() {
           ) : (
             <div className="course-mgmt-card" style={card}>
               <p style={subtitle}>
-                You can view this course&apos;s curriculum snapshot above, but editing modules and
-                lessons requires the curriculum-management permission.
+                {t("You can view this course's curriculum snapshot above, but editing modules and lessons requires the curriculum-management permission.")}
               </p>
             </div>
           )}
@@ -657,12 +658,12 @@ export default function CourseManagementPage() {
       {activeTab === "settings" && currentCourse && (
         <div className="course-mgmt-card" style={card}>
           <div style={{ marginBottom: "18px" }}>
-            <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>Course details and publishing</h3>
+            <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>{t("Course details and publishing")}</h3>
           </div>
           <CourseMetaForm
             key={`${currentCourse.id}-${currentCourse.title}-${currentCourse.status}-${currentCourse.access_type}-${currentCourse.locking_mode}-${currentCourse.tags?.join(",") ?? ""}-${currentCourse.cover_image_url ?? ""}`}
             initial={currentCourse}
-            submitLabel="Save settings"
+            submitLabel={t("Save settings")}
             onSave={async (fields) => {
               await updateCourse(courseId, {
                 ...fields,
@@ -684,34 +685,35 @@ export default function CourseManagementPage() {
 }
 
 function OverviewTab({ summary }: { summary: CourseManagementSummary }) {
+  const t = useT();
   const metrics = summary.metrics;
 
   return (
     <div style={{ display: "grid", gap: "16px" }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "14px" }}>
-        <MetricCard label="Enrolled students" value={String(metrics.enrolled_students)} />
-        <MetricCard label="Average completion" value={`${metrics.average_completion_percent}%`} />
-        <MetricCard label="Average quiz marks" value={`${metrics.average_quiz_score_percent}%`} />
-        <MetricCard label="Assignment submission rate" value={`${metrics.assignment_submission_rate_percent}%`} />
-        <MetricCard label="At-risk students" value={String(metrics.at_risk_students)} />
+        <MetricCard label={t("Enrolled students")} value={String(metrics.enrolled_students)} />
+        <MetricCard label={t("Average completion")} value={`${metrics.average_completion_percent}%`} />
+        <MetricCard label={t("Average quiz marks")} value={`${metrics.average_quiz_score_percent}%`} />
+        <MetricCard label={t("Assignment submission rate")} value={`${metrics.assignment_submission_rate_percent}%`} />
+        <MetricCard label={t("At-risk students")} value={String(metrics.at_risk_students)} />
       </div>
 
       <div className="course-mgmt-grid-2col" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "16px" }}>
         <div className="course-mgmt-card" style={card}>
-          <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>What happened lately</h3>
+          <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>{t("What happened lately")}</h3>
           <div style={{ display: "grid", gap: "12px", marginTop: "18px" }}>
             {summary.recent_activity.length === 0 && (
-              <p style={{ margin: 0, color: "rgba(3,72,82,0.55)" }}>No course activity yet.</p>
+              <p style={{ margin: 0, color: "rgba(3,72,82,0.55)" }}>{t("No course activity yet.")}</p>
             )}
             {summary.recent_activity.map((activity, idx) => (
               <div key={`${activity.student_name}-${activity.happened_at}-${idx}`} style={timelineRow}>
                 <div style={timelineDot} />
                 <div>
                   <p style={{ margin: 0, fontWeight: 700, color: "#034852" }}>
-                    {activity.student_name} • {humanizeActivityType(activity.type)}
+                    {activity.student_name} • {t(humanizeActivityType(activity.type))}
                   </p>
                   <p style={{ margin: "4px 0 0", fontSize: "13px", color: "rgba(3,72,82,0.56)" }}>
-                    {activity.label} • {formatRelativeTime(activity.happened_at)}
+                    {activity.label} • {formatRelativeTime(activity.happened_at, t)}
                   </p>
                 </div>
               </div>
@@ -720,7 +722,7 @@ function OverviewTab({ summary }: { summary: CourseManagementSummary }) {
         </div>
 
         <div className="course-mgmt-card" style={card}>
-          <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>Module progress</h3>
+          <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>{t("Module progress")}</h3>
           <div style={{ display: "grid", gap: "12px", marginTop: "18px" }}>
             {summary.module_progress.map((module) => (
               <div key={module.id} style={miniCard}>
@@ -728,7 +730,7 @@ function OverviewTab({ summary }: { summary: CourseManagementSummary }) {
                   <div>
                     <p style={{ margin: 0, fontWeight: 700, color: "#034852" }}>{module.title}</p>
                     <p style={{ margin: "4px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.52)" }}>
-                      {module.lesson_count} lessons
+                      {t("{lessons} lessons", { lessons: module.lesson_count })}
                     </p>
                   </div>
                   <span style={{ fontWeight: 800, color: "#209379" }}>{module.avg_completion_percent}%</span>
@@ -746,14 +748,15 @@ function OverviewTab({ summary }: { summary: CourseManagementSummary }) {
 }
 
 function AnalyticsTab({ analytics }: { analytics: CourseManagementAnalytics }) {
+  const t = useT();
   return (
     <div style={{ display: "grid", gap: "16px" }}>
       <div className="course-mgmt-grid-2col" style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: "16px" }}>
         <div className="course-mgmt-card" style={card}>
-          <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>Enrollment over time</h3>
+          <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>{t("Enrollment over time")}</h3>
           <div style={{ display: "grid", gap: "10px", marginTop: "18px" }}>
             {analytics.enrollment_trend.length === 0 && (
-              <p style={{ margin: 0, color: "rgba(3,72,82,0.55)" }}>No enrollment data yet.</p>
+              <p style={{ margin: 0, color: "rgba(3,72,82,0.55)" }}>{t("No enrollment data yet.")}</p>
             )}
             {analytics.enrollment_trend.map((point) => (
               <div key={point.date} style={{ display: "grid", gridTemplateColumns: "100px 1fr 48px", gap: "12px", alignItems: "center" }}>
@@ -773,10 +776,10 @@ function AnalyticsTab({ analytics }: { analytics: CourseManagementAnalytics }) {
           </div>
         </div>
 
-        <DistributionCard title="Progress distribution" items={analytics.progress_distribution} />
+        <DistributionCard title={t("Progress distribution")} items={analytics.progress_distribution} />
       </div>
 
-      <DistributionCard title="Quiz score distribution" items={analytics.quiz_score_distribution} />
+      <DistributionCard title={t("Quiz score distribution")} items={analytics.quiz_score_distribution} />
     </div>
   );
 }
@@ -788,11 +791,12 @@ function DistributionCard({
   title: string;
   items: { label: string; count: number }[];
 }) {
+  const t = useT();
   const max = Math.max(1, ...items.map((item) => item.count));
 
   return (
     <div className="course-mgmt-card" style={card}>
-      <p style={eyebrow}>Distribution</p>
+      <p style={eyebrow}>{t("Distribution")}</p>
       <h3 style={{ ...title, fontSize: "22px", marginTop: "4px" }}>{cardTitle}</h3>
       <div style={{ display: "grid", gap: "12px", marginTop: "18px" }}>
         {items.map((item) => (
@@ -819,6 +823,7 @@ function StudentDetailSlideOver({
   onClose: () => void;
 }) {
   const currentUrl = useCurrentUrl();
+  const t = useT();
   return (
     <>
       <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(3,20,30,0.35)", zIndex: 40, backdropFilter: "blur(2px)" }} />
@@ -838,28 +843,28 @@ function StudentDetailSlideOver({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px" }}>
           <div>
-            <p style={eyebrow}>Student Detail</p>
-            <h3 style={{ ...title, fontSize: "24px", marginTop: "4px" }}>{detail?.name ?? "Loading…"}</h3>
+            <p style={eyebrow}>{t("Student Detail")}</p>
+            <h3 style={{ ...title, fontSize: "24px", marginTop: "4px" }}>{detail?.name ?? t("Loading…")}</h3>
             {detail?.email && <p style={subtitle}>{detail.email}</p>}
           </div>
-          <button onClick={onClose} style={ghostBtn}>Close</button>
+          <button onClick={onClose} style={ghostBtn}>{t("Close")}</button>
         </div>
 
         {loading || !detail ? (
           <div className="course-mgmt-card" style={{ ...card, marginTop: "18px", textAlign: "center" }}>
-            <p style={eyebrow}>Loading</p>
-            <p style={{ ...title, marginTop: "12px" }}>Fetching student detail…</p>
+            <p style={eyebrow}>{t("Loading")}</p>
+            <p style={{ ...title, marginTop: "12px" }}>{t("Fetching student detail…")}</p>
           </div>
         ) : (
           <div style={{ display: "grid", gap: "16px", marginTop: "18px" }}>
             <div className="course-mgmt-slideover-metrics" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "12px" }}>
-              <MetricCard label="Progress" value={`${detail.progress_percent}%`} compact />
-              <MetricCard label="Lessons" value={`${detail.completed_lessons}/${detail.total_lessons}`} compact />
-              <MetricCard label="Quiz average" value={detail.average_quiz_score_percent != null ? `${detail.average_quiz_score_percent}%` : "—"} compact />
-              <MetricCard label="Last active" value={detail.last_active_at ? formatRelativeTime(detail.last_active_at) : "—"} compact />
+              <MetricCard label={t("Progress")} value={`${detail.progress_percent}%`} compact />
+              <MetricCard label={t("Lessons")} value={`${detail.completed_lessons}/${detail.total_lessons}`} compact />
+              <MetricCard label={t("Quiz average")} value={detail.average_quiz_score_percent != null ? `${detail.average_quiz_score_percent}%` : "—"} compact />
+              <MetricCard label={t("Last active")} value={detail.last_active_at ? formatRelativeTime(detail.last_active_at, t) : "—"} compact />
             </div>
 
-            <SectionCard title="Lesson activity">
+            <SectionCard title={t("Lesson activity")}>
               {detail.lessons.map((lesson) => (
                 <div key={lesson.id} style={listRow}>
                   <div>
@@ -867,39 +872,39 @@ function StudentDetailSlideOver({
                     <p style={listMeta}>{lesson.module_title}</p>
                   </div>
                   <span style={statusBadge(lesson.is_complete ? "COMPLETED" : "PENDING")}>
-                    {lesson.is_complete ? "Completed" : "Pending"}
+                    {lesson.is_complete ? t("Completed") : t("Pending")}
                   </span>
                 </div>
               ))}
             </SectionCard>
 
-            <SectionCard title="Quiz attempts">
-              {detail.quiz_attempts.length === 0 && <p style={emptyText}>No quiz attempts yet.</p>}
+            <SectionCard title={t("Quiz attempts")}>
+              {detail.quiz_attempts.length === 0 && <p style={emptyText}>{t("No quiz attempts yet.")}</p>}
               {detail.quiz_attempts.map((attempt) => (
                 <Link key={attempt.id} href={`/dashboard/quiz/${attempt.quiz_id}/review/${attempt.id}?from=${encodeURIComponent(currentUrl)}`} style={{ ...listRow, textDecoration: "none", display: "flex", alignItems: "center", cursor: "pointer" }}>
                   <div style={{ flex: 1 }}>
                     <p style={listTitle}>{attempt.title}</p>
-                    <p style={listMeta}>{attempt.submitted_at ? formatDate(attempt.submitted_at) : "In progress"}</p>
+                    <p style={listMeta}>{attempt.submitted_at ? formatDate(attempt.submitted_at, t) : t("In progress")}</p>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                     <span style={statusBadge(attempt.passed ? "PASSED" : attempt.score_percent != null ? "SCORED" : "PENDING")}>
-                      {attempt.score_percent != null ? `${attempt.score_percent}%` : "Pending"}
+                      {attempt.score_percent != null ? `${attempt.score_percent}%` : t("Pending")}
                     </span>
-                    <span style={{ fontSize: "14px", color: "#006d6c", fontWeight: 600 }}>View →</span>
+                    <span style={{ fontSize: "14px", color: "#006d6c", fontWeight: 600 }}>{t("View →")}</span>
                   </div>
                 </Link>
               ))}
             </SectionCard>
 
-            <SectionCard title="Assignments">
-              {detail.assignments.length === 0 && <p style={emptyText}>No assignments attached to this course.</p>}
+            <SectionCard title={t("Assignments")}>
+              {detail.assignments.length === 0 && <p style={emptyText}>{t("No assignments attached to this course.")}</p>}
               {detail.assignments.map((assignment) => (
                 <div key={assignment.id} style={listRow}>
                   <div>
                     <p style={listTitle}>{assignment.title}</p>
-                    <p style={listMeta}>{assignment.submitted_at ? formatDate(assignment.submitted_at) : "No submission yet"}</p>
+                    <p style={listMeta}>{assignment.submitted_at ? formatDate(assignment.submitted_at, t) : t("No submission yet")}</p>
                   </div>
-                  <span style={statusBadge(assignment.status)}>{humanizeStatus(assignment.status)}</span>
+                  <span style={statusBadge(assignment.status)}>{t(humanizeStatus(assignment.status))}</span>
                 </div>
               ))}
             </SectionCard>
@@ -954,15 +959,15 @@ function Pill({ children, tone = "default" }: { children: React.ReactNode; tone?
 function tabLabel(tab: TabKey) {
   switch (tab) {
     case "overview":
-      return "Overview";
+      return msg("Overview");
     case "students":
-      return "Students";
+      return msg("Students");
     case "curriculum":
-      return "Curriculum";
+      return msg("Curriculum");
     case "analytics":
-      return "Analytics";
+      return msg("Analytics");
     case "settings":
-      return "Settings";
+      return msg("Settings");
   }
 }
 
@@ -973,31 +978,31 @@ function humanizeStatus(status: string) {
 function humanizeActivityType(type: string) {
   switch (type) {
     case "LESSON_COMPLETED":
-      return "completed a lesson";
+      return msg("completed a lesson");
     case "QUIZ_SUBMITTED":
-      return "submitted a quiz";
+      return msg("submitted a quiz");
     case "ASSIGNMENT_SUBMITTED":
-      return "submitted an assignment";
+      return msg("submitted an assignment");
     default:
-      return "enrolled in the course";
+      return msg("enrolled in the course");
   }
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString("en-IN", {
+function formatDate(value: string, t: Translate = english) {
+  return new Date(value).toLocaleDateString(t.dateLocale("en-IN"), {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 }
 
-function formatRelativeTime(value: string) {
+function formatRelativeTime(value: string, t: Translate = english) {
   const deltaMs = Date.now() - new Date(value).getTime();
   const deltaHours = Math.max(1, Math.floor(deltaMs / (1000 * 60 * 60)));
-  if (deltaHours < 24) return `${deltaHours}h ago`;
+  if (deltaHours < 24) return t("{hours}h ago", { hours: deltaHours });
   const deltaDays = Math.floor(deltaHours / 24);
-  if (deltaDays < 30) return `${deltaDays}d ago`;
-  return formatDate(value);
+  if (deltaDays < 30) return t("{days}d ago", { days: deltaDays });
+  return formatDate(value, t);
 }
 
 function statusBadge(status: string): React.CSSProperties {

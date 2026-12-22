@@ -6,6 +6,8 @@ import { submitQuizAttempt, advanceQuizSection } from '@/lib/api';
 import { listPendingSubmits, clearDraft, type QuizDraft } from '@/lib/quiz-draft';
 import { isTerminalSubmitError } from '@/lib/quiz-submit-recovery';
 import { useInvalidate } from '@/lib/mutations/invalidation';
+import { useT } from '@/lib/i18n';
+import { msg } from '@/lib/i18n/core';
 
 // Skip drafts whose submit is likely still in flight in another tab.
 const MIN_AGE_MS = 15_000;
@@ -29,6 +31,7 @@ export function QuizSubmitRecovery() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const invalidate = useInvalidate();
+  const t = useT();
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId) return;
@@ -64,7 +67,7 @@ export function QuizSubmitRecovery() {
         await clearDraft(current.attempt_id).catch(() => {});
         setPending((p) => p.slice(1));
       } else {
-        setErr(e instanceof Error ? e.message : 'Submit failed. Please try again later.');
+        setErr(e instanceof Error ? e.message : msg('Submit failed. Please try again later.'));
       }
     } finally {
       setBusy(false);
@@ -78,24 +81,25 @@ export function QuizSubmitRecovery() {
   }
 
   const when = current.submit_pending_at
-    ? new Date(current.submit_pending_at).toLocaleString()
+    ? new Date(current.submit_pending_at).toLocaleString(t.dateLocale())
     : '';
 
   return (
     <div style={overlay} role="dialog" aria-modal="true">
       <div style={modal}>
-        <p style={title}>Unsubmitted quiz</p>
+        <p style={title}>{t('Unsubmitted quiz')}</p>
         <p style={body}>
-          A quiz attempt was being submitted{when ? ` on ${when}` : ''} but never
-          confirmed. Submit it now so your answers are recorded?
+          {when
+            ? t('A quiz attempt was being submitted on {when} but never confirmed. Submit it now so your answers are recorded?', { when })
+            : t('A quiz attempt was being submitted but never confirmed. Submit it now so your answers are recorded?')}
         </p>
-        {err && <p style={errText}>{err}</p>}
+        {err && <p style={errText}>{t(err)}</p>}
         <div style={row}>
           <button onClick={() => void handleSubmitNow()} disabled={busy} style={primary}>
-            {busy ? 'Submitting…' : 'Submit now'}
+            {busy ? t('Submitting…') : t('Submit now')}
           </button>
           <button onClick={handleDismiss} disabled={busy} style={secondary}>
-            Not now
+            {t('Not now')}
           </button>
         </div>
       </div>

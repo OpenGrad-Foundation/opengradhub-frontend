@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "@/lib/i18n";
 
 export type MultiPickOption = { id: string; label: string; sublabel?: string };
 
@@ -43,8 +44,8 @@ export function SearchMultiPicker({
   onChange,
   onQueryChange,
   isLoading = false,
-  placeholder = "Search…",
-  emptyText = "Nothing available.",
+  placeholder,
+  emptyText,
   disabled = false,
 }: {
   options: MultiPickOption[];
@@ -56,6 +57,7 @@ export function SearchMultiPicker({
   emptyText?: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -119,8 +121,8 @@ export function SearchMultiPicker({
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (rootRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      const node = e.target as Node;
+      if (rootRef.current?.contains(node) || menuRef.current?.contains(node)) return;
       setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
@@ -205,7 +207,7 @@ export function SearchMultiPicker({
                 type="button"
                 onClick={() => onChange(value.filter((v) => v !== o.id))}
                 style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(3,72,82,0.4)", fontSize: "14px", lineHeight: 1, padding: "0 2px", fontWeight: 700 }}
-                aria-label={`Remove ${o.label}`}
+                aria-label={t("Remove {name}", { name: o.label })}
               >
                 ×
               </button>
@@ -225,7 +227,7 @@ export function SearchMultiPicker({
           setQuery(e.target.value);
           onQueryChange?.(e.target.value);
         }}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("Search…")}
         style={baseInput}
       />
 
@@ -244,11 +246,11 @@ export function SearchMultiPicker({
       >
         {isLoading ? (
           <p style={{ padding: "12px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>
-            Loading…
+            {t("Loading…")}
           </p>
         ) : matches.length === 0 ? (
           <p style={{ padding: "12px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>
-            {q ? "No matches." : emptyText}
+            {q ? t("No matches.") : emptyText ?? t("Nothing available.")}
           </p>
         ) : (
           <>
@@ -261,7 +263,7 @@ export function SearchMultiPicker({
               }}
             >
               <span style={{ color: "rgba(3,72,82,0.55)" }}>
-                {q ? `${totalMatches} match${totalMatches === 1 ? "" : "es"}` : `${totalMatches} available`}
+                {q ? t.n(totalMatches, "{count} match", "{count} matches") : t("{count} available", { count: totalMatches })}
               </span>
               <span style={{ display: "flex", gap: 10 }}>
                 <button
@@ -270,7 +272,7 @@ export function SearchMultiPicker({
                   onClick={selectAllMatches}
                   style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 700, color: unselectedMatches === 0 ? "rgba(3,72,82,0.3)" : "#0abe62" }}
                 >
-                  {q ? `Select all ${totalMatches} matching` : `Select all ${totalMatches}`}
+                  {q ? t("Select all {count} matching", { count: totalMatches }) : t("Select all {count}", { count: totalMatches })}
                 </button>
                 {selectedMatches > 0 && (
                   <button
@@ -279,7 +281,7 @@ export function SearchMultiPicker({
                     onClick={clearMatches}
                     style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 700, color: "rgba(3,72,82,0.55)" }}
                   >
-                    Clear {selectedMatches}
+                    {t("Clear {count}", { count: selectedMatches })}
                   </button>
                 )}
               </span>
@@ -316,7 +318,7 @@ export function SearchMultiPicker({
         )}
         {!isLoading && totalMatches > matches.length && (
           <p style={{ margin: 0, padding: "8px 12px", fontSize: "11px", color: "rgba(3,72,82,0.5)", borderTop: "1px solid rgba(3,72,82,0.06)" }}>
-            Showing first {matches.length} of {totalMatches} — keep typing to narrow.
+            {t("Showing first {shown} of {total} — keep typing to narrow.", { shown: matches.length, total: totalMatches })}
           </p>
         )}
       </div>,

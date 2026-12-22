@@ -13,6 +13,7 @@ import Image from "@tiptap/extension-image";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { apiFetch, API_BASE_URL } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 interface RichTextEditorProps {
   value: string;
@@ -23,6 +24,7 @@ interface RichTextEditorProps {
 }
 
 const MenuBar = ({ editor }: { editor: Editor | null }) => {
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -85,7 +87,7 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
         }
       }
     } catch {
-      toast.error("Failed to upload image. Please try again.");
+      toast.error(t("Failed to upload image. Please try again."));
 
       let pos = -1;
       editor.state.doc.descendants((node, p) => {
@@ -127,7 +129,7 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
           opacity: isUploading ? 0.6 : 1,
         }}
       >
-        {isUploading ? "Uploading..." : "Upload Image"}
+        {isUploading ? t("Uploading...") : t("Upload Image")}
       </button>
       <input
         type="file"
@@ -141,6 +143,7 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
 };
 
 const ImagePillComponent = (props: NodeViewProps) => {
+  const t = useT();
   const [isHovered, setIsHovered] = useState(false);
   const isUploading = props.node.attrs.isUploading;
 
@@ -171,12 +174,13 @@ const ImagePillComponent = (props: NodeViewProps) => {
           <circle cx="9" cy="9" r="2" />
           <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
         </svg>
-        {isUploading ? "Uploading..." : "Image"}
+        {isUploading ? t("Uploading...") : t("Image")}
         {isUploading ? (
           <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginLeft: "2px", padding: "2px" }}>
             <svg style={{ animation: "spin 1s linear infinite" }} xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12a9 9 0 1 1-6.219-8.56" />
             </svg>
+            {/* i18n-ignore */}
             <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
           </span>
         ) : (
@@ -206,7 +210,7 @@ const ImagePillComponent = (props: NodeViewProps) => {
             background: "transparent",
             transition: "all 0.15s ease",
           }}
-          title="Remove Image"
+          title={t("Remove Image")}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 6 6 18" />
@@ -231,7 +235,7 @@ const ImagePillComponent = (props: NodeViewProps) => {
         }}>
           <img 
             src={props.node.attrs.src} 
-            alt={props.node.attrs.alt || "Image preview"} 
+            alt={props.node.attrs.alt || t("Image preview")} 
             style={{ maxWidth: "240px", maxHeight: "240px", display: "block", borderRadius: "4px", objectFit: "contain" }} 
           />
         </div>
@@ -259,7 +263,7 @@ const CustomImage = Image.extend({
     }
     return ['img', { 
       src: HTMLAttributes.src, 
-      alt: HTMLAttributes.alt || 'Inline image', 
+      alt: HTMLAttributes.alt || 'Inline image', // i18n-ignore 
       class: 'inline-image',
       style: 'max-width: 100%; height: auto; border-radius: 6px; vertical-align: middle; display: inline-block;'
     }];

@@ -8,8 +8,10 @@ import { LogOut, Menu, UserRound } from "lucide-react";
 import { clearUserCache, useCurrentUser } from "@/hooks/use-current-user";
 import { clearStoredAuthToken, isClerkMode } from "@/lib/auth-session";
 import { roleLabel } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
 import { useRealtime } from "@/lib/realtime/use-realtime";
 import { registerServiceWorker } from "@/lib/push/register-sw";
+import LanguageSwitcher from "@/components/language-switcher";
 import NotificationBell from "@/components/NotificationBell";
 import ReportBugButton from "./ReportBugButton";
 
@@ -32,6 +34,7 @@ export default function DashboardTopbar({
   const { data } = useCurrentUser();
   const router = useRouter();
   const clerk = useClerk();
+  const t = useT();
 
   const userId   = data?.user?.id      ?? "";
   const userName = data?.user?.fullName ?? "";
@@ -86,7 +89,7 @@ export default function DashboardTopbar({
         type="button"
         onClick={onMenuClick}
         className="lg:hidden -ml-1 rounded-md p-2 text-gray-500 hover:bg-gray-100"
-        aria-label="Open sidebar"
+        aria-label={t("Open sidebar")}
       >
         <Menu size={20} />
       </button>
@@ -114,7 +117,6 @@ export default function DashboardTopbar({
 
             {menuOpen && (
               <div
-                role="menu"
                 className="absolute right-0 top-full mt-2 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg z-30"
               >
                 <div className="border-b border-gray-100 px-4 py-2.5">
@@ -122,9 +124,11 @@ export default function DashboardTopbar({
                     {userName}
                   </p>
                   {roleName && (
-                    <p className="truncate text-xs text-gray-500">{roleName}</p>
+                    <p className="truncate text-xs text-gray-500">{t(roleName)}</p>
                   )}
                 </div>
+                <LanguageSwitcher className="px-4 py-2" />
+                <div role="menu">
                 {canOpenStaffProfile && (
                   <Link
                     href="/dashboard/user-management/me"
@@ -133,7 +137,7 @@ export default function DashboardTopbar({
                     className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900"
                   >
                     <UserRound size={16} aria-hidden="true" />
-                    My profile
+                    {t("My profile")}
                   </Link>
                 )}
                 <button
@@ -144,8 +148,9 @@ export default function DashboardTopbar({
                   className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600"
                 >
                   <LogOut size={16} aria-hidden="true" />
-                  Sign Out
+                  {t("Sign Out")}
                 </button>
+                </div>
               </div>
             )}
           </div>

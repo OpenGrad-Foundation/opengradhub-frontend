@@ -8,12 +8,14 @@ import WidgetError from "@/components/dashboard/primitives/WidgetError";
 import { qk } from "@/lib/queries/keys";
 import { useStudentActivity } from "@/lib/queries/dashboard/student/use-activity";
 import { retryAfterAt } from "@/lib/queries/retry";
+import { useT } from "@/lib/i18n";
 
 export default function StudentActivity({ userId }: { userId: string }) {
+  const t = useT();
   const { items, isLoading, error, isFetching, refetch } = useStudentActivity(userId);
 
   if (error) {
-    return <WidgetError message="Couldn't load recent activity." onRetry={refetch} retryAt={retryAfterAt(error)} isFetching={isFetching} />;
+    return <WidgetError message={t("Couldn't load recent activity.")} onRetry={refetch} retryAt={retryAfterAt(error)} isFetching={isFetching} />;
   }
 
   return (
@@ -22,16 +24,16 @@ export default function StudentActivity({ userId }: { userId: string }) {
         <RefreshButton queryKey={qk.dashboard("STUDENT", "activity")} onRefresh={refetch} />
       </div>
       <ListCard
-        title="Recent activity"
+        title={t("Recent activity")}
         isLoading={isLoading}
-        emptyHelper="No recent activity — submit a quiz to see updates here"
+        emptyHelper={t("No recent activity — submit a quiz to see updates here")}
       >
         {items.map((it, i) => (
           <FeedItem
             key={`${it.ts}-${i}`}
             icon={it.kind}
             text={it.text}
-            timestamp={new Date(it.ts).toLocaleString()}
+            timestamp={new Date(it.ts).toLocaleString(t.dateLocale())}
             href={it.href}
           />
         ))}

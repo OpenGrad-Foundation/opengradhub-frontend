@@ -8,7 +8,10 @@ import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { createAssignment, getCourses, getBatches, type Course, type Batch, type SubmissionType } from "@/lib/api";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 export default function NewAssignmentPage() {
+  const t = useT();
   const router = useRouter();
   const invalidate = useInvalidate();
   const { isLoading } = useCurrentUser();
@@ -40,8 +43,8 @@ export default function NewAssignmentPage() {
   if (!has(PERM.assignments.create)) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Access Denied</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>You don&apos;t have permission to create assignments.</p>
+        <p style={S.label}>{t("Access Denied")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("You don't have permission to create assignments.")}</p>
       </div>
     );
   }
@@ -49,8 +52,8 @@ export default function NewAssignmentPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (submittingRef.current) return;
-    if (!title.trim()) { setError("Title is required."); return; }
-    if (!dueAt)        { setError("Due date is required."); return; }
+    if (!title.trim()) { setError(msg("Title is required.")); return; }
+    if (!dueAt)        { setError(msg("Due date is required.")); return; }
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
@@ -67,7 +70,7 @@ export default function NewAssignmentPage() {
       invalidate('assignments');
       router.replace(`/dashboard/assignments/${a.id}/submissions`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create assignment.");
+      setError(err instanceof Error ? err.message : msg("Failed to create assignment."));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -76,45 +79,45 @@ export default function NewAssignmentPage() {
 
   return (
     <div style={{ maxWidth: "680px" }}>
-      <Link href="/dashboard/assignments" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>← Assignments</Link>
+      <Link href="/dashboard/assignments" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>{t("← Assignments")}</Link>
 
       <div style={{ marginTop: "14px", marginBottom: "24px" }}>
-        <h1 style={{ ...S.heading, fontSize: "26px", margin: "4px 0 0" }}>Create Assignment</h1>
+        <h1 style={{ ...S.heading, fontSize: "26px", margin: "4px 0 0" }}>{t("Create Assignment")}</h1>
       </div>
 
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div style={{ ...glassCard, display: "flex", flexDirection: "column", gap: "18px" }}>
 
-          <Field label="Title *">
-            <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder="e.g. Chapter 5 Essay" required />
+          <Field label={t("Title *")}>
+            <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder={t("e.g. Chapter 5 Essay")} required />
           </Field>
 
-          <Field label="Instructions">
+          <Field label={t("Instructions")}>
             <textarea
               value={instructions}
               onChange={e => setInstr(e.target.value)}
               rows={6}
-              placeholder="Describe the assignment task, requirements, and expected format…"
+              placeholder={t("Describe the assignment task, requirements, and expected format…")}
               style={{ ...S.input, resize: "vertical", lineHeight: 1.7 }}
             />
           </Field>
 
-          <Field label="What students submit *">
+          <Field label={t("What students submit *")}>
             <select
               value={submissionType}
               onChange={e => setSubmissionType(e.target.value as SubmissionType)}
               style={S.input}
             >
-              <option value="FILE">File upload — PDF, Word, or image (max 10 MB each)</option>
-              <option value="LINK">Google Drive link — for video or anything large</option>
-              <option value="BOTH">Either a file or a Google Drive link</option>
+              <option value="FILE">{t("File upload — PDF, Word, or image (max 10 MB each)")}</option>
+              <option value="LINK">{t("Google Drive link — for video or anything large")}</option>
+              <option value="BOTH">{t("Either a file or a Google Drive link")}</option>
             </select>
             <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)", margin: "6px 0 0", lineHeight: 1.6 }}>
-              This can&apos;t be changed once students start submitting.
+              {t("This can't be changed once students start submitting.")}
             </p>
           </Field>
 
-          <Field label="Due Date & Time *">
+          <Field label={t("Due Date & Time *")}>
             <input
               type="datetime-local"
               value={dueAt}
@@ -125,17 +128,17 @@ export default function NewAssignmentPage() {
           </Field>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-            <Field label="Course (optional)">
+            <Field label={t("Course (optional)")}>
               <select value={courseId} onChange={e => setCourseId(e.target.value)} style={S.input}>
-                <option value="">No course association</option>
+                <option value="">{t("No course association")}</option>
                 {courses.map(c => (
                   <option key={c.id} value={c.id}>{c.title} ({c.programme_type})</option>
                 ))}
               </select>
             </Field>
-            <Field label="Batch (optional)">
+            <Field label={t("Batch (optional)")}>
               <select value={batchId} onChange={e => setBatchId(e.target.value)} style={S.input}>
-                <option value="">No batch association</option>
+                <option value="">{t("No batch association")}</option>
                 {batches.map(b => (
                   <option key={b.id} value={b.id}>{b.name}{b.programme_type ? ` (${b.programme_type})` : ""}</option>
                 ))}
@@ -143,24 +146,24 @@ export default function NewAssignmentPage() {
             </Field>
           </div>
 
-          <Field label="Attachment URL (optional)">
+          <Field label={t("Attachment URL (optional)")}>
             <input
               value={attachUrl}
               onChange={e => setAttachUrl(e.target.value)}
               style={S.input}
-              placeholder="https://… (link to a reference file or resource)"
+              placeholder={t("https://… (link to a reference file or resource)")}
               type="url"
             />
           </Field>
 
-          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{error}</p>}
+          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(error)}</p>}
 
           <div style={{ display: "flex", gap: "10px" }}>
             <Link href="/dashboard/assignments" style={{ ...S.outlineBtn, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
-              Cancel
+              {t("Cancel")}
             </Link>
             <button type="submit" disabled={submitting} style={{ ...S.primaryBtn, flex: 1, opacity: submitting ? 0.6 : 1 }}>
-              {submitting ? "Creating…" : "Create Assignment"}
+              {submitting ? t("Creating…") : t("Create Assignment")}
             </button>
           </div>
         </div>

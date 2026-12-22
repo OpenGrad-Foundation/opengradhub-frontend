@@ -1,4 +1,9 @@
+"use client";
+
+import { useT } from "@/lib/i18n";
+
 export default function DashboardLoading() {
+  const t = useT();
   return (
     <div
       role="status"
@@ -29,7 +34,7 @@ export default function DashboardLoading() {
             color: "#0abe62",
           }}
         >
-          Loading
+          {t("Loading")}
         </p>
         <p
           style={{
@@ -40,7 +45,7 @@ export default function DashboardLoading() {
             fontFamily: "var(--font-heading)",
           }}
         >
-          Opening your dashboard
+          {t("Opening your dashboard")}
         </p>
         <p
           style={{
@@ -49,7 +54,7 @@ export default function DashboardLoading() {
             color: "rgba(3,72,82,0.6)",
           }}
         >
-          Fetching your OpenGrad workspace&hellip;
+          {t("Fetching your OpenGrad workspace…")}
         </p>
       </div>
     </div>

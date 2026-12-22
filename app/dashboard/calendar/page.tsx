@@ -16,16 +16,18 @@ import { useInvalidate } from "@/lib/mutations/invalidation";
 import { withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
 import { BatchMultiPicker } from "@/components/BatchMultiPicker";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Event type config ──────────────────────────────────────────────────────────
 
 const EVENT_CONFIG: Record<string, { emoji: string; color: string; bg: string; label: string }> = {
-  LIVE_CLASS:           { emoji: "🎥", color: "#034852",  bg: "rgba(3,72,82,0.08)",       label: "Live Class" },
-  ASSIGNMENT_DEADLINE:  { emoji: "📝", color: "#dc2626",  bg: "rgba(220,38,38,0.08)",     label: "Assignment Due" },
-  EXAM:                 { emoji: "📋", color: "#7c3aed",  bg: "rgba(124,58,237,0.08)",    label: "Exam" },
-  HOLIDAY:              { emoji: "🏖️", color: "#059669",  bg: "rgba(5,150,105,0.08)",     label: "Holiday" },
-  WORKSHOP:             { emoji: "🛠️", color: "#d97706",  bg: "rgba(217,119,6,0.08)",     label: "Workshop" },
-  OTHER:                { emoji: "📌", color: "#6b7280",  bg: "rgba(107,114,128,0.08)",   label: "Event" },
+  LIVE_CLASS:           { emoji: "🎥", color: "#034852",  bg: "rgba(3,72,82,0.08)",       label: msg("Live Class") },
+  ASSIGNMENT_DEADLINE:  { emoji: "📝", color: "#dc2626",  bg: "rgba(220,38,38,0.08)",     label: msg("Assignment Due") },
+  EXAM:                 { emoji: "📋", color: "#7c3aed",  bg: "rgba(124,58,237,0.08)",    label: msg("Exam") },
+  HOLIDAY:              { emoji: "🏖️", color: "#059669",  bg: "rgba(5,150,105,0.08)",     label: msg("Holiday") },
+  WORKSHOP:             { emoji: "🛠️", color: "#d97706",  bg: "rgba(217,119,6,0.08)",     label: msg("Workshop") },
+  OTHER:                { emoji: "📌", color: "#6b7280",  bg: "rgba(107,114,128,0.08)",   label: msg("Event") },
 };
 
 function cfg(type: string) {
@@ -35,6 +37,7 @@ function cfg(type: string) {
 // ── Page ───────────────────────────────────────────────────────────────────────
 
 export default function CalendarPage() {
+  const t = useT();
   const { isLoading } = useCurrentUser();
   const { has } = usePermissions();
   const canCreate = has(PERM.calendar.create);
@@ -65,7 +68,7 @@ export default function CalendarPage() {
   const groups = new Map<string, CalendarItem[]>();
   for (const item of items) {
     const d = new Date(item.starts_at);
-    const key = d.toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    const key = d.toLocaleDateString(t.dateLocale("en-IN"), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(item);
   }
@@ -75,31 +78,31 @@ export default function CalendarPage() {
       {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "28px", flexWrap: "wrap", gap: "12px" }}>
         <div>
-          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>Calendar</h1>
+          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>{t("Calendar")}</h1>
         </div>
         {canCreate && (
           <button onClick={() => setShowCreate(true)} style={primaryBtn}>
-            + Add Event
+            {t("+ Add Event")}
           </button>
         )}
       </div>
 
       {error && (
         <div style={{ ...glassCard, background: "rgba(229,62,62,0.07)", marginBottom: "20px" }}>
-          <p style={{ color: "#c53030", fontSize: "14px" }}>{error}</p>
+          <p style={{ color: "#c53030", fontSize: "14px" }}>{t(error)}</p>
         </div>
       )}
 
       {loading ? (
         <div style={{ ...glassCard, textAlign: "center", padding: "48px" }}>
-          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "14px" }}>Loading calendar…</p>
+          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "14px" }}>{t("Loading calendar…")}</p>
         </div>
       ) : groups.size === 0 ? (
         <div style={{ ...glassCard, textAlign: "center", padding: "48px" }}>
-          <p style={S.label}>All Clear</p>
-          <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>Nothing upcoming</p>
+          <p style={S.label}>{t("All Clear")}</p>
+          <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>{t("Nothing upcoming")}</p>
           <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)", marginTop: "8px" }}>
-            No events, live classes, or deadlines in the next 90 days.
+            {t("No events, live classes, or deadlines in the next 90 days.")}
           </p>
         </div>
       ) : (
@@ -117,7 +120,7 @@ export default function CalendarPage() {
                     onEdit={() => setEditingEvent(ev)}
                     onDelete={async () => {
                       if (ev.source !== "custom") return;
-                      if (!confirm(`Delete "${ev.title}"?`)) return;
+                      if (!confirm(t('Delete "{title}"?', { title: ev.title }))) return;
                       await deleteCalendarEvent(ev.id);
                       void queryClient.invalidateQueries({ queryKey: ["og","calendar"] });
                       invalidate('calendar');
@@ -160,11 +163,12 @@ function EventRow({ item, canEdit, canDelete, onEdit, onDelete }: {
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   const c = cfg(item.event_type);
   const currentUrl = useCurrentUrl();
   const time = item.is_all_day
-    ? "All day"
-    : new Date(item.starts_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+    ? t("All day")
+    : new Date(item.starts_at).toLocaleTimeString(t.dateLocale("en-IN"), { hour: "2-digit", minute: "2-digit" });
 
   const href =
     item.source === "live_class"  ? "/dashboard/live-classes" :
@@ -180,13 +184,13 @@ function EventRow({ item, canEdit, canDelete, onEdit, onDelete }: {
         <p style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#034852", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {item.title}
         </p>
-        <p style={{ margin: "2px 0 0", fontSize: "12px", color: c.color, fontWeight: 600 }}>{c.label}</p>
+        <p style={{ margin: "2px 0 0", fontSize: "12px", color: c.color, fontWeight: 600 }}>{t(c.label)}</p>
       </div>
       <div style={{ textAlign: "right", flexShrink: 0 }}>
         <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#034852" }}>{time}</p>
         {item.ends_at && !item.is_all_day && (
           <p style={{ margin: 0, fontSize: "11px", color: "rgba(3,72,82,0.45)" }}>
-            → {new Date(item.ends_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+            → {new Date(item.ends_at).toLocaleTimeString(t.dateLocale("en-IN"), { hour: "2-digit", minute: "2-digit" })}
           </p>
         )}
       </div>
@@ -194,14 +198,14 @@ function EventRow({ item, canEdit, canDelete, onEdit, onDelete }: {
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(); }}
           style={{ background: "none", border: "none", cursor: "pointer", fontSize: "15px", color: "rgba(3,72,82,0.45)", padding: "4px", flexShrink: 0 }}
-          title="Edit event"
+          title={t("Edit event")}
         >✎</button>
       )}
       {canDelete && item.source === "custom" && (
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }}
           style={{ background: "none", border: "none", cursor: "pointer", fontSize: "16px", color: "rgba(3,72,82,0.3)", padding: "4px", flexShrink: 0 }}
-          title="Delete event"
+          title={t("Delete event")}
         >✕</button>
       )}
       <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: c.color, flexShrink: 0 }} />
@@ -219,6 +223,7 @@ const PROGRAMMES  = ["", "UG", "PG"] as const;
 const STATES      = ["", "TAMIL_NADU", "KERALA", "KARNATAKA"] as const;
 
 function CreateEventModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const t = useT();
   const [form, setForm] = useState<{
     title: string; description: string; event_type: string;
     starts_at: string; ends_at: string; is_all_day: boolean;
@@ -239,7 +244,7 @@ function CreateEventModal({ onClose, onCreated }: { onClose: () => void; onCreat
   }
 
   async function submit() {
-    if (!form.title.trim() || !form.starts_at) { setErr("Title and start date are required."); return; }
+    if (!form.title.trim() || !form.starts_at) { setErr(msg("Title and start date are required.")); return; }
     setSaving(true); setErr(null);
     const payload: CreateCalendarEventPayload = {
       title:          form.title.trim(),
@@ -257,7 +262,7 @@ function CreateEventModal({ onClose, onCreated }: { onClose: () => void; onCreat
       invalidate('calendar');
       onCreated();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to create event.");
+      setErr(e instanceof Error ? e.message : msg("Failed to create event."));
     } finally {
       setSaving(false);
     }
@@ -267,60 +272,60 @@ function CreateEventModal({ onClose, onCreated }: { onClose: () => void; onCreat
     <div style={{ position: "fixed", inset: 0, background: "rgba(3,72,82,0.35)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
       <div style={{ background: "#fff", borderRadius: "20px", padding: "clamp(20px, 5vw, 32px)", width: "100%", maxWidth: "480px", boxShadow: "0 20px 60px rgba(0,0,0,0.15)", maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-          <h2 style={{ ...S.heading, fontSize: "20px", margin: 0 }}>Add Calendar Event</h2>
+          <h2 style={{ ...S.heading, fontSize: "20px", margin: 0 }}>{t("Add Calendar Event")}</h2>
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "rgba(3,72,82,0.4)" }}>✕</button>
         </div>
 
-        {err && <p style={{ color: "#c53030", fontSize: "13px", marginBottom: "16px" }}>{err}</p>}
+        {err && <p style={{ color: "#c53030", fontSize: "13px", marginBottom: "16px" }}>{t(err)}</p>}
 
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-          <Field label="Title *">
-            <input value={form.title} onChange={(e) => set("title", e.target.value)} style={inputStyle} placeholder="Event title" />
+          <Field label={t("Title *")}>
+            <input value={form.title} onChange={(e) => set("title", e.target.value)} style={inputStyle} placeholder={t("Event title")} />
           </Field>
 
-          <Field label="Type">
+          <Field label={t("Type")}>
             <select value={form.event_type} onChange={(e) => set("event_type", e.target.value)} style={inputStyle}>
-              {EVENT_TYPES.map((t) => <option key={t} value={t}>{cfg(t).label}</option>)}
+              {EVENT_TYPES.map((ty) => <option key={ty} value={ty}>{t(cfg(ty).label)}</option>)}
             </select>
           </Field>
 
-          <Field label="Description">
-            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} placeholder="Optional details" />
+          <Field label={t("Description")}>
+            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} placeholder={t("Optional details")} />
           </Field>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
-            <Field label="Start *">
+            <Field label={t("Start *")}>
               <input type="datetime-local" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} style={inputStyle} />
             </Field>
-            <Field label="End">
+            <Field label={t("End")}>
               <input type="datetime-local" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} style={inputStyle} />
             </Field>
           </div>
 
           <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#034852", fontWeight: 600, cursor: "pointer" }}>
             <input type="checkbox" checked={form.is_all_day} onChange={(e) => set("is_all_day", e.target.checked)} />
-            All-day event
+            {t("All-day event")}
           </label>
 
-          <p style={{ ...S.label, marginTop: "8px" }}>Audience (leave blank = everyone)</p>
+          <p style={{ ...S.label, marginTop: "8px" }}>{t("Audience (leave blank = everyone)")}</p>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
-            <Field label="Programme">
+            <Field label={t("Programme")}>
               <select value={form.programme_type} onChange={(e) => set("programme_type", e.target.value)} style={inputStyle}>
-                <option value="">All programmes</option>
+                <option value="">{t("All programmes")}</option>
                 {PROGRAMMES.filter(Boolean).map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </Field>
-            <Field label="State">
+            <Field label={t("State")}>
               <select value={form.state} onChange={(e) => set("state", e.target.value)} style={inputStyle}>
-                <option value="">All states</option>
+                <option value="">{t("All states")}</option>
                 {STATES.filter(Boolean).map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
               </select>
             </Field>
           </div>
 
           {batches.length > 0 && (
-            <Field label="Batches">
+            <Field label={t("Batches")}>
               <BatchMultiPicker
                 value={batchIds}
                 onChange={setBatchIds}
@@ -330,15 +335,15 @@ function CreateEventModal({ onClose, onCreated }: { onClose: () => void; onCreat
           )}
 
           <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)", margin: 0 }}>
-            School / course targeting is managed through Batches. Leave filters blank to broadcast to all students.
+            {t("School / course targeting is managed through Batches. Leave filters blank to broadcast to all students.")}
           </p>
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "24px" }}>
           <button onClick={submit} disabled={saving} style={{ ...primaryBtn, flex: "2 1 140px", opacity: saving ? 0.6 : 1 }}>
-            {saving ? "Saving…" : "Create Event"}
+            {saving ? t("Saving…") : t("Create Event")}
           </button>
-          <button onClick={onClose} style={{ ...secondaryBtn, flex: "1 1 100px" }}>Cancel</button>
+          <button onClick={onClose} style={{ ...secondaryBtn, flex: "1 1 100px" }}>{t("Cancel")}</button>
         </div>
       </div>
     </div>
@@ -352,6 +357,7 @@ function EditEventModal({ event, onClose, onSaved }: {
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useT();
   const [form, setForm] = useState<{
     title: string; description: string; event_type: string;
     starts_at: string; ends_at: string; is_all_day: boolean;
@@ -377,7 +383,7 @@ function EditEventModal({ event, onClose, onSaved }: {
   }
 
   async function submit() {
-    if (!form.title.trim() || !form.starts_at) { setErr("Title and start date are required."); return; }
+    if (!form.title.trim() || !form.starts_at) { setErr(msg("Title and start date are required.")); return; }
     setSaving(true); setErr(null);
     const payload: UpdateCalendarEventPayload = {
       title:          form.title.trim(),
@@ -395,7 +401,7 @@ function EditEventModal({ event, onClose, onSaved }: {
       invalidate('calendar');
       onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to update event.");
+      setErr(e instanceof Error ? e.message : msg("Failed to update event."));
     } finally {
       setSaving(false);
     }
@@ -405,60 +411,60 @@ function EditEventModal({ event, onClose, onSaved }: {
     <div style={{ position: "fixed", inset: 0, background: "rgba(3,72,82,0.35)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
       <div style={{ background: "#fff", borderRadius: "20px", padding: "clamp(20px, 5vw, 32px)", width: "100%", maxWidth: "480px", boxShadow: "0 20px 60px rgba(0,0,0,0.15)", maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-          <h2 style={{ ...S.heading, fontSize: "20px", margin: 0 }}>Edit Calendar Event</h2>
+          <h2 style={{ ...S.heading, fontSize: "20px", margin: 0 }}>{t("Edit Calendar Event")}</h2>
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "rgba(3,72,82,0.4)" }}>✕</button>
         </div>
 
-        {err && <p style={{ color: "#c53030", fontSize: "13px", marginBottom: "16px" }}>{err}</p>}
+        {err && <p style={{ color: "#c53030", fontSize: "13px", marginBottom: "16px" }}>{t(err)}</p>}
 
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-          <Field label="Title *">
-            <input value={form.title} onChange={(e) => set("title", e.target.value)} style={inputStyle} placeholder="Event title" />
+          <Field label={t("Title *")}>
+            <input value={form.title} onChange={(e) => set("title", e.target.value)} style={inputStyle} placeholder={t("Event title")} />
           </Field>
 
-          <Field label="Type">
+          <Field label={t("Type")}>
             <select value={form.event_type} onChange={(e) => set("event_type", e.target.value)} style={inputStyle}>
-              {EVENT_TYPES.map((t) => <option key={t} value={t}>{cfg(t).label}</option>)}
+              {EVENT_TYPES.map((ty) => <option key={ty} value={ty}>{t(cfg(ty).label)}</option>)}
             </select>
           </Field>
 
-          <Field label="Description">
-            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} placeholder="Optional details" />
+          <Field label={t("Description")}>
+            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} style={{ ...inputStyle, minHeight: "72px", resize: "vertical" }} placeholder={t("Optional details")} />
           </Field>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
-            <Field label="Start *">
+            <Field label={t("Start *")}>
               <input type="datetime-local" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} style={inputStyle} />
             </Field>
-            <Field label="End">
+            <Field label={t("End")}>
               <input type="datetime-local" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} style={inputStyle} />
             </Field>
           </div>
 
           <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#034852", fontWeight: 600, cursor: "pointer" }}>
             <input type="checkbox" checked={form.is_all_day} onChange={(e) => set("is_all_day", e.target.checked)} />
-            All-day event
+            {t("All-day event")}
           </label>
 
-          <p style={{ ...S.label, marginTop: "8px" }}>Audience (leave blank = everyone)</p>
+          <p style={{ ...S.label, marginTop: "8px" }}>{t("Audience (leave blank = everyone)")}</p>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
-            <Field label="Programme">
+            <Field label={t("Programme")}>
               <select value={form.programme_type} onChange={(e) => set("programme_type", e.target.value)} style={inputStyle}>
-                <option value="">All programmes</option>
+                <option value="">{t("All programmes")}</option>
                 {PROGRAMMES.filter(Boolean).map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </Field>
-            <Field label="State">
+            <Field label={t("State")}>
               <select value={form.state} onChange={(e) => set("state", e.target.value)} style={inputStyle}>
-                <option value="">All states</option>
+                <option value="">{t("All states")}</option>
                 {STATES.filter(Boolean).map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
               </select>
             </Field>
           </div>
 
           {batches.length > 0 && (
-            <Field label="Batches">
+            <Field label={t("Batches")}>
               <BatchMultiPicker
                 value={batchIds}
                 onChange={setBatchIds}
@@ -468,15 +474,15 @@ function EditEventModal({ event, onClose, onSaved }: {
           )}
 
           <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)", margin: 0 }}>
-            School / course targeting is managed through Batches. Leave filters blank to broadcast to all students.
+            {t("School / course targeting is managed through Batches. Leave filters blank to broadcast to all students.")}
           </p>
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "24px" }}>
           <button onClick={submit} disabled={saving} style={{ ...primaryBtn, flex: "2 1 140px", opacity: saving ? 0.6 : 1 }}>
-            {saving ? "Saving…" : "Save Changes"}
+            {saving ? t("Saving…") : t("Save Changes")}
           </button>
-          <button onClick={onClose} style={{ ...secondaryBtn, flex: "1 1 100px" }}>Cancel</button>
+          <button onClick={onClose} style={{ ...secondaryBtn, flex: "1 1 100px" }}>{t("Cancel")}</button>
         </div>
       </div>
     </div>

@@ -13,8 +13,11 @@ import { SchoolFormModal } from "./SchoolFormModal";
 import { titleStyle, primaryButton, secondaryButton, inputStyle, thStyle, tdStyle, linkBtnStyle } from "./styles";
 import { withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export default function SchoolsPage() {
+  const t = useT();
   const router = useRouter();
   const currentUrl = useCurrentUrl();
   const { has } = usePermissions();
@@ -47,7 +50,7 @@ export default function SchoolsPage() {
     try {
       setSchools(await fetchSchools());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load schools.");
+      setError(err instanceof Error ? err.message : msg("Failed to load schools."));
     } finally {
       setLoading(false);
     }
@@ -59,17 +62,17 @@ export default function SchoolsPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-7">
         <div>
-          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>Schools</h1>
+          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>{t("Schools")}</h1>
         </div>
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           {canCreate && (
             <button onClick={() => { setShowAdd(true); setShowBulk(false); }} style={primaryButton}>
-              + Add School
+              {t("+ Add School")}
             </button>
           )}
           {canBulk && (
             <button onClick={() => { setShowBulk(true); setShowAdd(false); }} style={secondaryButton}>
-              ↥ Bulk Upload
+              {t("↥ Bulk Upload")}
             </button>
           )}
         </div>
@@ -97,9 +100,9 @@ export default function SchoolsPage() {
       )}
 
       {loading ? (
-        <p style={{ color: "rgba(3,72,82,0.6)" }}>Loading schools…</p>
+        <p style={{ color: "rgba(3,72,82,0.6)" }}>{t("Loading schools…")}</p>
       ) : error ? (
-        <p style={{ color: "#c53030", fontWeight: 600 }}>{error}</p>
+        <p style={{ color: "#c53030", fontWeight: 600 }}>{t(error)}</p>
       ) : (
         <>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
@@ -108,8 +111,8 @@ export default function SchoolsPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search name, ${ZONE_LOWER}, state, code, or ${IN_CHARGE_LOWER}…`}
-                aria-label="Search schools"
+                placeholder={t("Search name, {zone}, state, code, or {inCharge}…", { zone: t(ZONE_LOWER), inCharge: t(IN_CHARGE_LOWER) })}
+                aria-label={t("Search schools")}
                 style={{ ...inputStyle, paddingLeft: "36px" }}
               />
               <span aria-hidden="true" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "rgba(3,72,82,0.45)", fontSize: "14px", pointerEvents: "none" }}>⌕</span>
@@ -120,14 +123,14 @@ export default function SchoolsPage() {
                 district={filterDistrict}
                 onStateChange={setFilterState}
                 onDistrictChange={setFilterDistrict}
-                blankStateLabel="All states"
+                blankStateLabel={t("All states")}
                 inputStyle={inputStyle}
               />
             </div>
             <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
               {q || filterState || filterDistrict
-                ? `${visibleSchools.length} of ${schools.length}`
-                : `${schools.length} school${schools.length === 1 ? "" : "s"}`}
+                ? t("{shown} of {total}", { shown: visibleSchools.length, total: schools.length })
+                : t.n(schools.length, "{count} school", "{count} schools")}
             </span>
           </div>
 
@@ -135,20 +138,20 @@ export default function SchoolsPage() {
             <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "14px" }}>
               <thead>
                 <tr style={{ background: "rgba(3,72,82,0.05)", textAlign: "left" }}>
-                  <th style={thStyle}>Name</th>
-                  <th style={thStyle}>{ZONE}</th>
-                  <th style={thStyle}>State</th>
-                  <th style={thStyle}>Code</th>
-                  <th style={thStyle}>{IN_CHARGE}</th>
-                  <th style={thStyle}>{ROLE_LABELS.ZONAL_MANAGER}</th>
+                  <th style={thStyle}>{t("Name")}</th>
+                  <th style={thStyle}>{t(ZONE)}</th>
+                  <th style={thStyle}>{t("State")}</th>
+                  <th style={thStyle}>{t("Code")}</th>
+                  <th style={thStyle}>{t(IN_CHARGE)}</th>
+                  <th style={thStyle}>{t(ROLE_LABELS.ZONAL_MANAGER)}</th>
                   {canEdit && <th style={thStyle} />}
                 </tr>
               </thead>
               <tbody>
                 {schools.length === 0 ? (
-                  <tr><td colSpan={canEdit ? 7 : 6} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>No schools yet.</td></tr>
+                  <tr><td colSpan={canEdit ? 7 : 6} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>{t("No schools yet.")}</td></tr>
                 ) : visibleSchools.length === 0 ? (
-                  <tr><td colSpan={canEdit ? 7 : 6} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>No schools match &ldquo;{query}&rdquo;.</td></tr>
+                  <tr><td colSpan={canEdit ? 7 : 6} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>{t("No schools match “{query}”.", { query })}</td></tr>
                 ) : visibleSchools.map((s) => (
                   <tr key={s.id} onClick={() => router.push(withFrom(`/dashboard/schools/${s.id}`, currentUrl))} style={{ borderTop: "1px solid rgba(3,72,82,0.06)", cursor: "pointer" }}>
                     <td style={tdStyle}>{s.name}</td>
@@ -159,7 +162,7 @@ export default function SchoolsPage() {
                     <td style={tdStyle}>{s.zm_name ?? "—"}</td>
                     {canEdit && (
                       <td style={{ ...tdStyle, textAlign: "right" }}>
-                        <button onClick={(e) => { e.stopPropagation(); setEditSchool(s); }} style={linkBtnStyle}>Edit</button>
+                        <button onClick={(e) => { e.stopPropagation(); setEditSchool(s); }} style={linkBtnStyle}>{t("Edit")}</button>
                       </td>
                     )}
                   </tr>

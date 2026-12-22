@@ -25,6 +25,8 @@ import { useBatches } from "@/lib/queries/batches";
 import { AudiencePicker } from "./audience-picker";
 import { SchoolBatchPicker, type SchoolBatchPick } from "./school-batch-picker";
 import { IN_CHARGE_LOWER, IN_CHARGE_LOWER_PLURAL, IN_CHARGE_PLURAL } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // Fallback mirror of the backend PROFILE_ALLOWLIST (src/tracker/tracker.constants.ts),
 // used only when GET /tracker/profile-paths fails. The API is the source of truth and
@@ -75,13 +77,13 @@ export type TrackerAssignPrefill = {
 
 /** What the Task Target means for the people picked below. Students are never doers. */
 const DOER_HINT: Record<TrackerTargetType, string> = {
-  fellow: `Each person you pick below fills in one entry of their own.`,
-  school: `Each person you pick below fills in one entry per school they look after.`,
-  student: `Each person you pick below fills in one entry per student they look after. Students do not see or do this task.`,
+  fellow: msg("Each person you pick below fills in one entry of their own."),
+  school: msg("Each person you pick below fills in one entry per school they look after."),
+  student: msg("Each person you pick below fills in one entry per student they look after. Students do not see or do this task."),
 };
 /** The bottom picker always answers "who fills this in?" with the same staff list,
  *  whatever the Task Target — the target only decides how many entries a pick becomes. */
-const AUDIENCE_HINT = `${IN_CHARGE_PLURAL} or zonal managers you manage. Leave empty to assign later.`;
+const AUDIENCE_HINT = msg("{role} or zonal managers you manage. Leave empty to assign later.");
 
 export function TrackerBuilder({
   canAuthor,
@@ -109,6 +111,7 @@ export function TrackerBuilder({
   onCreated?: (templateId: string) => void;
   prefill?: TrackerAssignPrefill;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -179,8 +182,8 @@ export function TrackerBuilder({
       if (sid) covered.add(sid);
     }
     return new Set((staff ?? [])
-      .filter((t) => t.role === "FELLOW" && (t.schools ?? []).some((s) => covered.has(s.id)))
-      .map((t) => t.id));
+      .filter((p) => p.role === "FELLOW" && (p.schools ?? []).some((s) => covered.has(s.id)))
+      .map((p) => p.id));
   }
   function onPick(next: SchoolBatchPick) {
     setSchoolIds(next.schoolIds);
@@ -218,12 +221,11 @@ export function TrackerBuilder({
   const profilePaths: string[] = apiPaths.length ? apiPaths.map((p) => p.path) : [...pathsFor(targetType)];
   const pathLabel = (p: string): string => apiPaths.find((x) => x.path === p)?.label ?? profilePathLabel(p);
   const sources: TrackerFieldSource[] = profilePaths.length ? ["input", "profile"] : ["input"];
-  const targetWord = targetType === "school" ? "schools" : targetType === "student" ? "students" : "staff";
 
   if (!canAuthor) {
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-red-100 bg-red-50 px-5 text-center">
-        <p className="text-sm font-medium text-red-800">Creating tasks needs manager access.</p>
+        <p className="text-sm font-medium text-red-800">{t("Creating tasks needs manager access.")}</p>
       </div>
     );
   }
@@ -303,7 +305,7 @@ export function TrackerBuilder({
         });
       for (const f of fields) {
         if ((f.field_type === "select" || f.field_type === "multiselect") && (!f.options || f.options.length === 0))
-          throw new Error(`"${f.label}" needs at least one choice.`);
+          throw new Error(t("\"{label}\" needs at least one choice.", { label: f.label }));
       }
 
       if (mustPickProgramme)
@@ -358,20 +360,23 @@ export function TrackerBuilder({
         }));
 
       await invalidate("tracker");
-      const visibility = saveAsDraft ? " Saved as a draft — publish it to make it visible." : "";
+      const visibility = saveAsDraft ? ` ${t("Saved as a draft — publish it to make it visible.")}` : "";
       // Same condition as the PATCH above, not just `partnerVisible` — a ticked box
       // on a task that ended up with no programme was never shared, and saying so
       // would be the one lie this feature cannot afford.
       const shared = partnerVisible && canShareExternally && effectiveProgrammeId
-        ? " Shared with this programme's government and funding officials." : "";
+        ? ` ${t("Shared with this programme's government and funding officials.")}` : "";
       // Skipped = people the server gave nothing to (out of reach, not a valid doer, or
       // every entry already taken). Said out loud: a quiet "Created" read as if everyone got it.
-      const notAssigned = skipped > 0 ? ` ${skipped} of the ${doerIds.length} people picked could not be assigned.` : "";
+      const notAssigned = skipped > 0 ? ` ${t("{skipped} of the {total} people picked could not be assigned.", { skipped, total: doerIds.length })}` : "";
       // A staff task assigns people; a school / student task assigns entries to people.
-      const assignedText = !assigned ? "."
-        : targetType === "fellow" ? ` and assigned to ${assigned} staff.`
-        : ` and assigned ${assigned} ${targetWord.replace(/s$/, "")} ${assigned === 1 ? "entry" : "entries"}.`;
-      const message = `Created "${name.trim()}"` + assignedText + notAssigned + visibility + shared;
+      const nm = name.trim();
+      const created = !assigned ? t("Created \"{name}\".", { name: nm })
+        : targetType === "fellow" ? t("Created \"{name}\" and assigned to {count} staff.", { name: nm, count: assigned })
+        : t(targetType === "school"
+          ? (assigned === 1 ? "Created \"{name}\" and assigned {count} school entry." : "Created \"{name}\" and assigned {count} school entries.")
+          : (assigned === 1 ? "Created \"{name}\" and assigned {count} student entry." : "Created \"{name}\" and assigned {count} student entries."), { name: nm, count: assigned });
+      const message = created + notAssigned + visibility + shared;
       setName(""); setDescription(""); setStatusesText(""); setDoneStatus(""); setDeadline(""); setPriority("medium"); setRecurrence("");
       setStartsOn(""); setEndsOn(""); setSchoolIds([]); setBatchIds([]); setAutoPicked(new Set());
       setRequirePhoto(false); setRequireGeo(false); setSaveAsDraft(false);
@@ -387,7 +392,7 @@ export function TrackerBuilder({
         setResult(message);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create the task.");
+      setError(err instanceof Error ? err.message : msg("Could not create the task."));
     } finally {
       submittingRef.current = false;
       setBusy(false);
@@ -407,18 +412,18 @@ export function TrackerBuilder({
       <section className="grid gap-4 rounded-lg border border-gray-200 bg-white p-5">
         {canAttachProgramme && (
           <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-            Programme
+            {t("Programme")}
             <select value={effectiveProgrammeId} onChange={(e) => onProgramme(e.target.value)} className={inputClass}>
               {/* Only offered when there is a real choice to make. With one seat the
                   value is already applied, and an "unassigned" option would invite
                   an author to opt out of something they cannot opt back into. */}
-              {programmeOpts.length > 1 && <option value="">Choose a programme…</option>}
+              {programmeOpts.length > 1 && <option value="">{t("Choose a programme…")}</option>}
               {programmeOpts.map((pr) => (
                 <option key={pr.id} value={pr.id}>{pr.name}</option>
               ))}
             </select>
             <span className="text-xs font-normal text-gray-500">
-              Decides who can see this task type, and which officials it can be shared with. It cannot be changed later.
+              {t("Decides who can see this task type, and which officials it can be shared with. It cannot be changed later.")}
             </span>
           </label>
         )}
@@ -429,14 +434,14 @@ export function TrackerBuilder({
             ends up filling it for that choice. */}
         <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-            Task Target
+            {t("Task Target")}
             <select value={targetType} onChange={(e) => onTargetChange(e.target.value as TrackerTargetType)} className={inputClass}>
-              <option value="fellow">Staff ({IN_CHARGE_LOWER_PLURAL} or zonal managers) — one entry each</option>
-              <option value="school">A school — one entry per school</option>
-              <option value="student">A student — one entry per student</option>
+              <option value="fellow">{t("Staff ({role} or zonal managers) — one entry each", { role: t(IN_CHARGE_LOWER_PLURAL) })}</option>
+              <option value="school">{t("A school — one entry per school")}</option>
+              <option value="student">{t("A student — one entry per student")}</option>
             </select>
           </label>
-          <p className="text-xs text-gray-500">{DOER_HINT[targetType]}</p>
+          <p className="text-xs text-gray-500">{t(DOER_HINT[targetType])}</p>
         </div>
         {targetType !== "fellow" && (
           <SchoolBatchPicker
@@ -451,77 +456,80 @@ export function TrackerBuilder({
 
       <section className="grid gap-4 rounded-lg border border-gray-200 bg-white p-5 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-medium text-gray-700 sm:col-span-2">
-          Task name
-          <input required value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="Monthly Report" className={inputClass} />
+          {t("Task name")}
+          <input required value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder={t("Monthly Report")} className={inputClass} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-gray-700 sm:col-span-2">
-          Description
+          {t("Description")}
           <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
         </label>
         {!recurrence && (
           <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-            Due date
+            {t("Due date")}
             <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
           </label>
         )}
         <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-          Priority
+          {t("Priority")}
           <select value={priority} onChange={(e) => setPriority(e.target.value as TrackerPriority)} className={inputClass}>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
+            <option value="low">{t("Low")}</option>
+            <option value="medium">{t("Medium")}</option>
+            <option value="high">{t("High")}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-          Repeats
+          {t("Repeats")}
           <select value={recurrence} onChange={(e) => setRecurrence(e.target.value as "" | TrackerRecurrence)} className={inputClass}>
-            <option value="">One-time</option>
-            <option value="daily">Every day</option>
-            <option value="weekly">Every week</option>
-            <option value="monthly">Every month</option>
+            <option value="">{t("One-time")}</option>
+            <option value="daily">{t("Every day")}</option>
+            <option value="weekly">{t("Every week")}</option>
+            <option value="monthly">{t("Every month")}</option>
           </select>
         </label>
         {recurrence && (
           <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-              Starts on (optional)
+              {t("Starts on (optional)")}
               <input type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} className={inputClass} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-              Ends on (optional)
+              {t("Ends on (optional)")}
               <input type="date" value={endsOn} min={startsOn || undefined} onChange={(e) => setEndsOn(e.target.value)} className={inputClass} />
             </label>
             <p className="-mt-2 text-xs text-gray-500 sm:col-span-2">
               {startsOn || endsOn
-                ? `Repeats ${recurrence === "daily" ? "every day" : recurrence === "weekly" ? "every week" : "every month"}${startsOn ? ` from ${startsOn}` : ""}${endsOn ? ` until ${endsOn}` : ""}. Nothing new is created after the end date; past entries stay as history.`
-                : "Leave both empty to start today and repeat until you end the task."}
+                ? t("Repeats {when} {range}. Nothing new is created after the end date; past entries stay as history.", {
+                  when: t(recurrence === "daily" ? "every day" : recurrence === "weekly" ? "every week" : "every month"),
+                  range: [startsOn && t("from {date}", { date: startsOn }), endsOn && t("until {date}", { date: endsOn })].filter(Boolean).join(" "),
+                })
+                : t("Leave both empty to start today and repeat until you end the task.")}
             </p>
           </div>
         )}
         <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-          How is it completed?
+          {t("How is it completed?")}
           <select value={completionStyle} onChange={(e) => setCompletionStyle(e.target.value as TrackerCompletionStyle)} className={inputClass}>
-            <option value="checklist">Tick when done</option>
-            <option value="workflow">Move through steps</option>
+            <option value="checklist">{t("Tick when done")}</option>
+            <option value="workflow">{t("Move through steps")}</option>
           </select>
         </label>
         {completionStyle === "workflow" && (
           <>
             <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-              Steps (comma-separated)
+              {t("Steps (comma-separated)")}
               <input value={statusesText} onChange={(e) => setStatusesText(e.target.value)} placeholder="applied, paid, done" className={inputClass} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-              Which step means done?
+              {t("Which step means done?")}
               <input value={doneStatus} onChange={(e) => setDoneStatus(e.target.value)} placeholder="done" className={inputClass} />
             </label>
           </>
         )}
         <div className="flex flex-col gap-2 sm:col-span-2">
-          <span className="text-sm font-medium text-gray-700">Proof of visit</span>
+          <span className="text-sm font-medium text-gray-700">{t("Proof of visit")}</span>
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={requirePhoto} onChange={(e) => setRequirePhoto(e.target.checked)} />
-            Require a photo before it can be marked done
+            {t("Require a photo before it can be marked done")}
           </label>
           {/* Geo verification needs a single school to measure against, which a staff
               task does not have — a fellow may cover several. */}
@@ -529,13 +537,10 @@ export function TrackerBuilder({
             <>
               <label className="flex items-center gap-2 text-sm text-gray-700">
                 <input type="checkbox" checked={requireGeo} onChange={(e) => setRequireGeo(e.target.checked)} />
-                Verify school visit using photo location metadata
+                {t("Verify school visit using photo location metadata")}
               </label>
               <p className="ml-6 text-xs text-gray-500">
-                The {IN_CHARGE_LOWER} uploads one photo taken at the school with their phone camera; we read the
-                location saved inside it. One photo covers all entries for that school in each period.
-                This checks verified photo metadata, which can be edited — it is evidence, not proof of
-                physical presence.
+                {t("The {role} uploads one photo taken at the school with their phone camera; we read the location saved inside it. One photo covers all entries for that school in each period. This checks verified photo metadata, which can be edited — it is evidence, not proof of physical presence.", { role: t(IN_CHARGE_LOWER) })}
               </p>
             </>
           )}
@@ -550,7 +555,7 @@ export function TrackerBuilder({
             this is not something to summarise. */}
         {canShareExternally && (
         <div className="flex flex-col gap-2 sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <span className="text-sm font-medium text-amber-900">Share outside the organisation</span>
+          <span className="text-sm font-medium text-amber-900">{t("Share outside the organisation")}</span>
           <label className="flex items-start gap-2 text-sm text-amber-900">
             <input
               type="checkbox"
@@ -560,7 +565,7 @@ export function TrackerBuilder({
               onChange={(e) => setPartnerVisible(e.target.checked)}
             />
             <span>
-              Let government and funding officials seated in this programme follow this task
+              {t("Let government and funding officials seated in this programme follow this task")}
             </span>
           </label>
           {/* Disabled rather than hidden, with the reason stated. The control
@@ -569,18 +574,13 @@ export function TrackerBuilder({
           {!effectiveProgrammeId && (
             <p className="ml-6 text-xs text-amber-800">
               {canAttachProgramme
-                ? "Choose a programme above first — officials are seated per programme."
-                : "You are not seated in a programme, so there are no officials to share this with."}
+                ? t("Choose a programme above first — officials are seated per programme.")
+                : t("You are not seated in a programme, so there are no officials to share this with.")}
             </p>
           )}
           {partnerVisible && effectiveProgrammeId && (
             <p className="ml-6 text-xs text-amber-800">
-              They will see every record of this task: the school, the {IN_CHARGE_LOWER} who
-              last updated it, what they filled in, whether it is late or blocked, and —
-              where this task requires them — the proof photographs and their GPS
-              coordinates. Only officials already seated in this programme, and only this
-              task. You can switch it off again, but anything already downloaded stays
-              downloaded.
+              {t("They will see every record of this task: the school, the {role} who last updated it, what they filled in, whether it is late or blocked, and — where this task requires them — the proof photographs and their GPS coordinates. Only officials already seated in this programme, and only this task. You can switch it off again, but anything already downloaded stays downloaded.", { role: t(IN_CHARGE_LOWER) })}
             </p>
           )}
         </div>
@@ -589,49 +589,49 @@ export function TrackerBuilder({
 
       <section className="rounded-lg border border-gray-200 bg-white p-5">
         <div className="mb-1 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-gray-950">What to fill in</h3>
+          <h3 className="text-sm font-semibold text-gray-950">{t("What to fill in")}</h3>
           <button type="button" onClick={() => setColumns((c) => [...c, emptyColumn(profilePaths[0] ?? "")])} className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add field
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> {t("Add field")}
           </button>
         </div>
-        <p className="mb-3 text-xs text-gray-500">Optional. Leave empty for a simple tick-when-done task.</p>
+        <p className="mb-3 text-xs text-gray-500">{t("Optional. Leave empty for a simple tick-when-done task.")}</p>
         <div className="flex flex-col gap-3">
           {columns.map((col, i) => (
             <div key={i} className="grid items-end gap-2 rounded-md border border-gray-100 bg-gray-50/60 p-3 md:grid-cols-5">
-              <input value={col.label} maxLength={200} onChange={(e) => setColumn(i, { label: e.target.value })} placeholder="Field label" className={inputClass} />
+              <input value={col.label} maxLength={200} onChange={(e) => setColumn(i, { label: e.target.value })} placeholder={t("Field label")} className={inputClass} />
               <select value={col.field_type} onChange={(e) => setColumn(i, { field_type: e.target.value as TrackerFieldType })} className={inputClass}>
-                {FIELD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                {FIELD_TYPES.map((ft) => <option key={ft} value={ft}>{t(ft)}</option>)}
               </select>
               <select value={col.source} onChange={(e) => onSourceChange(i, e.target.value as TrackerFieldSource)} className={inputClass}>
-                {sources.map((s) => <option key={s} value={s}>{s === "profile" ? "Auto-filled" : "You enter"}</option>)}
+                {sources.map((s) => <option key={s} value={s}>{s === "profile" ? t("Auto-filled") : t("You enter")}</option>)}
               </select>
               {col.source === "profile" ? (
                 <select value={col.source_path} onChange={(e) => setColumn(i, { source_path: e.target.value })} className={inputClass}>
                   {apiPaths.length > 0 ? (
                     <>
-                      <optgroup label="Standard Details">
-                        {apiPaths.filter(p => !p.custom).map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
+                      <optgroup label={t("Standard Details")}>
+                        {apiPaths.filter(p => !p.custom).map((p) => <option key={p.path} value={p.path}>{t(p.label)}</option>)}
                       </optgroup>
                       {apiPaths.some(p => p.custom) && (
-                        <optgroup label="Additional Details">
+                        <optgroup label={t("Additional Details")}>
                           {apiPaths.filter(p => p.custom).map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
                         </optgroup>
                       )}
                     </>
                   ) : (
-                    profilePaths.map((p) => <option key={p} value={p}>{pathLabel(p)}</option>)
+                    profilePaths.map((p) => <option key={p} value={p}>{t(pathLabel(p))}</option>)
                   )}
                 </select>
               ) : (col.field_type === "select" || col.field_type === "multiselect") ? (
-                <input value={col.optionsText} onChange={(e) => setColumn(i, { optionsText: e.target.value })} placeholder="choices: a, b" className={inputClass} />
+                <input value={col.optionsText} onChange={(e) => setColumn(i, { optionsText: e.target.value })} placeholder={t("choices: a, b")} className={inputClass} />
               ) : (
                 <div />
               )}
               <div className="flex items-center justify-between gap-2">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
-                  <input type="checkbox" checked={col.required} onChange={(e) => setColumn(i, { required: e.target.checked })} /> Required
+                  <input type="checkbox" checked={col.required} onChange={(e) => setColumn(i, { required: e.target.checked })} /> {t("Required")}
                 </label>
-                <button type="button" onClick={() => setColumns((c) => c.filter((_, idx) => idx !== i))} aria-label="Remove field" className="text-gray-400 hover:text-red-600">
+                <button type="button" onClick={() => setColumns((c) => c.filter((_, idx) => idx !== i))} aria-label={t("Remove field")} className="text-gray-400 hover:text-red-600">
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -641,11 +641,11 @@ export function TrackerBuilder({
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white p-5">
-        <h3 className="mb-1 text-sm font-semibold text-gray-950">Who fills this in?</h3>
-        <p className="mb-2 text-xs text-gray-500">{AUDIENCE_HINT}</p>
+        <h3 className="mb-1 text-sm font-semibold text-gray-950">{t("Who fills this in?")}</h3>
+        <p className="mb-2 text-xs text-gray-500">{t(AUDIENCE_HINT, { role: t(IN_CHARGE_PLURAL) })}</p>
         {prefill?.label && (
           <p className="mb-2 text-xs text-gray-500">
-            Pre-selected <span className="font-semibold text-gray-700">{prefill.label}</span>. Add or remove anyone below.
+            {t.rich("Pre-selected {label}. Add or remove anyone below.", { label: <span className="font-semibold text-gray-700">{prefill.label}</span> })}
           </p>
         )}
         <AudiencePicker
@@ -659,17 +659,17 @@ export function TrackerBuilder({
         />
       </section>
 
-      {error && <p className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+      {error && <p className="rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{t(error)}</p>}
       {result && <p className="rounded-md border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{result}</p>}
 
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:opacity-60">
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          {saveAsDraft ? "Save draft" : "Create & publish"}
+          {saveAsDraft ? t("Save draft") : t("Create & publish")}
         </button>
         <label className="flex items-center gap-2 text-sm text-gray-600">
           <input type="checkbox" checked={saveAsDraft} onChange={(e) => setSaveAsDraft(e.target.checked)} />
-          Save as draft (hidden from {IN_CHARGE_LOWER_PLURAL} until published)
+          {t("Save as draft (hidden from {role} until published)", { role: t(IN_CHARGE_LOWER_PLURAL) })}
         </label>
       </div>
     </form>

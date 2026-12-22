@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import { useT } from "@/lib/i18n";
 import GenericActivity from "../_GenericActivity";
 import { useAnnouncementsFeed } from "@/lib/queries/dashboard/_announcements-feed";
 
 export default function FundingPartnerActivity({ userId }: { userId: string }) {
+  const t = useT();
   const { items, isLoading, error, refetch } = useAnnouncementsFeed("FUNDING_PARTNER", userId);
   return (
     <GenericActivity
@@ -13,7 +15,7 @@ export default function FundingPartnerActivity({ userId }: { userId: string }) {
       isLoading={isLoading}
       error={error}
       refetch={refetch}
-      emptyHelper="No recent program updates"
+      emptyHelper={t("No recent program updates")}
     />
   );
 }

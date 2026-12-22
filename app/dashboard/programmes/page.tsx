@@ -9,6 +9,8 @@ import { useProgrammes } from "@/lib/queries/programmes";
 import { useCreateProgramme } from "@/lib/mutations/programmes";
 import { ApiError } from "@/lib/api";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import {
   cardStyle, errorStyle, formLabelStyle, inputStyle, labelStyle, memberBadge,
   primaryButton, secondaryButton, tdStyle, thStyle, titleStyle,
@@ -25,6 +27,7 @@ function suggestCode(name: string, state: string): string {
 }
 
 export default function ProgrammesPage() {
+  const t = useT();
   const { has } = usePermissions();
   const canCreate = has(PERM.programmes.create);
   const rowNav = useRowNavigation();
@@ -39,8 +42,8 @@ export default function ProgrammesPage() {
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "16px", flexWrap: "wrap" }}>
         <div>
-          <div style={labelStyle}>Organisation</div>
-          <h1 style={titleStyle}>Programmes</h1>
+          <div style={labelStyle}>{t("Organisation")}</div>
+          <h1 style={titleStyle}>{t("Programmes")}</h1>
         </div>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "rgba(3,72,82,0.75)" }}>
@@ -49,11 +52,11 @@ export default function ProgrammesPage() {
               checked={includeArchived}
               onChange={(e) => setIncludeArchived(e.target.checked)}
             />
-            Show archived
+            {t("Show archived")}
           </label>
           {canCreate && (
             <button style={primaryButton} onClick={() => setShowCreate(true)}>
-              New programme
+              {t("New programme")}
             </button>
           )}
         </div>
@@ -61,7 +64,7 @@ export default function ProgrammesPage() {
 
       {error && (
         <div style={errorStyle}>
-          {error instanceof ApiError ? error.message : "Failed to load programmes."}
+          {t(error instanceof ApiError ? error.message : "Failed to load programmes.")}
         </div>
       )}
 
@@ -69,22 +72,22 @@ export default function ProgrammesPage() {
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ background: "rgba(3,72,82,0.03)" }}>
             <tr>
-              <th style={thStyle}>Name</th>
-              <th style={thStyle}>Code</th>
-              <th style={thStyle}>Kind</th>
-              <th style={thStyle}>State</th>
-              <th style={thStyle}>You</th>
-              <th style={thStyle}>Status</th>
+              <th style={thStyle}>{t("Name")}</th>
+              <th style={thStyle}>{t("Code")}</th>
+              <th style={thStyle}>{t("Kind")}</th>
+              <th style={thStyle}>{t("State")}</th>
+              <th style={thStyle}>{t("You")}</th>
+              <th style={thStyle}>{t("Status")}</th>
             </tr>
           </thead>
           <tbody>
             {isLoading && (
-              <tr><td style={tdStyle} colSpan={6}>Loading…</td></tr>
+              <tr><td style={tdStyle} colSpan={6}>{t("Loading…")}</td></tr>
             )}
             {!isLoading && programmes.length === 0 && (
               <tr>
                 <td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={6}>
-                  No programmes yet.{canCreate ? " Create one to get started." : ""}
+                  {t("No programmes yet.")}{canCreate ? t(" Create one to get started.") : ""}
                 </td>
               </tr>
             )}
@@ -116,13 +119,13 @@ export default function ProgrammesPage() {
                 <td style={tdStyle}>{p.state ?? "—"}</td>
                 <td style={tdStyle}>
                   {p.is_member
-                    ? <span style={memberBadge()}>Member</span>
-                    : <span style={{ color: "rgba(3,72,82,0.4)" }}>not a member</span>}
+                    ? <span style={memberBadge()}>{t("Member")}</span>
+                    : <span style={{ color: "rgba(3,72,82,0.4)" }}>{t("not a member")}</span>}
                 </td>
                 <td style={tdStyle}>
                   {p.status === "ARCHIVED"
-                    ? <span style={{ color: "rgba(3,72,82,0.45)" }}>Archived</span>
-                    : <span style={{ color: "#067a45", fontWeight: 600 }}>Active</span>}
+                    ? <span style={{ color: "rgba(3,72,82,0.45)" }}>{t("Archived")}</span>
+                    : <span style={{ color: "#067a45", fontWeight: 600 }}>{t("Active")}</span>}
                 </td>
               </tr>
             ))}
@@ -136,6 +139,7 @@ export default function ProgrammesPage() {
 }
 
 function CreateProgrammeModal({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const create = useCreateProgramme();
   const [name, setName] = useState("");
   const [kind, setKind] = useState("UG");
@@ -160,7 +164,7 @@ function CreateProgrammeModal({ onClose }: { onClose: () => void }) {
     } catch (e) {
       // Surface the server's words: it distinguishes a duplicate code (409)
       // from a malformed one (400), and the fix differs.
-      setErr(e instanceof ApiError ? e.message : "Failed to create programme.");
+      setErr(e instanceof ApiError ? e.message : msg("Failed to create programme."));
     }
   }
 
@@ -173,20 +177,20 @@ function CreateProgrammeModal({ onClose }: { onClose: () => void }) {
         style={{ background: "#fff", borderRadius: 20, padding: 28, width: "min(520px, 100%)", display: "flex", flexDirection: "column", gap: 16 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 style={titleStyle}>New programme</h2>
+        <h2 style={titleStyle}>{t("New programme")}</h2>
         <p style={{ fontSize: 13, color: "rgba(3,72,82,0.65)", margin: 0, lineHeight: 1.6 }}>
-          A programme is a track in a place — “UG Kerala”, “CAT Kerala”. You become its
-          first OWNER.
+          {t("A programme is a track in a place — “UG Kerala”, “CAT Kerala”. You become its first OWNER.")}
         </p>
 
         <div>
-          <label style={formLabelStyle}>Name</label>
+          <label style={formLabelStyle}>{t("Name")}</label>
+          {/* i18n-ignore */}
           <input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} placeholder="UG Kerala" />
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div>
-            <label style={formLabelStyle}>Kind</label>
+            <label style={formLabelStyle}>{t("Kind")}</label>
             {/* A dropdown, not free text: kind is immutable after create, and
                 every other form in the app validates against this same list.
                 Typing "NEET" here used to create a programme that no course,
@@ -198,40 +202,40 @@ function CreateProgrammeModal({ onClose }: { onClose: () => void }) {
             </select>
           </div>
           <div>
-            <label style={formLabelStyle}>State</label>
+            <label style={formLabelStyle}>{t("State")}</label>
+            {/* i18n-ignore */}
             <input style={inputStyle} value={state} onChange={(e) => setState(e.target.value)} placeholder="KERALA" />
           </div>
         </div>
 
         <div>
-          <label style={formLabelStyle}>Code</label>
+          <label style={formLabelStyle}>{t("Code")}</label>
           <input
             style={{ ...inputStyle, fontFamily: "monospace" }}
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder={effectiveCode || "UG_KERALA"}
+            placeholder={effectiveCode || "UG_KERALA"} // i18n-ignore
           />
           <div style={{ fontSize: 11, color: "rgba(3,72,82,0.5)", marginTop: 6 }}>
-            Letters, digits and underscores. Permanent once set — leave blank to use{" "}
-            <code>{effectiveCode || "…"}</code>.
+            {t.rich("Letters, digits and underscores. Permanent once set — leave blank to use {code}.", { code: <code>{effectiveCode || "…"}</code> })}
           </div>
         </div>
 
         <div>
-          <label style={formLabelStyle}>Cohort label (optional)</label>
-          <input style={inputStyle} value={cohort} onChange={(e) => setCohort(e.target.value)} placeholder="AY 2026" />
+          <label style={formLabelStyle}>{t("Cohort label (optional)")}</label>
+          <input style={inputStyle} value={cohort} onChange={(e) => setCohort(e.target.value)} placeholder={t("AY 2026")} />
         </div>
 
-        {err && <div style={errorStyle}>{err}</div>}
+        {err && <div style={errorStyle}>{t(err)}</div>}
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
-          <button style={secondaryButton} onClick={onClose}>Cancel</button>
+          <button style={secondaryButton} onClick={onClose}>{t("Cancel")}</button>
           <button
             style={{ ...primaryButton, opacity: create.isPending || !name.trim() || !effectiveCode ? 0.6 : 1 }}
             disabled={create.isPending || !name.trim() || !effectiveCode}
             onClick={submit}
           >
-            {create.isPending ? "Creating…" : "Create"}
+            {create.isPending ? t("Creating…") : t("Create")}
           </button>
         </div>
       </div>

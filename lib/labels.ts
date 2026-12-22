@@ -14,16 +14,18 @@
  * these strings.
  */
 
-export const IN_CHARGE = "School In-Charge";
-export const IN_CHARGE_PLURAL = "School In-Charges";
-export const IN_CHARGE_LOWER = "school in-charge";
-export const IN_CHARGE_LOWER_PLURAL = "school in-charges";
+import { msg, type Translate } from "./i18n/core";
 
-export const ZONE = "Zone";
-export const ZONE_PLURAL = "Zones";
-export const ZONE_LOWER = "zone";
+export const IN_CHARGE = msg("School In-Charge");
+export const IN_CHARGE_PLURAL = msg("School In-Charges");
+export const IN_CHARGE_LOWER = msg("school in-charge");
+export const IN_CHARGE_LOWER_PLURAL = msg("school in-charges");
 
-export const TRACKER_NAME = "Task Tracker";
+export const ZONE = msg("Zone");
+export const ZONE_PLURAL = msg("Zones");
+export const ZONE_LOWER = msg("zone");
+
+export const TRACKER_NAME = msg("Task Tracker");
 
 /**
  * The partner-facing name for the same module.
@@ -41,14 +43,21 @@ export const PARTNER_TRACKER_NAME = TRACKER_NAME;
 
 /** Role code → screen label. Codes stay as the backend defines them. */
 export const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN: "Super Admin",
-  PROGRAM_MANAGER: "Program Manager",
-  ZONAL_MANAGER: "Zonal Manager",
+  SUPER_ADMIN: msg("Super Admin"),
+  PROGRAM_MANAGER: msg("Program Manager"),
+  ZONAL_MANAGER: msg("Zonal Manager"),
   FELLOW: IN_CHARGE,
-  STUDENT: "Student",
-  GOVERNMENT: "Government",
-  FUNDING_PARTNER: "Funding Partner",
+  STUDENT: msg("Student"),
+  GOVERNMENT: msg("Government"),
+  FUNDING_PARTNER: msg("Funding Partner"),
 };
+
+/** The backend sends these when a question has no subject; real subject names are data and stay as typed. */
+const NO_SUBJECT: readonly string[] = [msg("Unknown"), msg("Unspecified")];
+
+export function subjectLabel(subject: string, t: Translate): string {
+  return NO_SUBJECT.includes(subject) ? t(subject) : subject;
+}
 
 /** `FELLOW` / `Zonal Manager` → `School_In_Charge`-style lookup key. */
 function normalise(value: string): string {

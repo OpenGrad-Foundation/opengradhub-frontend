@@ -46,12 +46,12 @@ describe('the monitor view uses effective scope and backend programme reach', ()
   });
 
   it('offers the Program type filter in programme mode', () => {
-    expect(page).toMatch(/<SegBtn label="Program" active=\{type === 'PROGRAM'\}/);
-    expect(page).not.toMatch(/!inProgrammeMode && \(\s*<SegBtn label="Program"/);
+    expect(page).toMatch(/<SegBtn label=\{t\(["']Program["']\)\} active=\{type === 'PROGRAM'\}/);
+    expect(page).not.toMatch(/!inProgrammeMode && \(\s*<SegBtn label=\{t\(["']Program["']\)\}/);
   });
 
   it('offers an all-programmes option that sends no filter', () => {
-    expect(page).toMatch(/<option value="">\{isUnrestricted \? 'All programmes'/);
+    expect(page).toMatch(/<option value="">\{isUnrestricted \? t\('All programmes'\)/);
   });
 
   it('points an empty programme list at the content tab instead of falling back', () => {

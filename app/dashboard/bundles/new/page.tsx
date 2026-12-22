@@ -9,8 +9,11 @@ import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { createBundle } from "@/lib/api";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export default function NewBundlePage() {
+  const t = useT();
   const router = useRouter();
   const invalidate = useInvalidate();
   const { isLoading } = useCurrentUser();
@@ -26,9 +29,9 @@ export default function NewBundlePage() {
   if (!has(PERM.bundles.create)) {
     return (
       <div style={glassCard}>
-        <p style={labelSt}>Access Denied</p>
+        <p style={labelSt}>{t("Access Denied")}</p>
         <p style={{ ...headingSt, marginTop: "12px", fontSize: "18px" }}>
-          You don&apos;t have permission to create bundles.
+          {t("You don't have permission to create bundles.")}
         </p>
       </div>
     );
@@ -36,7 +39,7 @@ export default function NewBundlePage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) { setError("Bundle name is required."); return; }
+    if (!name.trim()) { setError(msg("Bundle name is required.")); return; }
     setSubmitting(true);
     setError(null);
     try {
@@ -47,7 +50,7 @@ export default function NewBundlePage() {
       invalidate('bundles');
       router.replace(`/dashboard/bundles/${bundle.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create bundle.");
+      setError(err instanceof Error ? err.message : msg("Failed to create bundle."));
       setSubmitting(false);
     }
   }
@@ -56,47 +59,47 @@ export default function NewBundlePage() {
     <div style={{ maxWidth: "600px" }}>
       {/* ── Back ───────────────────────────────────────────────── */}
       <BackLink fallback="/dashboard/bundles" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>
-        ← Back to Bundles
+        {t("← Back to Bundles")}
       </BackLink>
 
       {/* ── Header ─────────────────────────────────────────────── */}
       <div style={{ margin: "16px 0 28px" }}>
-        <h1 style={{ ...headingSt, fontSize: "28px", margin: "4px 0 0" }}>Create Bundle</h1>
+        <h1 style={{ ...headingSt, fontSize: "28px", margin: "4px 0 0" }}>{t("Create Bundle")}</h1>
       </div>
 
       <form onSubmit={(e) => void handleCreate(e)}>
         <div style={glassCard}>
           <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <FieldGroup label="Bundle Name *">
+            <FieldGroup label={t("Bundle Name *")}>
               <input
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Foundation Year Pack"
+                placeholder={t("e.g. Foundation Year Pack")}
                 style={inputSt}
               />
             </FieldGroup>
 
-            <FieldGroup label="Description">
+            <FieldGroup label={t("Description")}>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="What is this bundle for? Who should it be assigned to?"
+                placeholder={t("What is this bundle for? Who should it be assigned to?")}
                 rows={4}
                 style={{ ...inputSt, resize: "vertical", fontFamily: "var(--font-body)" }}
               />
             </FieldGroup>
 
             {error && (
-              <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{error}</p>
+              <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(error)}</p>
             )}
 
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap-reverse" }}>
               <Link href="/dashboard/bundles" style={{ ...ghostBtn, textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: "120px" }}>
-                Cancel
+                {t("Cancel")}
               </Link>
               <button type="submit" disabled={submitting} style={{ ...primaryBtn, opacity: submitting ? 0.6 : 1, minWidth: "160px" }}>
-                {submitting ? "Creating…" : "Create Bundle & Add Courses →"}
+                {submitting ? t("Creating…") : t("Create Bundle & Add Courses →")}
               </button>
             </div>
           </div>

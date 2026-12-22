@@ -9,6 +9,7 @@ import { flattenGroups } from "@/lib/flatten-groups";
 import { CalculatorWindow } from "@/components/calculator-window";
 import examStyles from "./quiz-exam.module.css";
 import reviewStyles from "./question-review.module.css";
+import { useT } from "@/lib/i18n";
 import { PassageCard, QuestionReviewCard } from "@/components/question-review-card";
 
 // ── Data conversion ───────────────────────────────────────────────────────────
@@ -76,12 +77,13 @@ function buildSections(quiz: Quiz): PreviewSection[] {
       questions: s.questions.map((q) => toAttemptQ(q, s.id)),
     }));
   }
-  return [{ id: "__all__", title: "All Questions", questions: quiz.questions.map((q) => toAttemptQ(q)) }];
+  return [{ id: "__all__", title: "All Questions" /* i18n-ignore */, questions: quiz.questions.map((q) => toAttemptQ(q)) }];
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function QuizStudentPreview({ quiz, onClose }: { quiz: Quiz; onClose: () => void }) {
+  const t = useT();
   const isSectioned = quiz.is_sectioned && quiz.sections.length > 0;
   const sections = buildSections(quiz);
 
@@ -148,13 +150,13 @@ export function QuizStudentPreview({ quiz, onClose }: { quiz: Quiz; onClose: () 
     return (
       <div className={reviewStyles.preview}>
         <header className={reviewStyles.topbar}>
-          <span>OpenGradHub <span className={reviewStyles.previewLabel}>/ Review preview</span></span>
-          <div><button onClick={() => setMode("TAKING")}>Back to quiz</button><button onClick={onClose}>Exit preview</button></div>
+          <span>OpenGradHub {/* i18n-ignore */}<span className={reviewStyles.previewLabel}>{t("/ Review preview")}</span></span>
+          <div><button onClick={() => setMode("TAKING")}>{t("Back to quiz")}</button><button onClick={onClose}>{t("Exit preview")}</button></div>
         </header>
         <main className={reviewStyles.reviewPage}>
           <div className={reviewStyles.summary}>
-            <div><p>{quiz.title}</p><h1>Answer review</h1></div>
-            <p><strong>{correct} / {totalQuestions}</strong> correct in this preview</p>
+            <div><p>{quiz.title}</p><h1>{t("Answer review")}</h1></div>
+            <p>{t.rich("{score} correct in this preview", { score: <strong>{correct} / {totalQuestions}</strong> })}</p>
           </div>
           {reviewSections.map(section => (
             <section key={section.id}>
@@ -169,7 +171,7 @@ export function QuizStudentPreview({ quiz, onClose }: { quiz: Quiz; onClose: () 
                     {isFirstOfParent && (
                       <PassageCard html={rq.parent_content_html ?? ""} imageUrl={rq.parent_image_url ?? null} instructionHtml={rq.parent_instruction_html ?? null} />
                     )}
-                    <QuestionReviewCard q={rq} idx={idx} allowRetry questionLabel={`Question ${idx + 1}`} showAnalytics={false} />
+                    <QuestionReviewCard q={rq} idx={idx} allowRetry questionLabel={t("Question {n}", { n: idx + 1 })} showAnalytics={false} />
                   </div>
                 );
               })}
@@ -181,16 +183,16 @@ export function QuizStudentPreview({ quiz, onClose }: { quiz: Quiz; onClose: () 
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 300, overflowY: "auto", fontFamily: "Arial, Helvetica, sans-serif", color: "#034852" }}>
-      <QuizExam title={quiz.title} badge="Preview"
-        timer={quiz.duration_minutes ? `${quiz.duration_minutes}:00` : "—"} timerLabel="Preview timer"
-        notice={<div className={examStyles.notice}><span>Student preview · answers are not saved or graded</span><button type="button" onClick={onClose}>Exit preview</button></div>}
+    <div style={{ position: "fixed", inset: 0, zIndex: 300, overflowY: "auto", fontFamily: "Arial, Helvetica, var(--font-devanagari), var(--font-tamil), sans-serif", color: "#034852" }}>
+      <QuizExam title={quiz.title} badge={t("Preview")}
+        timer={quiz.duration_minutes ? `${quiz.duration_minutes}:00` : "—"} timerLabel={t("Preview timer")}
+        notice={<div className={examStyles.notice}><span>{t("Student preview · answers are not saved or graded")}</span><button type="button" onClick={onClose}>{t("Exit preview")}</button></div>}
         questions={allQuestions} currentIdx={safeIdx} answers={answers} flagged={flagged} visited={visited}
         onNavigate={navigate} onAnswer={setAnswer} onToggleFlag={toggleFlag}
         onMarkReview={id => setFlagged(prev => new Set(prev).add(id))}
         onNext={() => navigate(Math.min(total - 1, safeIdx + 1))}
-        onSubmit={() => setMode("REVIEW")} submitLabel="Submit Quiz"
-        tools={<button type="button" className={examStyles.tool} onClick={() => setCalcOpen(open => !open)} aria-expanded={calcOpen}>Calculator</button>}
+        onSubmit={() => setMode("REVIEW")} submitLabel={t("Submit Quiz")}
+        tools={<button type="button" className={examStyles.tool} onClick={() => setCalcOpen(open => !open)} aria-expanded={calcOpen}>{t("Calculator")}</button>}
         sections={isSectioned ? sections.map(section => (
           <button type="button" key={section.id} className={examStyles.sectionTab}
             aria-current={currentSectionId === section.id ? "true" : undefined}

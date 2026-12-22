@@ -19,6 +19,7 @@ import {
   QuestionSlideOver,
   QUESTION_TYPES,
   DIFFICULTIES,
+  DIFFICULTY_LABELS,
   stripHtml,
   typeBadge,
   Tag,
@@ -26,6 +27,8 @@ import {
 import { MathSnippet } from "@/app/dashboard/_components/MathContent";
 import { QuestionBulkUploadPanel } from "./QuestionBulkUploadPanel";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // Stable empty fallback — a fresh Map() per render would change identity every
 // pass and retrigger anything keyed on it.
@@ -54,6 +57,7 @@ function TestBankPageContent() {
   const router = useRouter();
   const currentUrl = useCurrentUrl();
   const canCreate = usePermission(PERM.test_bank.create);
+  const t = useT();
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,19 +119,20 @@ function TestBankPageContent() {
       // and un-archiving will not bring them back, so say so before it happens.
       const inFlight = await getInFlightCount(quiz.id);
       const warning = inFlight > 0
-        ? `\n\n${inFlight} student${inFlight === 1 ? " is" : "s are"} taking this quiz right now. `
-          + `Archiving voids ${inFlight === 1 ? "that attempt" : "those attempts"} — `
-          + `${inFlight === 1 ? "it" : "they"} will NOT be graded, and restoring the quiz will not bring `
-          + `${inFlight === 1 ? "it" : "them"} back.`
+        ? "\n\n" + t.n(
+          inFlight,
+          "{count} student is taking this quiz right now. Archiving voids that attempt — it will NOT be graded, and restoring the quiz will not bring it back.",
+          "{count} students are taking this quiz right now. Archiving voids those attempts — they will NOT be graded, and restoring the quiz will not bring them back.",
+        )
         : "";
-      if (!confirm(`Archive "${quiz.title}"?\n\nIt disappears for students and cannot be assigned.${warning}`)) {
+      if (!confirm(t('Archive "{title}"?', { title: quiz.title }) + "\n\n" + t("It disappears for students and cannot be assigned.") + warning)) {
         return;
       }
       await archiveQuiz(quiz.id);
       invalidate("quizzes");
       await fetchGlobalTests();
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to archive quiz.");
+      alert(e instanceof Error ? t(e.message) : t("Failed to archive quiz."));
     } finally {
       setArchiveBusy(null);
     }
@@ -140,7 +145,7 @@ function TestBankPageContent() {
       invalidate("quizzes");
       await fetchGlobalTests();
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to restore quiz.");
+      alert(e instanceof Error ? t(e.message) : t("Failed to restore quiz."));
     } finally {
       setArchiveBusy(null);
     }
@@ -199,12 +204,12 @@ function TestBankPageContent() {
         setQuizToDelete({ id: quiz.id, title: quiz.title });
         setUniqueQuestionsForDelete(uniques);
       } else {
-        if (!confirm(`Delete test: "${quiz.title}"?`)) return;
+        if (!confirm(t('Delete test: "{title}"?', { title: quiz.title }))) return;
         await deleteQuiz(quiz.id);
         fetchGlobalTests();
       }
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to check unique questions.");
+      alert(e instanceof Error ? t(e.message) : t("Failed to check unique questions."));
     }
   };
 
@@ -232,7 +237,7 @@ function TestBankPageContent() {
       setHasMore(rows.length > PAGE_SIZE);
     } catch (err) {
       if (id !== requestId.current) return;
-      setError(err instanceof Error ? err.message : "Failed to load questions.");
+      setError(err instanceof Error ? err.message : msg("Failed to load questions."));
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -241,8 +246,8 @@ function TestBankPageContent() {
   useEffect(() => {
     if (userLoading) return;
     // Debounced so typing in the Subject/Topic/Tag boxes doesn't fire per keystroke.
-    const t = setTimeout(() => void fetchQuestions(), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void fetchQuestions(), 300);
+    return () => clearTimeout(timer);
   }, [userLoading, fetchQuestions]);
 
   const fetchGlobalTests = useCallback(async () => {
@@ -264,15 +269,15 @@ function TestBankPageContent() {
     onCompleted: fetchGlobalTests,
   });
 
-  const typeLabel = QUESTION_TYPES.find((t) => t.value === filterType)?.label;
+  const typeLabel = QUESTION_TYPES.find((qt) => qt.value === filterType)?.label;
   const activeFilters = [
     filterSearch.trim() && { label: `"${filterSearch.trim()}"`, clear: () => setFilterSearch("") },
-    filterType          && { label: typeLabel ? shortTypeLabel(typeLabel) : filterType, clear: () => setFilterType("") },
+    filterType          && { label: typeLabel ? shortTypeLabel(t(typeLabel)) : filterType, clear: () => setFilterType("") },
     filterProg          && { label: filterProg, clear: () => setFilterProg("") },
-    filterDiff          && { label: filterDiff, clear: () => setFilterDiff("") },
-    filterTag           && { label: `Tag: ${filterTag}`, clear: () => setFilterTag("") },
-    filterSubject       && { label: `Subject: ${filterSubject}`, clear: () => setFilterSubject("") },
-    filterTopic         && { label: `Topic: ${filterTopic}`, clear: () => setFilterTopic("") },
+    filterDiff          && { label: t(DIFFICULTY_LABELS[filterDiff] ?? filterDiff), clear: () => setFilterDiff("") },
+    filterTag           && { label: t("Tag: {value}", { value: filterTag }), clear: () => setFilterTag("") },
+    filterSubject       && { label: t("Subject: {value}", { value: filterSubject }), clear: () => setFilterSubject("") },
+    filterTopic         && { label: t("Topic: {value}", { value: filterTopic }), clear: () => setFilterTopic("") },
   ].filter((f): f is { label: string; clear: () => void } => !!f);
   // Count of filters hidden behind the "Filters" toggle, shown on the button.
   const moreFilterCount = [filterProg, filterDiff, filterTag, filterSubject, filterTopic].filter(Boolean).length;
@@ -282,10 +287,10 @@ function TestBankPageContent() {
   };
 
   // The tab lives in the URL too, so refresh and back keep you where you were.
-  const switchTab = (t: "questions" | "quizzes") => {
-    setTab(t);
+  const switchTab = (which: "questions" | "quizzes") => {
+    setTab(which);
     const params = new URLSearchParams(searchParams.toString());
-    if (t === "questions") params.set("tab", "questions"); else params.delete("tab");
+    if (which === "questions") params.set("tab", "questions"); else params.delete("tab");
     const qs = params.toString();
     router.replace(qs ? `?${qs}` : "/dashboard/test-bank", { scroll: false });
   };
@@ -293,7 +298,7 @@ function TestBankPageContent() {
   // The global quiz list is small and already fully loaded, so search it client-side.
   const quizNeedle = quizSearch.trim().toLowerCase();
   const matchingQuizzes = quizNeedle
-    ? globalTests.filter((t) => `${t.title} ${t.owner_programme_name ?? ""}`.toLowerCase().includes(quizNeedle))
+    ? globalTests.filter((g) => `${g.title} ${g.owner_programme_name ?? ""}`.toLowerCase().includes(quizNeedle))
     : globalTests;
   // Paged in the browser: the list is metadata-only and already loaded for the count and search.
   // ponytail: client-side paging, move to server paging if a programme reaches thousands of quizzes.
@@ -309,29 +314,29 @@ function TestBankPageContent() {
   function closePanel() { setPanelOpen(false); setEditTarget(null); }
 
   async function handleDelete(id: string, content: string) {
-    if (!confirm(`Delete question: "${stripHtml(content).slice(0, 60)}…"?`)) return;
+    if (!confirm(t('Delete question: "{text}…"?', { text: stripHtml(content).slice(0, 60) }))) return;
     try {
       await deleteQuestion(id);
       invalidate('quizzes');
       void fetchQuestions();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Delete failed.");
+      alert(err instanceof Error ? t(err.message) : t("Delete failed."));
     }
   }
 
   async function handleBulkDelete() {
     if (selectedIds.size === 0) return;
-    if (!confirm(`Delete ${selectedIds.size} selected question(s)?`)) return;
+    if (!confirm(t("Delete {count} selected question(s)?", { count: selectedIds.size }))) return;
     try {
       const res = await deleteQuestions(Array.from(selectedIds));
       if (res.skipped > 0) {
-        alert(`Deleted ${res.deleted} question(s).\nSkipped ${res.skipped} question(s) because they are actively used in quizzes.`);
+        alert(t("Deleted {count} question(s).", { count: res.deleted }) + "\n" + t("Skipped {count} question(s) because they are actively used in quizzes.", { count: res.skipped }));
       }
       invalidate('quizzes');
       setSelectedIds(new Set());
       void fetchQuestions();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Bulk delete failed.");
+      alert(err instanceof Error ? t(err.message) : t("Bulk delete failed."));
     }
   }
 
@@ -339,29 +344,29 @@ function TestBankPageContent() {
     <div style={{ position: "relative" }}>
       {/* ── Header ────────────────────────────────────────── */}
       <div className="mb-5">
-        <h1 style={{ ...headingStyle, fontSize: "28px", margin: 0 }}>Question Bank</h1>
-        <p style={{ ...mutedStyle, marginTop: "4px" }}>Write, find and reuse questions, and manage the quizzes built from them.</p>
+        <h1 style={{ ...headingStyle, fontSize: "28px", margin: 0 }}>{t("Question Bank")}</h1>
+        <p style={{ ...mutedStyle, marginTop: "4px" }}>{t("Write, find and reuse questions, and manage the quizzes built from them.")}</p>
       </div>
 
       {/* ── Tabs + the actions for the open tab ───────────── */}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-end sm:justify-between mb-5" style={{ borderBottom: "1px solid rgba(3,72,82,0.12)" }}>
-        <div role="tablist" aria-label="Question bank sections" style={{ display: "flex", gap: "4px" }}>
+        <div role="tablist" aria-label={t("Question bank sections")} style={{ display: "flex", gap: "4px" }}>
           <TabButton active={tab === "quizzes"} onClick={() => switchTab("quizzes")} badge={!showArchived && globalTests.length > 0 ? globalTests.length : undefined}>
-            Program quizzes
+            {t("Program quizzes")}
           </TabButton>
-          <TabButton active={tab === "questions"} onClick={() => switchTab("questions")}>Questions</TabButton>
+          <TabButton active={tab === "questions"} onClick={() => switchTab("questions")}>{t("Questions")}</TabButton>
         </div>
         <div className="flex flex-wrap gap-2" style={{ paddingBottom: "10px" }}>
           {tab === "questions" ? (
             <>
-              <HeaderAction onClick={() => setBulkOpen(true)} icon="⬆" title="Add many questions at once from a CSV file">Upload CSV</HeaderAction>
-              <HeaderAction primary onClick={openAdd} icon="+" title="Write a single question">Add question</HeaderAction>
+              <HeaderAction onClick={() => setBulkOpen(true)} icon="⬆" title={t("Add many questions at once from a CSV file")}>{t("Upload CSV")}</HeaderAction>
+              <HeaderAction primary onClick={openAdd} icon="+" title={t("Write a single question")}>{t("Add question")}</HeaderAction>
             </>
           ) : (
             <>
-              {canCreate && <HeaderAction href={withFrom("/dashboard/test-bank/duplicate", currentUrl)} icon="⧉" title="Copy an existing quiz and edit it">Duplicate</HeaderAction>}
-              <HeaderAction href="/dashboard/quiz-builder/bulk-import" icon="⬆" title="Turn a PDF, Markdown or text file into a quiz">Import from file</HeaderAction>
-              <HeaderAction primary href="/dashboard/quiz-builder/new" icon="+" title="Start a blank global quiz">New quiz</HeaderAction>
+              {canCreate && <HeaderAction href={withFrom("/dashboard/test-bank/duplicate", currentUrl)} icon="⧉" title={t("Copy an existing quiz and edit it")}>{t("Duplicate")}</HeaderAction>}
+              <HeaderAction href="/dashboard/quiz-builder/bulk-import" icon="⬆" title={t("Turn a PDF, Markdown or text file into a quiz")}>{t("Import from file")}</HeaderAction>
+              <HeaderAction primary href="/dashboard/quiz-builder/new" icon="+" title={t("Start a blank global quiz")}>{t("New quiz")}</HeaderAction>
             </>
           )}
         </div>
@@ -377,7 +382,7 @@ function TestBankPageContent() {
 
       {/* ── Program quizzes tab ───────────────────────────── */}
       {tab === "quizzes" && (
-        <div role="tabpanel" aria-label="Program quizzes">
+        <div role="tabpanel" aria-label={t("Program quizzes")}>
           <div className="p-4 sm:px-6 sm:py-5" style={{ ...glassCard, padding: undefined, borderRadius: "20px", marginBottom: "16px" }}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="min-w-0 sm:flex-1" style={{ position: "relative" }}>
@@ -388,13 +393,13 @@ function TestBankPageContent() {
                   type="search"
                   value={quizSearch}
                   onChange={(e) => setQuizSearch(e.target.value)}
-                  placeholder="Search quizzes by title or programme…"
-                  aria-label="Search quizzes"
+                  placeholder={t("Search quizzes by title or programme…")}
+                  aria-label={t("Search quizzes")}
                   style={{ ...inputStyle, padding: "12px 14px 12px 40px", fontSize: "16px", background: "#fff", border: "1.5px solid rgba(3,72,82,0.15)" }}
                 />
               </div>
               {/* Active / Archived */}
-              <div role="group" aria-label="Quiz status" style={{ display: "inline-flex", padding: "4px", borderRadius: "999px", background: "rgba(3,72,82,0.06)", alignSelf: "flex-start" }}>
+              <div role="group" aria-label={t("Quiz status")} style={{ display: "inline-flex", padding: "4px", borderRadius: "999px", background: "rgba(3,72,82,0.06)", alignSelf: "flex-start" }}>
                 {([false, true] as const).map((archived) => (
                   <button
                     key={String(archived)}
@@ -409,19 +414,19 @@ function TestBankPageContent() {
                       boxShadow: showArchived === archived ? "0 1px 4px rgba(3,72,82,0.12)" : "none",
                     }}
                   >
-                    {archived ? "Archived" : "Active"}
+                    {archived ? t("Archived") : t("Active")}
                   </button>
                 ))}
               </div>
             </div>
             {quizPageCount > 1 && (
-              <nav aria-label="Quiz pagination" className="flex items-center justify-between gap-2 sm:justify-end" style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
+              <nav aria-label={t("Quiz pagination")} className="flex items-center justify-between gap-2 sm:justify-end" style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
                 <span style={{ fontSize: "13px", fontWeight: 600, color: "rgba(3,72,82,0.7)", marginRight: "4px" }}>
-                  Page {quizPage + 1} of {quizPageCount} · {quizPage * QUIZ_PAGE_SIZE + 1}–{quizPage * QUIZ_PAGE_SIZE + visibleQuizzes.length} of {matchingQuizzes.length}
+                  {t("Page {page} of {pages} · {from}–{to} of {total}", { page: quizPage + 1, pages: quizPageCount, from: quizPage * QUIZ_PAGE_SIZE + 1, to: quizPage * QUIZ_PAGE_SIZE + visibleQuizzes.length, total: matchingQuizzes.length })}
                 </span>
                 <span style={{ display: "flex", gap: "8px" }}>
-                  <button type="button" aria-label="Previous page" disabled={quizPage === 0} onClick={() => setQuizPage(quizPage - 1)} style={pagerBtn(quizPage > 0)}>‹</button>
-                  <button type="button" aria-label="Next page" disabled={quizPage >= quizPageCount - 1} onClick={() => setQuizPage(quizPage + 1)} style={pagerBtn(quizPage < quizPageCount - 1)}>›</button>
+                  <button type="button" aria-label={t("Previous page")} disabled={quizPage === 0} onClick={() => setQuizPage(quizPage - 1)} style={pagerBtn(quizPage > 0)}>‹</button>
+                  <button type="button" aria-label={t("Next page")} disabled={quizPage >= quizPageCount - 1} onClick={() => setQuizPage(quizPage + 1)} style={pagerBtn(quizPage < quizPageCount - 1)}>›</button>
                 </span>
               </nav>
             )}
@@ -431,42 +436,43 @@ function TestBankPageContent() {
             <div style={{ ...glassCard, padding: "16px 20px", marginBottom: "12px", display: "flex", alignItems: "center", gap: "12px", borderRadius: "16px" }}>
               <span aria-hidden style={{ width: "16px", height: "16px", flexShrink: 0, border: "2px solid rgba(32,147,121,0.25)", borderTopColor: "#209379", borderRadius: "50%", animation: "og-spin 0.8s linear infinite" }} />
               <div>
-                <p style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#034852" }}>Importing your quiz…</p>
+                <p style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#034852" }}>{t("Importing your quiz…")}</p>
                 <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#209379" }}>{uploadStatus}</p>
               </div>
+              {/* i18n-ignore */}
               <style>{`@keyframes og-spin { to { transform: rotate(360deg); } }`}</style>
             </div>
           )}
           {uploadExpired && (
             <div style={{ ...glassCard, padding: "16px 20px", marginBottom: "12px", fontSize: "13px", color: "rgba(3,72,82,0.7)", borderRadius: "16px" }}>
-              This upload’s progress is no longer being tracked. It may still have saved — reload the page to see the current quizzes.
+              {t("This upload’s progress is no longer being tracked. It may still have saved — reload the page to see the current quizzes.")}
             </div>
           )}
 
           {visibleQuizzes.length > 0 ? (
             <div style={{ display: "grid", gap: "12px" }}>
-              {visibleQuizzes.map((t) => (
+              {visibleQuizzes.map((qz) => (
                 <GlobalTestRow
-                  key={t.id}
-                  quiz={t}
-                  onDelete={() => handleDeleteQuiz(t)}
-                  onArchive={() => handleArchiveQuiz(t)}
-                  onUnarchive={() => handleUnarchiveQuiz(t)}
-                  busy={archiveBusy === t.id}
-                  onMove={() => setQuizToMove({ id: t.id, title: t.title })}
-                  onDuplicate={() => void handleDuplicateQuiz(t)}
+                  key={qz.id}
+                  quiz={qz}
+                  onDelete={() => handleDeleteQuiz(qz)}
+                  onArchive={() => handleArchiveQuiz(qz)}
+                  onUnarchive={() => handleUnarchiveQuiz(qz)}
+                  busy={archiveBusy === qz.id}
+                  onMove={() => setQuizToMove({ id: qz.id, title: qz.title })}
+                  onDuplicate={() => void handleDuplicateQuiz(qz)}
                 />
               ))}
             </div>
           ) : !uploadJobId && (
             <div style={{ ...glassCard, textAlign: "center", padding: "48px 24px" }}>
-              <p style={labelStyle}>{quizSearch.trim() ? "No matches" : showArchived ? "Archive is empty" : "No quizzes yet"}</p>
+              <p style={labelStyle}>{quizSearch.trim() ? t("No matches") : showArchived ? t("Archive is empty") : t("No quizzes yet")}</p>
               <p style={{ ...mutedStyle, marginTop: "10px" }}>
                 {quizSearch.trim()
-                  ? "No quiz title or programme matches your search."
+                  ? t("No quiz title or programme matches your search.")
                   : showArchived
-                    ? "Archiving a quiz hides it from students and stops it being assigned."
-                    : "Create one with “New quiz”, or import a whole quiz from a file."}
+                    ? t("Archiving a quiz hides it from students and stops it being assigned.")
+                    : t("Create one with “New quiz”, or import a whole quiz from a file.")}
               </p>
             </div>
           )}
@@ -502,7 +508,7 @@ function TestBankPageContent() {
               fetchGlobalTests();
               fetchQuestions();
             } catch (e) {
-              alert(e instanceof Error ? e.message : "Deletion failed.");
+              alert(e instanceof Error ? t(e.message) : t("Deletion failed."));
             }
           }}
         />
@@ -510,7 +516,7 @@ function TestBankPageContent() {
 
       {/* ── Questions tab ─────────────────────────────────── */}
       {tab === "questions" && (
-        <div role="tabpanel" aria-label="Questions">
+        <div role="tabpanel" aria-label={t("Questions")}>
       {/* ── Filter bar ────────────────────────────────────── */}
       {/* Padding lives in className so it can shrink on phones (inline styles can't). */}
       <div className="p-4 sm:px-6 sm:py-5" style={{ ...glassCard, padding: undefined, borderRadius: "20px", marginBottom: "20px", minWidth: 0 }}>
@@ -524,8 +530,8 @@ function TestBankPageContent() {
               type="search"
               value={filterSearch}
               onChange={(e) => setFilterSearch(e.target.value)}
-              placeholder="Search question text, subject or topic…"
-              aria-label="Search questions"
+              placeholder={t("Search question text, subject or topic…")}
+              aria-label={t("Search questions")}
               // 16px stops iOS Safari from zooming the page when the field is focused.
               style={{ ...inputStyle, padding: "12px 14px 12px 40px", fontSize: "16px", background: "#fff", border: "1.5px solid rgba(3,72,82,0.15)" }}
             />
@@ -538,7 +544,7 @@ function TestBankPageContent() {
               className={canTriage ? undefined : "col-span-2"}
               style={{ ...chipStyle(filtersOpen || moreFilterCount > 0), padding: "11px 16px" }}
             >
-              Filters{moreFilterCount > 0 && ` · ${moreFilterCount}`} <span aria-hidden>{filtersOpen ? "▴" : "▾"}</span>
+              {t("Filters")}{moreFilterCount > 0 && ` · ${moreFilterCount}`} <span aria-hidden>{filtersOpen ? "▴" : "▾"}</span>
             </button>
             {canTriage && (
               <Link
@@ -550,9 +556,9 @@ function TestBankPageContent() {
                   border: `1px solid ${reportsOnly ? "#e53e3e" : "rgba(229,62,62,0.3)"}`,
                   color: reportsOnly ? "#fff" : "#e53e3e",
                 }}
-                title={reportsOnly ? "Show all questions" : "Show only questions with open reports"}
+                title={reportsOnly ? t("Show all questions") : t("Show only questions with open reports")}
               >
-                <span aria-hidden>⚠</span> Reported
+                <span aria-hidden>⚠</span> {t("Reported")}
                 {reportedQuestionCount > 0 && ` (${reportedQuestionCount})`}
                 {reportsOnly && <span aria-hidden>✕</span>}
               </Link>
@@ -565,11 +571,11 @@ function TestBankPageContent() {
         <div className="sm:hidden" style={{ marginTop: "12px" }}>
           <TypeMenu value={filterType} onChange={setFilterType} />
         </div>
-        <div role="group" aria-label="Question type" className="hidden sm:flex sm:flex-wrap sm:gap-2" style={{ marginTop: "14px" }}>
-          <button type="button" onClick={() => setFilterType("")} aria-pressed={!filterType} style={chipStyle(!filterType)}>All types</button>
-          {QUESTION_TYPES.map((t) => (
-            <button key={t.value} type="button" onClick={() => setFilterType(filterType === t.value ? "" : t.value)} aria-pressed={filterType === t.value} style={chipStyle(filterType === t.value)}>
-              {shortTypeLabel(t.label)}
+        <div role="group" aria-label={t("Question type")} className="hidden sm:flex sm:flex-wrap sm:gap-2" style={{ marginTop: "14px" }}>
+          <button type="button" onClick={() => setFilterType("")} aria-pressed={!filterType} style={chipStyle(!filterType)}>{t("All types")}</button>
+          {QUESTION_TYPES.map((qt) => (
+            <button key={qt.value} type="button" onClick={() => setFilterType(filterType === qt.value ? "" : qt.value)} aria-pressed={filterType === qt.value} style={chipStyle(filterType === qt.value)}>
+              {shortTypeLabel(t(qt.label))}
             </button>
           ))}
         </div>
@@ -577,15 +583,15 @@ function TestBankPageContent() {
         {/* More filters */}
         {filtersOpen && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
-            <FilterField label="Programme">
+            <FilterField label={t("Programme")}>
               <ChipGroup options={PROGRAMME_KINDS.map((k) => k.value)} value={filterProg} onChange={setFilterProg} />
             </FilterField>
-            <FilterField label="Difficulty">
-              <ChipGroup options={[...DIFFICULTIES]} value={filterDiff} onChange={setFilterDiff} />
+            <FilterField label={t("Difficulty")}>
+              <ChipGroup options={[...DIFFICULTIES]} value={filterDiff} onChange={setFilterDiff} format={(d) => t(DIFFICULTY_LABELS[d] ?? d)} />
             </FilterField>
-            <FilterField label="Tag"><Inp value={filterTag} onChange={setFilterTag} placeholder="Any tag" /></FilterField>
-            <FilterField label="Subject"><Inp value={filterSubject} onChange={setFilterSubject} placeholder="Any subject" /></FilterField>
-            <FilterField label="Topic"><Inp value={filterTopic} onChange={setFilterTopic} placeholder="Any topic" /></FilterField>
+            <FilterField label={t("Tag")}><Inp value={filterTag} onChange={setFilterTag} placeholder={t("Any tag")} /></FilterField>
+            <FilterField label={t("Subject")}><Inp value={filterSubject} onChange={setFilterSubject} placeholder={t("Any subject")} /></FilterField>
+            <FilterField label={t("Topic")}><Inp value={filterTopic} onChange={setFilterTopic} placeholder={t("Any topic")} /></FilterField>
           </div>
         )}
 
@@ -594,25 +600,25 @@ function TestBankPageContent() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
             {activeFilters.length > 0 && (
               <div className="min-w-0" style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-                <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.55)" }}>Active:</span>
+                <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.55)" }}>{t("Active:")}</span>
                 {activeFilters.map((f) => (
-                  <button key={f.label} type="button" onClick={f.clear} aria-label={`Remove filter ${f.label}`} style={{ ...chipStyle(true), padding: "4px 10px", fontSize: "12px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <button key={f.label} type="button" onClick={f.clear} aria-label={t("Remove filter {label}", { label: f.label })} style={{ ...chipStyle(true), padding: "4px 10px", fontSize: "12px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {f.label} <span aria-hidden>✕</span>
                   </button>
                 ))}
                 <button type="button" onClick={clearFilters} style={{ background: "none", border: "none", fontFamily: "var(--font-body)", fontSize: "12px", fontWeight: 600, color: "#e53e3e", cursor: "pointer" }}>
-                  Clear all
+                  {t("Clear all")}
                 </button>
               </div>
             )}
             {(page > 0 || hasMore) && (
-              <nav aria-label="Pagination" className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+              <nav aria-label={t("Pagination")} className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
                 <span style={{ fontSize: "13px", fontWeight: 600, color: "rgba(3,72,82,0.7)", marginRight: "4px" }}>
-                  Page {page + 1}{questions.length > 0 && ` · ${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + questions.length}`}
+                  {t("Page {page}", { page: page + 1 })}{questions.length > 0 && ` · ${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + questions.length}`}
                 </span>
                 <span style={{ display: "flex", gap: "8px" }}>
-                  <button type="button" aria-label="Previous page" disabled={page === 0 || loading} onClick={() => setPage(page - 1)} style={pagerBtn(page > 0 && !loading)}>‹</button>
-                  <button type="button" aria-label="Next page" disabled={!hasMore || loading} onClick={() => setPage(page + 1)} style={pagerBtn(hasMore && !loading)}>›</button>
+                  <button type="button" aria-label={t("Previous page")} disabled={page === 0 || loading} onClick={() => setPage(page - 1)} style={pagerBtn(page > 0 && !loading)}>‹</button>
+                  <button type="button" aria-label={t("Next page")} disabled={!hasMore || loading} onClick={() => setPage(page + 1)} style={pagerBtn(hasMore && !loading)}>›</button>
                 </span>
               </nav>
             )}
@@ -623,39 +629,39 @@ function TestBankPageContent() {
       {/* ── Bulk actions ──────────────────────────────────── */}
       {selectedIds.size > 0 && (
         <div className="px-4 py-3 sm:px-6" style={{ ...glassCard, padding: undefined, borderRadius: "16px", marginBottom: "12px", display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "space-between", alignItems: "center", background: "#f3f8f8" }}>
-          <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852" }}>{selectedIds.size} selected</span>
+          <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852" }}>{t("{count} selected", { count: selectedIds.size })}</span>
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={() => setSelectedIds(new Set())} style={outlineBtn}>Deselect</button>
-            <button onClick={handleBulkDelete} style={{ ...outlineBtn, borderColor: "rgba(220,38,38,0.3)", color: "#dc2626" }}>Delete Selected</button>
+            <button onClick={() => setSelectedIds(new Set())} style={outlineBtn}>{t("Deselect")}</button>
+            <button onClick={handleBulkDelete} style={{ ...outlineBtn, borderColor: "rgba(220,38,38,0.3)", color: "#dc2626" }}>{t("Delete Selected")}</button>
           </div>
         </div>
       )}
 
       {/* ── Question list ─────────────────────────────────── */}
       {loading ? (
-        <div style={{ display: "grid", gap: "12px" }} aria-busy="true" aria-label="Loading questions">
+        <div style={{ display: "grid", gap: "12px" }} aria-busy="true" aria-label={t("Loading questions")}>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="animate-pulse" style={{ height: "112px", borderRadius: "16px", background: "rgba(3,72,82,0.06)" }} />
           ))}
         </div>
       ) : error ? (
         <div style={{ ...glassCard, textAlign: "center" }}>
-          <p style={{ color: "#e53e3e", fontWeight: 600 }}>{error}</p>
-          <button type="button" onClick={() => void fetchQuestions()} style={{ ...outlineBtn, marginTop: "12px" }}>Try again</button>
+          <p style={{ color: "#e53e3e", fontWeight: 600 }}>{t(error)}</p>
+          <button type="button" onClick={() => void fetchQuestions()} style={{ ...outlineBtn, marginTop: "12px" }}>{t("Try again")}</button>
         </div>
       ) : questions.length === 0 ? (
         activeFilters.length > 0 || reportsOnly ? (
           <div style={{ ...glassCard, textAlign: "center", padding: "48px 24px" }}>
-            <p style={labelStyle}>No matches</p>
-            <p style={{ ...headingStyle, fontSize: "18px", marginTop: "12px" }}>No questions match these filters</p>
-            <p style={{ ...mutedStyle, marginTop: "8px" }}>Try a different search, or remove a filter.</p>
-            {activeFilters.length > 0 && <button type="button" onClick={clearFilters} style={{ ...outlineBtn, marginTop: "16px" }}>Clear all filters</button>}
+            <p style={labelStyle}>{t("No matches")}</p>
+            <p style={{ ...headingStyle, fontSize: "18px", marginTop: "12px" }}>{t("No questions match these filters")}</p>
+            <p style={{ ...mutedStyle, marginTop: "8px" }}>{t("Try a different search, or remove a filter.")}</p>
+            {activeFilters.length > 0 && <button type="button" onClick={clearFilters} style={{ ...outlineBtn, marginTop: "16px" }}>{t("Clear all filters")}</button>}
           </div>
         ) : (
           <div style={{ ...glassCard, textAlign: "center", padding: "48px 24px" }}>
-            <p style={labelStyle}>Empty Bank</p>
-            <p style={{ ...headingStyle, fontSize: "18px", marginTop: "12px" }}>No questions yet</p>
-            <p style={{ ...mutedStyle, marginTop: "8px" }}>Click &quot;+ Add Question&quot; to create the first one.</p>
+            <p style={labelStyle}>{t("Empty Bank")}</p>
+            <p style={{ ...headingStyle, fontSize: "18px", marginTop: "12px" }}>{t("No questions yet")}</p>
+            <p style={{ ...mutedStyle, marginTop: "8px" }}>{t('Click "+ Add Question" to create the first one.')}</p>
           </div>
         )
       ) : (
@@ -671,9 +677,9 @@ function TestBankPageContent() {
                 }}
                 style={{ width: "18px", height: "18px", accentColor: "#006d6c", cursor: "pointer", margin: 0 }}
               />
-              Select all on this page
+              {t("Select all on this page")}
             </label>
-            <span className="hidden sm:inline" style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)" }}>Click a card to edit</span>
+            <span className="hidden sm:inline" style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)" }}>{t("Click a card to edit")}</span>
           </div>
           {questions.map((q, i) => (
             <QuestionCard
@@ -722,27 +728,28 @@ function GlobalTestRow({ quiz, onDelete, onArchive, onUnarchive, busy, onMove, o
   onDuplicate: () => void;
 }) {
   const canCreate = usePermission(PERM.test_bank.create);
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const t = useT();
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString(t.dateLocale("en-IN"), { day: "numeric", month: "short", year: "numeric" });
   const isArchived = quiz.archived_at != null;
   const status = isArchived
-    ? { label: "Archived", bg: "rgba(229,62,62,0.1)", color: "#e53e3e" }
+    ? { label: t("Archived"), bg: "rgba(229,62,62,0.1)", color: "#e53e3e" }
     : quiz.published
-      ? { label: "Published", bg: "rgba(10,190,98,0.12)", color: "#079a4f" }
-      : { label: "Draft", bg: "rgba(3,72,82,0.07)", color: "rgba(3,72,82,0.6)" };
+      ? { label: t("Published"), bg: "rgba(10,190,98,0.12)", color: "#079a4f" }
+      : { label: t("Draft"), bg: "rgba(3,72,82,0.07)", color: "rgba(3,72,82,0.6)" };
   // Which programme owns this quiz. "Shared" means it is deliberately platform-wide;
   // "Unassigned" means nobody has placed it yet, and only its author can see it until somebody does.
   const scope = quiz.effective_scope_mode === "GLOBAL"
-    ? { label: "Shared with all programmes", bg: "rgba(59,130,246,0.1)", color: "#2563eb" }
+    ? { label: t("Shared with all programmes"), bg: "rgba(59,130,246,0.1)", color: "#2563eb" }
     : quiz.owner_programme_name
       ? { label: quiz.owner_programme_name, bg: "rgba(32,147,121,0.1)", color: "#209379" }
-      : { label: "Unassigned", bg: "rgba(234,179,8,0.14)", color: "#a16207" };
+      : { label: t("Unassigned"), bg: "rgba(234,179,8,0.14)", color: "#a16207" };
   const pill = (p: { label: string; bg: string; color: string }) => (
     <span style={{ fontSize: "11px", fontWeight: 700, padding: "3px 9px", borderRadius: "999px", background: p.bg, color: p.color }}>{p.label}</span>
   );
   const facts = [
-    quiz.duration_minutes != null ? `${quiz.duration_minutes} min` : null,
-    quiz.due_at != null ? `Due ${fmt(quiz.due_at)}` : null,
-    `Created ${fmt(quiz.created_at)}`,
+    quiz.duration_minutes != null ? t("{count} min", { count: quiz.duration_minutes }) : null,
+    quiz.due_at != null ? t("Due {date}", { date: fmt(quiz.due_at) }) : null,
+    t("Created {date}", { date: fmt(quiz.created_at) }),
   ].filter(Boolean).join(" · ");
   const quietBtn: React.CSSProperties = { ...outlineBtn, padding: "8px 12px", borderRadius: "10px", fontSize: "13px", background: "#fff" };
 
@@ -763,22 +770,22 @@ function GlobalTestRow({ quiz, onDelete, onArchive, onUnarchive, busy, onMove, o
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <Link href={`/dashboard/quiz-builder/${quiz.id}`} style={{ ...primaryBtn, padding: "8px 16px", fontSize: "13px", borderRadius: "10px", textDecoration: "none" }}>
-          Open
+          {t("Open")}
         </Link>
         {/* Moving an archived quiz would resurrect it into a live curriculum, so it's offered only while active. */}
-        {!isArchived && <button type="button" onClick={onMove} style={quietBtn} title="Attach this quiz to a course module">Move to module</button>}
+        {!isArchived && <button type="button" onClick={onMove} style={quietBtn} title={t("Attach this quiz to a course module")}>{t("Move to module")}</button>}
         {/* The sanctioned way to use another programme's quiz: take a copy, which starts as an unpublished draft. */}
-        {!isArchived && canCreate && <button type="button" onClick={onDuplicate} style={quietBtn} title="Make an editable copy">Duplicate</button>}
+        {!isArchived && canCreate && <button type="button" onClick={onDuplicate} style={quietBtn} title={t("Make an editable copy")}>{t("Duplicate")}</button>}
         {isArchived ? (
           <button type="button" onClick={onUnarchive} disabled={busy} style={{ ...quietBtn, color: "#209379", borderColor: "rgba(32,147,121,0.35)", opacity: busy ? 0.5 : 1 }}>
-            {busy ? "Restoring…" : "Restore"}
+            {busy ? t("Restoring…") : t("Restore")}
           </button>
         ) : (
-          <button type="button" onClick={onArchive} disabled={busy} style={{ ...quietBtn, opacity: busy ? 0.5 : 1 }} title="Hide from students without deleting">
-            {busy ? "Archiving…" : "Archive"}
+          <button type="button" onClick={onArchive} disabled={busy} style={{ ...quietBtn, opacity: busy ? 0.5 : 1 }} title={t("Hide from students without deleting")}>
+            {busy ? t("Archiving…") : t("Archive")}
           </button>
         )}
-        <button type="button" onClick={onDelete} aria-label="Delete quiz" title="Delete quiz" style={iconBtn("#dc2626")}>
+        <button type="button" onClick={onDelete} aria-label={t("Delete quiz")} title={t("Delete quiz")} style={iconBtn("#dc2626")}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
         </button>
       </div>
@@ -810,13 +817,14 @@ function TabButton({ active, onClick, badge, children }: { active: boolean; onCl
 
 // ── Question Card ──────────────────────────────────────────────
 
-const TYPE_NAMES: Record<string, string> = Object.fromEntries(QUESTION_TYPES.map((t) => [t.value, shortTypeLabel(t.label)]));
-
 function QuestionCard({ question, index, selected, onToggleSelect, onEdit, onDelete, openReports = 0 }: { question: Question; index: number; selected: boolean; onToggleSelect: () => void; onEdit: () => void; onDelete: () => void; openReports?: number }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const hasChildren = question.question_type === "GROUP" && question.children.length > 0;
   const accent = typeBadge(question.question_type).color as string;
   const meta = [question.subject, question.topic, question.programme_type, question.tag].filter(Boolean) as string[];
+  const typeEntry = QUESTION_TYPES.find((qt) => qt.value === question.question_type);
+  const typeName = typeEntry ? shortTypeLabel(t(typeEntry.label)) : question.question_type;
 
   return (
     <article
@@ -839,18 +847,18 @@ function QuestionCard({ question, index, selected, onToggleSelect, onEdit, onDel
             checked={selected}
             onChange={onToggleSelect}
             onClick={(e) => e.stopPropagation()}
-            aria-label="Select question"
+            aria-label={t("Select question")}
             style={{ width: "18px", height: "18px", accentColor: "#006d6c", cursor: "pointer", margin: 0 }}
           />
           <span style={{ fontSize: "12px", fontWeight: 700, color: "rgba(3,72,82,0.4)", minWidth: "24px" }}>#{index}</span>
-          <span style={{ ...typeBadge(question.question_type), letterSpacing: "0.02em", fontSize: "11px" }}>{TYPE_NAMES[question.question_type] ?? question.question_type}</span>
-          {question.difficulty && <Tag variant={question.difficulty}>{question.difficulty}</Tag>}
+          <span style={{ ...typeBadge(question.question_type), letterSpacing: "0.02em", fontSize: "11px" }}>{typeName}</span>
+          {question.difficulty && <Tag variant={question.difficulty}>{t(DIFFICULTY_LABELS[question.difficulty] ?? question.difficulty)}</Tag>}
           {openReports > 0 && (
             <span
-              title={`${openReports} open student ${openReports === 1 ? "report" : "reports"}`}
+              title={t.n(openReports, "{count} open student report", "{count} open student reports")}
               style={{ padding: "3px 9px", borderRadius: "999px", background: "rgba(229,62,62,0.1)", color: "#e53e3e", fontSize: "11px", fontWeight: 700 }}
             >
-              ⚠ {openReports} {openReports === 1 ? "report" : "reports"}
+              {t.n(openReports, "⚠ {count} report", "⚠ {count} reports")}
             </span>
           )}
           <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "4px" }} onClick={(e) => e.stopPropagation()}>
@@ -860,8 +868,8 @@ function QuestionCard({ question, index, selected, onToggleSelect, onEdit, onDel
                 {question.negative_marks ? <span style={{ color: "#dc2626" }}> / −{Math.abs(question.negative_marks)}</span> : null}
               </span>
             )}
-            <button type="button" onClick={onEdit} aria-label="Edit question" style={textBtn("#034852")}>Edit</button>
-            <button type="button" onClick={onDelete} aria-label="Delete question" style={textBtn("#dc2626")}>Delete</button>
+            <button type="button" onClick={onEdit} aria-label={t("Edit question")} style={textBtn("#034852")}>{t("Edit")}</button>
+            <button type="button" onClick={onDelete} aria-label={t("Delete question")} style={textBtn("#dc2626")}>{t("Delete")}</button>
           </span>
         </div>
 
@@ -872,8 +880,8 @@ function QuestionCard({ question, index, selected, onToggleSelect, onEdit, onDel
         {(meta.length > 0 || question.question_type === "MCQ" || question.image_url || hasChildren) && (
           <div style={{ display: "flex", gap: "6px", marginTop: "10px", flexWrap: "wrap", alignItems: "center" }}>
             {meta.map((m) => <Tag key={m}>{m}</Tag>)}
-            {question.question_type === "MCQ" && <Tag>{question.options.length} options</Tag>}
-            {question.image_url && <Tag>🖼 Image</Tag>}
+            {question.question_type === "MCQ" && <Tag>{t("{count} options", { count: question.options.length })}</Tag>}
+            {question.image_url && <Tag>{t("🖼 Image")}</Tag>}
             {hasChildren && (
               <button
                 type="button"
@@ -881,7 +889,7 @@ function QuestionCard({ question, index, selected, onToggleSelect, onEdit, onDel
                 aria-expanded={expanded}
                 style={{ marginLeft: "auto", background: "none", border: "none", padding: "2px 0", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: "12px", fontWeight: 700, color: "#006d6c" }}
               >
-                {expanded ? "Hide" : "Show"} {question.children.length} sub-questions {expanded ? "▴" : "▾"}
+                {expanded ? t("Hide {count} sub-questions", { count: question.children.length }) : t("Show {count} sub-questions", { count: question.children.length })} {expanded ? "▴" : "▾"}
               </button>
             )}
           </div>
@@ -930,11 +938,11 @@ function FilterField({ label, children }: { label: string; children: React.React
 }
 
 /** Single-select pill group; clicking the active pill clears it. */
-function ChipGroup({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
+function ChipGroup({ options, value, onChange, format }: { options: string[]; value: string; onChange: (v: string) => void; format?: (o: string) => string }) {
   return (
     <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
       {options.map((o) => (
-        <button key={o} type="button" onClick={() => onChange(value === o ? "" : o)} aria-pressed={value === o} style={chipStyle(value === o)}>{o}</button>
+        <button key={o} type="button" onClick={() => onChange(value === o ? "" : o)} aria-pressed={value === o} style={chipStyle(value === o)}>{format ? format(o) : o}</button>
       ))}
     </div>
   );
@@ -977,9 +985,10 @@ function HeaderAction({ children, icon, title, primary, href, onClick }: { child
 }
 
 function TypeMenu({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useT();
   const { open, setOpen, ref } = usePopover();
 
-  const options = [{ value: "", label: "All types" }, ...QUESTION_TYPES.map((t) => ({ value: t.value, label: shortTypeLabel(t.label) }))];
+  const options = [{ value: "", label: t("All types") }, ...QUESTION_TYPES.map((qt) => ({ value: qt.value, label: shortTypeLabel(t(qt.label)) }))];
   const current = options.find((o) => o.value === value) ?? options[0];
 
   return (
@@ -996,14 +1005,14 @@ function TypeMenu({ value, onChange }: { value: string; onChange: (v: string) =>
           border: `1.5px solid ${value || open ? "#006d6c" : "rgba(3,72,82,0.15)"}`,
         }}
       >
-        <span style={{ fontSize: "13px", color: "rgba(3,72,82,0.55)" }}>Type</span>
+        <span style={{ fontSize: "13px", color: "rgba(3,72,82,0.55)" }}>{t("Type")}</span>
         <span style={{ flex: 1 }}>{current.label}</span>
         <span aria-hidden style={{ transition: "transform 150ms ease", transform: open ? "rotate(180deg)" : "none" }}>▾</span>
       </button>
       {open && (
         <ul
           role="listbox"
-          aria-label="Question type"
+          aria-label={t("Question type")}
           style={{ ...popoverPanel, left: 0, right: 0 }}
         >
           {options.map((o) => {
@@ -1057,11 +1066,12 @@ function chipStyle(active: boolean): React.CSSProperties {
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={labelStyle}>Loading</p>
-        <p style={{ ...headingStyle, marginTop: "12px" }}>Fetching question bank…</p>
+        <p style={labelStyle}>{t("Loading")}</p>
+        <p style={{ ...headingStyle, marginTop: "12px" }}>{t("Fetching question bank…")}</p>
       </div>
     </div>
   );

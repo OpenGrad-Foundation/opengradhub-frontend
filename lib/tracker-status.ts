@@ -3,6 +3,8 @@
 // drifting. Record surfaces (the editable grid) keep the backend 5-state lifecycle; only
 // grouped-task / card surfaces use the 4-state model below.
 
+import { msg } from "./i18n/core";
+
 /** Backend per-record lifecycle (5 states). */
 export type RecordLifecycle = "done" | "blocked" | "overdue" | "not_started" | "in_progress";
 
@@ -50,10 +52,10 @@ export function countByTaskState(lifecycles: RecordLifecycle[]): StateCounts {
 export type StateTone = "green" | "gray" | "amber" | "red";
 
 export const TASK_STATE_META: Record<TaskState, { label: string; tone: StateTone }> = {
-  done: { label: "Done", tone: "green" },
-  pending: { label: "Pending", tone: "gray" },
-  overdue: { label: "Overdue", tone: "amber" },
-  blocked: { label: "Blocked", tone: "red" },
+  done: { label: msg("Done"), tone: "green" },
+  pending: { label: msg("Pending"), tone: "gray" },
+  overdue: { label: msg("Overdue"), tone: "amber" },
+  blocked: { label: msg("Blocked"), tone: "red" },
 };
 
 /** Fixed display order for card strips + filters. */

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getCourses, type Course } from "@/lib/api";
 import { useBatches } from "@/lib/queries/batches";
 import type { ClassFilterState } from "./useClassFilters";
+import { useT } from "@/lib/i18n";
 
 /**
  * Compact staff filters: Upcoming/Past, a title search, one audience picker
@@ -14,19 +15,20 @@ export function ClassFilterBar({ state, set }: {
   state: ClassFilterState;
   set: (patch: Partial<ClassFilterState>) => void;
 }) {
+  const t = useT();
   // The input is local so typing stays responsive; the URL is only rewritten
   // once the user pauses, which also stops every keystroke firing a query.
   const [search, setSearch] = useState(state.q);
   useEffect(() => { setSearch(state.q); }, [state.q]);
   useEffect(() => {
     if (search === state.q) return;
-    const t = setTimeout(() => set({ q: search }), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => set({ q: search }), 300);
+    return () => clearTimeout(timer);
   }, [search, state.q, set]);
 
   return (
     <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center", marginBottom: "20px" }}>
-      <div style={{ display: "flex", gap: "6px" }} role="group" aria-label="Time filter">
+      <div style={{ display: "flex", gap: "6px" }} role="group" aria-label={t("Time filter")}>
         {(["upcoming", "past"] as const).map((v) => (
           <button
             key={v}
@@ -35,7 +37,7 @@ export function ClassFilterBar({ state, set }: {
             aria-pressed={state.view === v}
             style={{ ...S.segment, ...(state.view === v ? S.segmentOn : {}) }}
           >
-            {v === "upcoming" ? "Upcoming" : "Past"}
+            {v === "upcoming" ? t("Upcoming") : t("Past")}
           </button>
         ))}
       </div>
@@ -44,16 +46,16 @@ export function ClassFilterBar({ state, set }: {
         type="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search class titles…"
-        aria-label="Search class titles"
+        placeholder={t("Search class titles…")}
+        aria-label={t("Search class titles")}
         style={{ ...S.control, minWidth: "200px" }}
       />
 
       <AudiencePicker value={state.audience} onChange={(audience) => set({ audience })} />
 
-      <select aria-label="Sort classes" value={state.sort} onChange={event => set({ sort: event.target.value as ClassFilterState["sort"] })} style={S.control}>
-        <option value="newest">{state.view === "past" ? "Newest first" : "Latest first"}</option>
-        <option value="oldest">{state.view === "past" ? "Oldest first" : "Soonest first"}</option>
+      <select aria-label={t("Sort classes")} value={state.sort} onChange={event => set({ sort: event.target.value as ClassFilterState["sort"] })} style={S.control}>
+        <option value="newest">{state.view === "past" ? t("Newest first") : t("Latest first")}</option>
+        <option value="oldest">{state.view === "past" ? t("Oldest first") : t("Soonest first")}</option>
       </select>
 
       <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#034852" }}>
@@ -62,7 +64,7 @@ export function ClassFilterBar({ state, set }: {
           checked={state.archived}
           onChange={(e) => set({ archived: e.target.checked })}
         />
-        Include archived
+        {t("Include archived")}
       </label>
     </div>
   );
@@ -70,6 +72,7 @@ export function ClassFilterBar({ state, set }: {
 
 /** One control for all three targeting modes, grouped so they stay legible. */
 function AudiencePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useT();
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseError, setCourseError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -92,13 +95,13 @@ function AudiencePicker({ value, onChange }: { value: string; onChange: (v: stri
   if (failed) {
     return (
       <span style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#e53e3e" }}>
-        Couldn&apos;t load audiences.
+        {t("Couldn't load audiences.")}
         <button
           type="button"
           onClick={() => { setReloadKey((k) => k + 1); void batches.refetch(); }}
           style={{ background: "none", border: "none", padding: 0, font: "inherit", fontWeight: 700, color: "#e53e3e", textDecoration: "underline", cursor: "pointer" }}
         >
-          Retry
+          {t("Retry")}
         </button>
       </span>
     );
@@ -108,14 +111,14 @@ function AudiencePicker({ value, onChange }: { value: string; onChange: (v: stri
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      aria-label="Audience"
+      aria-label={t("Audience")}
       style={{ ...S.control, minWidth: "200px" }}
     >
-      <option value="">All audiences</option>
-      <optgroup label="Courses">
+      <option value="">{t("All audiences")}</option>
+      <optgroup label={t("Courses")}>
         {courses.map((c) => <option key={c.id} value={`course:${c.id}`}>{c.title}</option>)}
       </optgroup>
-      <optgroup label="Batches">
+      <optgroup label={t("Batches")}>
         {(batches.data ?? []).map((b) => <option key={b.id} value={`batch:${b.id}`}>{b.name}</option>)}
       </optgroup>
     </select>

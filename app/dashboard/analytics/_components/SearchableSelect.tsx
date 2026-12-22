@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useT } from "@/lib/i18n";
 
 type Option = { value: string; label: string };
 
@@ -15,6 +16,7 @@ export function SearchableSelect({
   /** Field name for screen readers; the current choice is appended. */
   ariaLabel?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [alignRight, setAlignRight] = useState(false);
@@ -88,7 +90,7 @@ export function SearchableSelect({
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={ariaLabel ? `${ariaLabel}: ${selectedLabel || placeholder}` : undefined}
+        aria-label={ariaLabel ? t("{field}: {value}", { field: ariaLabel, value: selectedLabel || placeholder }) : undefined}
         onClick={() => {
           if (disabled) return;
           if (open) { setOpen(false); setQuery(""); } else openList();
@@ -158,8 +160,8 @@ export function SearchableSelect({
             value={query}
             onChange={(e) => { setQuery(e.target.value); setActive(e.target.value ? 1 : 0); }}
             onKeyDown={onSearchKey}
-            placeholder="Search…"
-            aria-label={`Search ${(ariaLabel ?? placeholder.replace(/^All /, "")).toLowerCase()}`}
+            placeholder={t("Search…")}
+            aria-label={t("Search {field}", { field: (ariaLabel ?? placeholder.replace(/^All /, "")).toLowerCase() })}
             style={{
               width: "100%",
               padding: "10px 14px",
@@ -216,7 +218,7 @@ export function SearchableSelect({
             })}
             {filtered.length === 0 && (
               <div style={{ padding: "12px 14px", fontSize: "12px", color: "rgba(3,72,82,0.45)" }}>
-                No matches.
+                {t("No matches.")}
               </div>
             )}
           </div>

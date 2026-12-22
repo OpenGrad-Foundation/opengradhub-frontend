@@ -13,8 +13,8 @@
 
   /* Font stacks — self-hosted via next/font (--font-montserrat); system fallbacks
      cover the swap window. Greycliff CF not present; Montserrat is the brand face. */
-  --font-heading: var(--font-montserrat), 'Segoe UI', system-ui, sans-serif;
-  --font-body: var(--font-montserrat), 'Segoe UI', system-ui, sans-serif;
+  --font-heading: var(--font-montserrat), var(--font-devanagari), var(--font-tamil), 'Segoe UI', system-ui, sans-serif;
+  --font-body: var(--font-montserrat), var(--font-devanagari), var(--font-tamil), 'Segoe UI', system-ui, sans-serif;
 
   /* Type scale — semantic, rem-based (respects user zoom), 1.2 modular ratio.
      Names describe role, not size, so the UI can converge off ad-hoc px values. */
@@ -85,8 +85,8 @@
 @theme inline {
   --color-background: var(--color-background);
   --color-foreground: var(--color-foreground);
-  --font-sans: var(--font-montserrat), 'Segoe UI', system-ui, sans-serif;
-  --font-display: var(--font-montserrat), 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--font-montserrat), var(--font-devanagari), var(--font-tamil), 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-montserrat), var(--font-devanagari), var(--font-tamil), 'Segoe UI', system-ui, sans-serif;
 }
 
 @keyframes floatIn {
@@ -221,3 +221,7 @@ select:focus-visible,
   scrollbar-width: none;  /* Firefox */
 }
 
+/* Letter-spacing pulls Hindi and Tamil syllables apart. */
+html:not([lang="en"]) * {
+  letter-spacing: normal !important;
+}

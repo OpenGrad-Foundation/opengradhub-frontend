@@ -19,6 +19,8 @@ import { VideoIcon, RecordedIcon, LiveDot, CalendarIcon } from "@/components/ico
 import type { AttendanceStatus } from "@/lib/attendance-api";
 import { retryAfterAt } from "@/lib/queries/retry";
 import { useRetryCountdown } from "@/hooks/use-retry-countdown";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 /**
  * One class list.
@@ -40,6 +42,7 @@ export default function LiveClassesPage() {
 }
 
 function LiveClassesInner() {
+  const t = useT();
   const router = useRouter();
   const { data, isLoading } = useCurrentUser();
   const { has } = usePermissions();
@@ -77,8 +80,8 @@ function LiveClassesInner() {
   // Tick every minute so the "Join Now" button state refreshes.
   useEffect(() => {
     setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
   }, []);
 
   // Upcoming/Past is decided by the SERVER, so a class crossing its end time
@@ -96,16 +99,16 @@ function LiveClassesInner() {
   }, [endedCount, refetch]);
 
   async function handleDelete(cls: LiveClass) {
-    if (!window.confirm(`Delete "${cls.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(t('Delete "{title}"? This cannot be undone.', { title: cls.title }))) return;
     setDeleting(cls.id);
     try {
       await deleteLiveClass(cls.id);
       invalidate("calendar");
-      toast.success(`"${cls.title}" deleted.`);
+      toast.success(t('"{title}" deleted.', { title: cls.title }));
     } catch (e) {
       // alert() blocks the page and looks nothing like the rest of the app,
       // which already has toasts.
-      toast.error(e instanceof Error ? e.message : "Could not delete.");
+      toast.error(t(e instanceof Error ? e.message : msg("Could not delete.")));
     } finally {
       setDeleting(null);
     }
@@ -126,7 +129,7 @@ function LiveClassesInner() {
       // status has to be refetched rather than left showing the old answer.
       invalidate("liveClassAttendance");
     } catch (e) {
-      setJoinError(e instanceof Error ? e : new Error("Could not join the live class."));
+      setJoinError(e instanceof Error ? e : new Error(msg("Could not join the live class.")));
     } finally {
       setJoining(null);
     }
@@ -146,14 +149,14 @@ function LiveClassesInner() {
     <div>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "28px" }}>
         <div>
-          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>Live Classes</h1>
+          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>{t("Live Classes")}</h1>
           <p style={{ fontSize: "14px", color: MUTED, marginTop: "4px" }}>
-            {classes.length} {isPast ? "past" : "upcoming"}
+            {isPast ? t("{count} past", { count: classes.length }) : t("{count} upcoming", { count: classes.length })}
           </p>
         </div>
         {canCreate && (
           <Link href="/dashboard/live-classes/new" style={{ ...S.primaryBtn, textDecoration: "none" }}>
-            + Schedule Class
+            {t("+ Schedule Class")}
           </Link>
         )}
       </div>
@@ -161,7 +164,7 @@ function LiveClassesInner() {
       {isStaff ? (
         <ClassFilterBar state={state} set={set} />
       ) : (
-        <div style={{ display: "flex", gap: "6px", marginBottom: "20px" }} role="group" aria-label="Time filter">
+        <div style={{ display: "flex", gap: "6px", marginBottom: "20px" }} role="group" aria-label={t("Time filter")}>
           {(["upcoming", "past"] as const).map((v) => (
             <button
               key={v}
@@ -170,7 +173,7 @@ function LiveClassesInner() {
               aria-pressed={state.view === v}
               style={{ ...S.segment, ...(state.view === v ? S.segmentOn : {}) }}
             >
-              {v === "upcoming" ? "Upcoming" : "Past"}
+              {v === "upcoming" ? t("Upcoming") : t("Past")}
             </button>
           ))}
         </div>
@@ -180,9 +183,9 @@ function LiveClassesInner() {
         <div style={{ ...glassCard, display: "flex", alignItems: "center", gap: "16px", padding: "16px 24px", marginBottom: "20px" }}>
           <CalendarIcon className="h-6 w-6 text-[var(--teal)]" />
           <div>
-            <p style={{ ...S.label, marginBottom: "2px" }}>My Attendance</p>
+            <p style={{ ...S.label, marginBottom: "2px" }}>{t("My Attendance")}</p>
             <p style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#034852" }}>
-              {attended}/{recorded} classes attended
+              {t("{attended}/{recorded} classes attended", { attended, recorded })}
             </p>
           </div>
         </div>
@@ -190,14 +193,14 @@ function LiveClassesInner() {
 
       {joinError && (
         <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {joinWait ? `Could not join yet. Try again in ${joinWait} s.` : joinError.message}
+          {joinWait ? t("Could not join yet. Try again in {seconds} s.", { seconds: joinWait }) : t(joinError.message)}
         </p>
       )}
       {loading ? (
         <LoadingState />
       ) : error ? (
         <div style={{ ...glassCard, textAlign: "center" }}>
-          <p style={{ color: "#c62828", fontWeight: 600 }}>{error}</p>
+          <p style={{ color: "#c62828", fontWeight: 600 }}>{t(error)}</p>
         </div>
       ) : classes.length === 0 ? (
         <EmptyState isPast={isPast} canCreate={canCreate} isStaff={isStaff} />
@@ -231,10 +234,13 @@ function LiveClassesInner() {
       {blockedUrl && (
         <div style={{ ...glassCard, marginTop: "16px", padding: "16px 20px" }} role="alert">
           <p style={{ margin: 0, fontSize: "14px", color: "#034852" }}>
-            Your browser blocked the meeting window. You&apos;re marked present —{" "}
-            <a href={blockedUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", fontWeight: 700 }}>
-              open the class
-            </a>.
+            {t.rich("Your browser blocked the meeting window. You're marked present — {link}.", {
+              link: (
+                <a key="link" href={blockedUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", fontWeight: 700 }}>
+                  {t("open the class")}
+                </a>
+              ),
+            })}
           </p>
         </div>
       )}
@@ -243,19 +249,20 @@ function LiveClassesInner() {
 }
 
 function EmptyState({ isPast, canCreate, isStaff }: { isPast: boolean; canCreate: boolean; isStaff: boolean }) {
+  const t = useT();
   return (
     <div style={{ ...glassCard, textAlign: "center", padding: "48px" }}>
-      <p style={S.label}>{isPast ? "Nothing here" : "No Classes Scheduled"}</p>
+      <p style={S.label}>{isPast ? t("Nothing here") : t("No Classes Scheduled")}</p>
       <p style={{ ...S.heading, fontSize: "18px", marginTop: "12px" }}>
         {isPast
-          ? "No past classes match these filters."
+          ? t("No past classes match these filters.")
           : isStaff
-            ? "Schedule the first live session."
-            : "No live classes have been scheduled for you yet."}
+            ? t("Schedule the first live session.")
+            : t("No live classes have been scheduled for you yet.")}
       </p>
       {canCreate && !isPast && (
         <Link href="/dashboard/live-classes/new" style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>
-          + Schedule Class
+          {t("+ Schedule Class")}
         </Link>
       )}
     </div>
@@ -278,6 +285,7 @@ function ClassCard({
   onDelete?: () => void;
   deleting?: boolean;
 }) {
+  const t = useT();
   const scheduledMs = new Date(cls.scheduled_at).getTime();
   const endsMs = scheduledMs + cls.duration_minutes * 60_000;
   const msUntil = scheduledMs - now;
@@ -289,14 +297,17 @@ function ClassCard({
     const d = new Date(iso);
     // Explicit locale prevents a hydration mismatch: the server runs UTC while
     // the browser uses the user's own locale.
-    return `${d.toLocaleDateString("en-IN")} at ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+    return t("{date} at {time}", {
+      date: d.toLocaleDateString(t.dateLocale("en-IN")),
+      time: d.toLocaleTimeString(t.dateLocale("en-IN"), { hour: "2-digit", minute: "2-digit" }),
+    });
   }
 
   function msToCountdown(ms: number) {
     const totalMin = Math.ceil(ms / 60_000);
     const h = Math.floor(totalMin / 60);
     const m = totalMin % 60;
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return h > 0 ? t("{h}h {m}m", { h, m }) : t("{m}m", { m });
   }
 
   /*
@@ -328,9 +339,9 @@ function ClassCard({
         <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-xs" style={{ color: MUTED }}>
           <span className="inline-flex items-center gap-1.5">
             {isLive && <LiveDot className="h-2 w-2 ring-2" />}
-            {isLive ? "Live now" : formatDatetime(cls.scheduled_at)}
+            {isLive ? t("Live now") : formatDatetime(cls.scheduled_at)}
           </span>
-          <span>· {cls.duration_minutes} min</span>
+          <span>{t("· {n} min", { n: cls.duration_minutes })}</span>
           {cls.course_title && <span className="font-semibold text-[var(--teal)]">· {cls.course_title}</span>}
         </div>
 
@@ -339,11 +350,11 @@ function ClassCard({
             {/* Past classes get exactly ONE attendance action. */}
             {ended && onViewAttendance && (
               <button onClick={(e) => { e.stopPropagation(); onViewAttendance(); }} className={LINK_BTN}>
-                View attendance
+                {t("View attendance")}
               </button>
             )}
             {onEdit && (
-              <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className={GHOST_BTN}>Edit</button>
+              <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className={GHOST_BTN}>{t("Edit")}</button>
             )}
             {onDelete && (
               <button
@@ -351,7 +362,7 @@ function ClassCard({
                 disabled={deleting}
                 className={DANGER_BTN + " disabled:cursor-not-allowed disabled:opacity-60"}
               >
-                {deleting ? "Deleting…" : "Delete"}
+                {deleting ? t("Deleting…") : t("Delete")}
               </button>
             )}
           </div>
@@ -362,11 +373,13 @@ function ClassCard({
         <div className="sm:shrink-0 sm:text-right">
           {canJoinNow ? (
             <button onClick={onJoin} disabled={joinDisabled} className={PRIMARY_BTN + " w-full sm:w-auto disabled:opacity-70"}>
-              {joining ? "Joining…" : isLive ? "Join Now" : "Join (opens soon)"}
+              {joining ? t("Joining…") : isLive ? t("Join Now") : t("Join (opens soon)")}
             </button>
           ) : (
             <p className="text-xs sm:text-right" style={{ color: MUTED }}>
-              Opens in <strong className="text-[var(--dark-teal)]">{msToCountdown(msUntil)}</strong>
+              {t.rich("Opens in {time}", {
+                time: <strong key="time" className="text-[var(--dark-teal)]">{msToCountdown(msUntil)}</strong>,
+              })}
             </p>
           )}
         </div>
@@ -378,7 +391,7 @@ function ClassCard({
             className="inline-block rounded-full px-3 py-1 text-xs font-bold"
             style={chipStyle(cls.attendance_status as AttendanceStatus)}
           >
-            {STATUS_LABEL[cls.attendance_status as AttendanceStatus]}
+            {t(STATUS_LABEL[cls.attendance_status as AttendanceStatus])}
           </span>
         </div>
       )}
@@ -387,19 +400,21 @@ function ClassCard({
 }
 
 function ArchivedTag() {
+  const t = useT();
   return (
     <span className="ml-2 rounded-full bg-[rgba(3,72,82,0.07)] px-2 py-0.5 text-[11px] font-bold" style={{ color: MUTED }}>
-      Archived
+      {t("Archived")}
     </span>
   );
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>Fetching live classes…</p>
+        <p style={S.label}>{t("Loading")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("Fetching live classes…")}</p>
       </div>
     </div>
   );

@@ -40,6 +40,8 @@ import { computeSectionStats } from "@/lib/section-stats";
 import { flattenGroups } from "@/lib/flatten-groups";
 import { CalculatorWindow } from "@/components/calculator-window";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 
 // ── PDF helper ────────────────────────────────────────────────────────────────
 // The report endpoints are bearer-token protected, so `window.open` cannot fetch
@@ -162,17 +164,18 @@ function getYouTubeEmbedUrl(url: string): string | null {
 
 // ── Timing breakdown ──────────────────────────────────────────────────────────
 
-function fmtTime(s: number): string {
+function fmtTime(s: number, t: Translate): string {
   const m   = Math.floor(s / 60);
   const sec = s % 60;
-  return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
+  return m > 0 ? t("{m}m {s}s", { m, s: sec }) : t("{s}s", { s: sec });
 }
 
 function TimingBreakdown({ questions, timings }: { questions: QuizAttemptQuestion[]; timings: TimingMap }) {
+  const t = useT();
   const rows: { label: string; seconds: number }[] = [];
   questions.forEach((q, i) => {
     rows.push({
-      label: `Q${i + 1}${q.group ? ` (part ${q.group.part}/${q.group.count})` : ""}`,
+      label: q.group ? t("Q{n} (part {part}/{count})", { n: i + 1, part: q.group.part, count: q.group.count }) : t("Q{n}", { n: i + 1 }),
       seconds: timings[q.snapshot_id] ?? 0,
     });
   });
@@ -186,9 +189,9 @@ function TimingBreakdown({ questions, timings }: { questions: QuizAttemptQuestio
     <div style={{ marginTop: "24px", padding: "20px 24px", background: "var(--color-surface-sunken)", borderRadius: "12px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "14px" }}>
         <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-muted)", margin: 0 }}>
-          Time per question
+          {t("Time per question")}
         </p>
-        <span style={{ fontSize: "13px", fontWeight: 700, color: "#08784a" }}>Total {fmtTime(total)}</span>
+        <span style={{ fontSize: "13px", fontWeight: 700, color: "#08784a" }}>{t("Total {time}", { time: fmtTime(total, t) })}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
         {rows.map((r) => (
@@ -198,7 +201,7 @@ function TimingBreakdown({ questions, timings }: { questions: QuizAttemptQuestio
               <div style={{ height: "100%", width: `${(r.seconds / max) * 100}%`, borderRadius: "100px", background: "var(--green)" }} />
             </div>
             <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text-muted)", width: "64px", textAlign: "right", flexShrink: 0 }}>
-              {fmtTime(r.seconds)}
+              {fmtTime(r.seconds, t)}
             </span>
           </div>
         ))}
@@ -220,6 +223,12 @@ export default function QuizTakingPage() {
   // account's own pending submits back — IndexedDB is shared per browser.
   const { userId: clerkUserId } = useAuth();
   const invalidate = useInvalidate();
+  const t = useT();
+  // Handlers registered by effects run later than the render that created them;
+  // reading the translator through a ref keeps them in the current language
+  // without making the effects depend on it.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [attempt, setAttempt] = useState<StartedAttempt | null>(null);
@@ -319,9 +328,9 @@ export default function QuizTakingPage() {
       e.stopPropagation();
       const targetHref = href;
       askConfirm({
-        title: "Leave this quiz?",
-        body: "Your answers are saved, but the timer keeps running and this counts against your attempt.",
-        confirmLabel: "Leave Quiz",
+        title: tRef.current("Leave this quiz?"),
+        body: tRef.current("Your answers are saved, but the timer keeps running and this counts against your attempt."),
+        confirmLabel: tRef.current("Leave Quiz"),
         onConfirm: () => {
           leavingRef.current = true;
           if (beforeUnloadRef.current) window.removeEventListener("beforeunload", beforeUnloadRef.current);
@@ -334,9 +343,9 @@ export default function QuizTakingPage() {
       if (leavingRef.current) return;
       window.history.pushState(null, "", window.location.href);
       askConfirm({
-        title: "Leave this quiz?",
-        body: "Your answers are saved, but the timer keeps running and this counts against your attempt.",
-        confirmLabel: "Leave Quiz",
+        title: tRef.current("Leave this quiz?"),
+        body: tRef.current("Your answers are saved, but the timer keeps running and this counts against your attempt."),
+        confirmLabel: tRef.current("Leave Quiz"),
         onConfirm: () => {
           leavingRef.current = true;
           if (beforeUnloadRef.current) window.removeEventListener("beforeunload", beforeUnloadRef.current);
@@ -536,7 +545,7 @@ export default function QuizTakingPage() {
     hasLoadedRef.current = true;
 
     if (!hasEffectiveSelfScope(userData.permissions)) {
-      setError("Quiz attempts require your own learning scope.");
+      setError(msg("Quiz attempts require your own learning scope."));
       setPhase("error");
       return;
     }
@@ -555,7 +564,7 @@ export default function QuizTakingPage() {
 
         setPhase("intro");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load quiz.");
+        setError(err instanceof Error ? err.message : msg("Failed to load quiz."));
         setPhase("error");
       }
     }
@@ -570,7 +579,7 @@ export default function QuizTakingPage() {
         try {
           await document.documentElement.requestFullscreen();
         } catch {
-          setError("Fullscreen is required for this quiz but the browser blocked it. Please allow fullscreen and try again.");
+          setError(msg("Fullscreen is required for this quiz but the browser blocked it. Please allow fullscreen and try again."));
           setPhase("error");
           return;
         }
@@ -620,7 +629,7 @@ export default function QuizTakingPage() {
       }
       setPhase("taking");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start attempt.");
+      setError(err instanceof Error ? err.message : msg("Failed to start attempt."));
       setPhase("error");
     }
   }
@@ -678,7 +687,7 @@ export default function QuizTakingPage() {
       setTimeout(() => { suppressFsExitRef.current = false; }, 500);
       setPhase("result");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit quiz.");
+      setError(err instanceof Error ? err.message : msg("Failed to submit quiz."));
       if (isTerminalSubmitError(err)) {
         // Terminal: the attempt was discarded (expired with nothing answered),
         // reset, or already submitted (e.g. by the server's finalize job).
@@ -703,7 +712,7 @@ export default function QuizTakingPage() {
     try {
       openPdf(await downloadStudentTestReportPdf("me", quizId));
     } catch (e) {
-      setReportError(e instanceof Error ? e.message : "Failed to download report.");
+      setReportError(e instanceof Error ? e.message : msg("Failed to download report."));
     } finally {
       setDownloadingReport(false);
     }
@@ -722,12 +731,12 @@ export default function QuizTakingPage() {
       : attempt.questions;
     const localStats = computeSectionStats(sectionQs, answers, flagged);
     const body = localStats.unanswered > 0
-      ? `This section has ${localStats.unanswered} unanswered question(s). Submit anyway? You won't be able to return.`
-      : "Submit this section? You won't be able to return to it.";
+      ? tRef.current("This section has {count} unanswered question(s). Submit anyway? You won't be able to return.", { count: localStats.unanswered })
+      : tRef.current("Submit this section? You won't be able to return to it.");
     askConfirm({
-      title: "Submit Section?",
+      title: tRef.current("Submit Section?"),
       body,
-      confirmLabel: "Submit Section",
+      confirmLabel: tRef.current("Submit Section"),
       onConfirm: () => { void doAdvance(); },
     });
 
@@ -799,7 +808,7 @@ export default function QuizTakingPage() {
           setPhase("result");
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to advance section.");
+        setError(err instanceof Error ? err.message : msg("Failed to advance section."));
         retrySubmitRef.current = () => { void doAdvance(); };
         setPhase("error");
       } finally {
@@ -826,7 +835,7 @@ export default function QuizTakingPage() {
   if (phase === "loading" || userLoading) {
     return (
       <div style={{ ...pageCentered, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-        <p style={subtext}>Loading…</p>
+        <p style={subtext}>{t("Loading…")}</p>
       </div>
     );
   }
@@ -835,21 +844,21 @@ export default function QuizTakingPage() {
     return (
       <div style={pageCentered}>
         <div style={card}>
-          <p style={{ ...heading, color: "#b83232" }}>Error</p>
-          <p style={subtext}>{error}</p>
+          <p style={{ ...heading, color: "#b83232" }}>{t("Error")}</p>
+          <p style={subtext}>{error && t(error)}</p>
           {retrySubmitRef.current && (
             <button
               onClick={() => { const fn = retrySubmitRef.current; if (fn) fn(); }}
               style={primaryBtn}
             >
-              Retry Submit
+              {t("Retry Submit")}
             </button>
           )}
           <button
             onClick={() => router.push(getBackHref(from, "/dashboard/assessments"))}
             style={retrySubmitRef.current ? secondaryBtn : primaryBtn}
           >
-            Go back
+            {t("Go back")}
           </button>
         </div>
       </div>
@@ -866,24 +875,24 @@ export default function QuizTakingPage() {
     return (
       <div style={pageCentered}>
         <BackLink fallback="/dashboard/assessments" style={{ ...secondaryBtn, textDecoration: "none", marginBottom: "20px" }}>
-          <ArrowLeft size={16} aria-hidden="true" />Back to Quizzes
+          <ArrowLeft size={16} aria-hidden="true" />{t("Back to Quizzes")}
         </BackLink>
         <div style={card}>
           <p style={{ ...subtext, marginBottom: "6px" }}>
-            {quiz.quiz_type === "MODULE_TEST" ? "Module Quiz" : "Global Quiz"}
+            {quiz.quiz_type === "MODULE_TEST" ? t("Module Quiz") : t("Global Quiz")}
           </p>
           <h1 style={heading}>{quiz.title}</h1>
           <div style={{ marginTop: "16px", display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {quiz.duration_minutes && <span style={pill}><Clock size={12} aria-hidden="true" />{quiz.duration_minutes} min</span>}
+            {quiz.duration_minutes && <span style={pill}><Clock size={12} aria-hidden="true" />{t("{n} min", { n: quiz.duration_minutes })}</span>}
             {quiz.max_attempts != null && quiz.max_attempts > 0 && (
               <span style={pill}>
-                {attemptsUsed}/{quiz.max_attempts} attempt{quiz.max_attempts !== 1 ? "s" : ""} used
+                {t.n(quiz.max_attempts, "{used}/{count} attempt used", "{used}/{count} attempts used", { used: attemptsUsed })}
               </span>
             )}
             {quiz.pass_threshold_percent && (
-              <span style={pill}>Pass: {quiz.pass_threshold_percent}%</span>
+              <span style={pill}>{t("Pass: {pct}%", { pct: quiz.pass_threshold_percent })}</span>
             )}
-            <span style={pill}>{questionCount} question{questionCount !== 1 ? "s" : ""}</span>
+            <span style={pill}>{t.n(questionCount, "{count} question", "{count} questions")}</span>
           </div>
 
           {quiz.description != null && quiz.description.trim() !== "" && (
@@ -896,7 +905,7 @@ export default function QuizTakingPage() {
               borderRadius: "8px",
             }}>
               <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-muted)", margin: "0 0 8px" }}>
-                Test instructions
+                {t("Test instructions")}
               </p>
               <MathContent html={quiz.description} style={{ fontSize: "14px", lineHeight: 1.7, color: "var(--color-text)" }} />
             </div>
@@ -905,8 +914,8 @@ export default function QuizTakingPage() {
           {canAttempt && !!quiz.duration_minutes && (
             <p style={{ ...subtext, marginTop: "20px", fontWeight: 600, color: attemptTimeIsUp ? "#b83232" : undefined }}>
               {attemptTimeIsUp
-                ? "Time ran out on the attempt you started earlier. Your saved answers will be submitted now; if nothing was answered, the attempt is discarded and you can start again."
-                : "The timer starts when you press Start and keeps running even if you close this page or lock your phone. When it ends, your answers are submitted automatically."}
+                ? t("Time ran out on the attempt you started earlier. Your saved answers will be submitted now; if nothing was answered, the attempt is discarded and you can start again.")
+                : t("The timer starts when you press Start and keeps running even if you close this page or lock your phone. When it ends, your answers are submitted automatically.")}
             </p>
           )}
 
@@ -917,21 +926,21 @@ export default function QuizTakingPage() {
             if (fsBlockMobile) {
               return (
                 <p style={{ ...subtext, marginTop: "20px", color: "#b83232", fontWeight: 600 }}>
-                  This quiz requires fullscreen mode, which isn&apos;t supported on this device. Please use a desktop browser (Chrome / Edge / Firefox) to take this quiz.
+                  {t("This quiz requires fullscreen mode, which isn't supported on this device. Please use a desktop browser (Chrome / Edge / Firefox) to take this quiz.")}
                 </p>
               );
             }
             return exhausted && !incompleteAttempt ? (
               <p style={{ ...subtext, marginTop: "20px", color: "#b83232" }}>
-                You have used all available attempts for this quiz.
+                {t("You have used all available attempts for this quiz.")}
               </p>
             ) : (
               <button onClick={handleStart} style={{ ...primaryBtn, marginTop: "20px" }}>
                 {incompleteAttempt
-                  ? attemptTimeIsUp ? "Submit My Answers" : "Resume Attempt"
+                  ? attemptTimeIsUp ? t("Submit My Answers") : t("Resume Attempt")
                   : attemptsUsed > 0
-                    ? "Retake Quiz"
-                    : "Start Quiz"} <ArrowRight size={16} aria-hidden="true" />
+                    ? t("Retake Quiz")
+                    : t("Start Quiz")} <ArrowRight size={16} aria-hidden="true" />
               </button>
             );
           })()}
@@ -939,24 +948,24 @@ export default function QuizTakingPage() {
           {pastAttempts.length > 0 && (
             <div style={{ marginTop: "28px", borderTop: "1px solid var(--color-border)", paddingTop: "20px" }}>
               <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-muted)", marginBottom: "12px" }}>
-                Past attempts
+                {t("Past attempts")}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 {pastAttempts.map((a) => {
                   const pct = a.score != null && a.max_score ? Math.round((a.score / a.max_score) * 100) : null;
-                  const date = a.submitted_at ? new Date(a.submitted_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+                  const date = a.submitted_at ? new Date(a.submitted_at).toLocaleDateString(t.dateLocale("en-IN"), { day: "numeric", month: "short", year: "numeric" }) : "—";
                   return (
                     <div key={a.id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-lg" style={{ background: "var(--color-surface-sunken)" }}>
                       <div className="flex-1">
                         <p className="m-0 text-[14px] font-semibold" style={{ color: "var(--color-text)" }}>
-                          Attempt {a.attempt_number} — {a.score ?? "?"}/{a.max_score ?? "?"}{pct !== null ? ` (${pct}%)` : ""}
+                          {t("Attempt {n} — {score}/{max}{pct}", { n: a.attempt_number, score: a.score ?? "?", max: a.max_score ?? "?", pct: pct !== null ? ` (${pct}%)` : "" })}
                         </p>
                         <p className="mt-1 mb-0 text-[12px]" style={{ color: "var(--color-text-muted)" }}>{date}</p>
                       </div>
                       <div className="flex items-center flex-wrap gap-2 mt-2 sm:mt-0">
                         {a.passed !== null && (
                           <span style={{ fontSize: "12px", fontWeight: 600, padding: "3px 8px", borderRadius: "6px", background: a.passed ? "rgba(10,190,98,0.1)" : "rgba(184,50,50,0.1)", color: a.passed ? "#08784a" : "#b83232" }}>
-                            {a.passed ? "Passed" : "Failed"}
+                            {a.passed ? t("Passed") : t("Failed")}
                           </span>
                         )}
                         <span style={{
@@ -967,14 +976,14 @@ export default function QuizTakingPage() {
                           background: a.counts_toward_grade ? "rgba(10,190,98,0.1)" : "var(--color-surface)",
                           color:      a.counts_toward_grade ? "#08784a" : "var(--color-text-muted)",
                         }}>
-                          {a.counts_toward_grade ? "Counted" : "Practice"}
+                          {a.counts_toward_grade ? t("Counted") : t("Practice")}
                         </span>
                         {quiz?.show_answers_after && (
                           <button
                             onClick={() => router.push(withFrom(`/dashboard/quiz/${quizId}/review/${a.id}`, currentUrl))}
                             style={{ ...secondaryBtn, minHeight: "36px", padding: "4px 12px", fontSize: "13px" }}
                           >
-                            Review <ArrowRight size={14} aria-hidden="true" />
+                            {t("Review")} <ArrowRight size={14} aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -1002,13 +1011,14 @@ export default function QuizTakingPage() {
                 borderRadius: "50%",
                 animation: "spin 1s linear infinite",
               }} />
-              <p style={{ ...heading, margin: 0, textAlign: "center" }}>Submitting your quiz…</p>
+              <p style={{ ...heading, margin: 0, textAlign: "center" }}>{t("Submitting your quiz…")}</p>
               <p style={{ ...subtext, margin: 0, textAlign: "center", maxWidth: "420px", lineHeight: 1.6 }}>
-                We&apos;re saving your answers and grading the attempt. Please don&apos;t close this tab — this should only take a few seconds.
+                {t("We're saving your answers and grading the attempt. Please don't close this tab — this should only take a few seconds.")}
               </p>
             </div>
           </div>
         </div>
+        {/* i18n-ignore */}
         <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
       </div>
     );
@@ -1041,24 +1051,24 @@ export default function QuizTakingPage() {
     const timerIsLow = timeRemaining !== null && timeRemaining < 60;
 
     function buildFinalSubmitPrompt(): string {
-      if (!attempt) return "Submit this quiz?";
+      if (!attempt) return t("Submit this quiz?");
       if (quiz?.is_sectioned) {
         const sectionLines: string[] = [];
         for (const s of sections) {
           const qs = attempt.questions.filter((q) => q.section_id === s.section_id);
           const ss = computeSectionStats(qs, answers, flagged);
-          if (ss.unanswered > 0) sectionLines.push(`  • ${s.title}: ${ss.unanswered} unanswered`);
+          if (ss.unanswered > 0) sectionLines.push(t("  • {title}: {count} unanswered", { title: s.title, count: ss.unanswered }));
         }
         if (sectionLines.length > 0) {
-          return "You have unanswered questions:\n\n" + sectionLines.join("\n") + "\n\nSubmit anyway? You cannot change your answers after submitting.";
+          return t("You have unanswered questions:") + "\n\n" + sectionLines.join("\n") + "\n\n" + t("Submit anyway? You cannot change your answers after submitting.");
         }
       } else {
         const gs = computeSectionStats(attempt.questions, answers, flagged);
         if (gs.unanswered > 0) {
-          return `You have ${gs.unanswered} unanswered question(s). Submit anyway? You cannot change your answers after submitting.`;
+          return t("You have {count} unanswered question(s). Submit anyway? You cannot change your answers after submitting.", { count: gs.unanswered });
         }
       }
-      return "Submit this quiz? You cannot change your answers after submitting.";
+      return t("Submit this quiz? You cannot change your answers after submitting.");
     }
 
     return (
@@ -1076,9 +1086,9 @@ export default function QuizTakingPage() {
             display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column",
             color: "#fff", padding: "40px", textAlign: "center",
           }}>
-            <h2 style={{ fontSize: "28px", fontWeight: 700, margin: 0, marginBottom: "16px" }}>Fullscreen Exited</h2>
+            <h2 style={{ fontSize: "28px", fontWeight: 700, margin: 0, marginBottom: "16px" }}>{t("Fullscreen Exited")}</h2>
             <p style={{ fontSize: "16px", margin: 0, marginBottom: "24px", maxWidth: "500px", lineHeight: 1.6 }}>
-              This quiz requires fullscreen mode. The exit has been logged. Return to fullscreen to continue.
+              {t("This quiz requires fullscreen mode. The exit has been logged. Return to fullscreen to continue.")}
             </p>
             <button
               onClick={async () => {
@@ -1090,7 +1100,7 @@ export default function QuizTakingPage() {
                 fontSize: "15px", fontWeight: 600, border: "1px solid #fff", cursor: "pointer",
               }}
             >
-              Return to Fullscreen
+              {t("Return to Fullscreen")}
             </button>
           </div>
         )}
@@ -1101,16 +1111,16 @@ export default function QuizTakingPage() {
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>
             <div style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "12px", padding: "clamp(16px, 4vw, 24px)", maxWidth: "420px", width: "90%" }}>
-              <p style={{ fontSize: "18px", fontWeight: 700, color: "var(--color-text)", margin: "0 0 12px" }}>Reload this page?</p>
+              <p style={{ fontSize: "18px", fontWeight: 700, color: "var(--color-text)", margin: "0 0 12px" }}>{t("Reload this page?")}</p>
               <p style={{ fontSize: "14px", color: "var(--color-text-muted)", margin: "0 0 24px", lineHeight: 1.6 }}>
-                Your answers are <strong>saved automatically</strong>. You can safely reload — your progress will be restored.
+                {t.rich("Your answers are {saved}. You can safely reload — your progress will be restored.", { saved: <strong>{t("saved automatically")}</strong> })}
               </p>
               <div style={{ display: "flex", gap: "12px" }}>
                 <button
                   onClick={() => setShowReloadWarning(false)}
                   style={{ ...primaryBtn, flex: 1 }}
                 >
-                  Stay on page
+                  {t("Stay on page")}
                 </button>
                 <button
                   onClick={() => {
@@ -1119,7 +1129,7 @@ export default function QuizTakingPage() {
                   }}
                   style={{ ...secondaryBtn, flex: 1 }}
                 >
-                  Reload anyway
+                  {t("Reload anyway")}
                 </button>
               </div>
             </div>
@@ -1151,7 +1161,7 @@ export default function QuizTakingPage() {
                   onClick={() => setConfirmModal(null)}
                   style={secondaryBtn}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={() => {
@@ -1168,12 +1178,12 @@ export default function QuizTakingPage() {
           </div>
         )}
         <QuizExam
-          title={quiz?.title ?? "Quiz"}
-          badge={`Attempt #${attempt.attempt_number}`}
+          title={quiz?.title ?? t("Quiz")}
+          badge={t("Attempt #{n}", { n: attempt.attempt_number })}
           timer={quiz?.sequential_sections && sectionRemaining != null
             ? `${Math.floor(sectionRemaining / 60)}:${(sectionRemaining % 60).toString().padStart(2, "0")}`
             : timerStr}
-          timerLabel={quiz?.sequential_sections && sectionRemaining != null ? "Section time left" : timeLimitSeconds ? "Time left" : "Time elapsed"}
+          timerLabel={quiz?.sequential_sections && sectionRemaining != null ? t("Section time left") : timeLimitSeconds ? t("Time left") : t("Time elapsed")}
           timerIsLow={quiz?.sequential_sections && sectionRemaining != null ? sectionRemaining < 60 : timerIsLow}
           questions={questions}
           currentIdx={safeIdx}
@@ -1193,19 +1203,19 @@ export default function QuizTakingPage() {
             setCurrentIdx(index);
             setVisited(prev => new Set(prev).add(questions[index].snapshot_id));
           }}
-          nextLabel={!quiz?.sequential_sections && isSectionLast && nextSectionFirstIdx >= 0 ? "Save & Next Section" : "Save & Next"}
+          nextLabel={!quiz?.sequential_sections && isSectionLast && nextSectionFirstIdx >= 0 ? t("Save & Next Section") : t("Save & Next")}
           onSubmit={() => {
             if (quiz?.sequential_sections) { void handleAdvanceSection(); return; }
-            askConfirm({ title: "Submit Quiz?", body: buildFinalSubmitPrompt(), confirmLabel: "Submit Quiz", onConfirm: () => { void handleSubmit(); } });
+            askConfirm({ title: t("Submit Quiz?"), body: buildFinalSubmitPrompt(), confirmLabel: t("Submit Quiz"), onConfirm: () => { void handleSubmit(); } });
           }}
-          submitLabel={submitting || advancingSection ? "Submitting…" : quiz?.sequential_sections
-            ? currentSectionIdx != null && currentSectionIdx >= sections.length - 1 ? "Submit Final Section" : "Submit Section"
-            : "Submit Quiz"}
+          submitLabel={submitting || advancingSection ? t("Submitting…") : quiz?.sequential_sections
+            ? currentSectionIdx != null && currentSectionIdx >= sections.length - 1 ? t("Submit Final Section") : t("Submit Section")
+            : t("Submit Quiz")}
           busy={submitting || advancingSection}
           renderReportButton={(snapshotId) => <ReportQuestionButton snapshotId={snapshotId}
             alreadyReported={reportedSnapshots.has(snapshotId)}
             onReported={() => setReportedSnapshots(prev => new Set(prev).add(snapshotId))} />}
-          tools={<button type="button" className={examStyles.tool} onClick={() => setCalcOpen(open => !open)} aria-expanded={calcOpen} aria-label="Toggle calculator">Calculator</button>}
+          tools={<button type="button" className={examStyles.tool} onClick={() => setCalcOpen(open => !open)} aria-expanded={calcOpen} aria-label={t("Toggle calculator")}>{t("Calculator")}</button>}
           sections={quiz?.is_sectioned && sections.length > 0 ? sections.map((s, i) => {
             const active = quiz.sequential_sections ? currentSectionIdx === i : currentSectionId === s.section_id;
             const locked = !!quiz.sequential_sections && currentSectionIdx !== i;
@@ -1218,7 +1228,7 @@ export default function QuizTakingPage() {
                 if (index >= 0) { setCurrentIdx(index); setVisited(prev => new Set(prev).add(questions[index].snapshot_id)); }
               }}>
               {s.title}{stats.total > 0 && <small>{stats.answered}/{stats.total}</small>}
-              {locked && <small>{currentSectionIdx != null && i < currentSectionIdx ? "Completed" : "Locked"}</small>}
+              {locked && <small>{currentSectionIdx != null && i < currentSectionIdx ? t("Completed") : t("Locked")}</small>}
             </button>;
           }) : undefined}
         />
@@ -1233,7 +1243,7 @@ export default function QuizTakingPage() {
       <div style={pageCentered}>
         <div style={card}>
           <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-muted)", marginBottom: "12px" }}>
-            Quiz complete
+            {t("Quiz complete")}
           </p>
           <h1 style={{ ...heading, fontSize: "24px" }}>{quiz?.title}</h1>
 
@@ -1249,7 +1259,7 @@ export default function QuizTakingPage() {
                 fontSize: "18px", fontWeight: 700, marginTop: "12px",
                 color: result.passed ? "#08784a" : "#b83232",
               }}>
-                {result.passed ? "Passed" : "Not Passed"}
+                {result.passed ? t("Passed") : t("Not Passed")}
               </p>
             )}
           </div>
@@ -1259,7 +1269,7 @@ export default function QuizTakingPage() {
           {explanations.length > 0 && (
             <div style={{ marginTop: "28px" }}>
               <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-muted)", margin: "0 0 16px" }}>
-                Explanation Videos ({explanations.length} wrong answer{explanations.length !== 1 ? "s" : ""})
+                {t.n(explanations.length, "Explanation Videos ({count} wrong answer)", "Explanation Videos ({count} wrong answers)")}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                 {explanations.map((ex, i) => {
@@ -1268,7 +1278,7 @@ export default function QuizTakingPage() {
                   return (
                     <div key={ex.snapshot_id} style={{ padding: "16px", background: "var(--color-danger-surface)", borderRadius: "12px", border: "1px solid rgba(184,50,50,0.15)" }}>
                       <p style={{ margin: "0 0 10px", fontSize: "13px", fontWeight: 600, color: "#b83232" }}>
-                        Wrong answer #{i + 1}
+                        {t("Wrong answer #{n}", { n: i + 1 })}
                       </p>
                       <MathContent html={ex.content_html} style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-text)", marginBottom: "12px", lineHeight: 1.5 }} />
                       <div style={{ position: "relative", paddingBottom: "56.25%", height: 0, borderRadius: "8px", overflow: "hidden" }}>
@@ -1288,14 +1298,14 @@ export default function QuizTakingPage() {
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-3 mt-6">
             <button onClick={() => router.push(getBackHref(from, "/dashboard/assessments"))} style={primaryBtn}>
-              Back to Quizzes
+              {t("Back to Quizzes")}
             </button>
             {result.show_answers_after && (
               <button
                 onClick={() => router.push(withFrom(`/dashboard/quiz/${quizId}/review/${result.attempt_id}`, currentUrl))}
                 style={secondaryBtn}
               >
-                Review Answers <ArrowRight size={16} aria-hidden="true" />
+                {t("Review Answers")} <ArrowRight size={16} aria-hidden="true" />
               </button>
             )}
             <button
@@ -1307,14 +1317,14 @@ export default function QuizTakingPage() {
                 cursor: downloadingReport ? "default" : "pointer",
               }}
             >
-              {downloadingReport ? "Preparing…" : "Download report (PDF)"}
+              {downloadingReport ? t("Preparing…") : t("Download report (PDF)")}
             </button>
             {userData?.user?.programme === "PG" && (
               <button
                 onClick={() => router.push(withFrom(`/dashboard/quiz/${quizId}/leaderboard`, currentUrl))}
                 style={secondaryBtn}
               >
-                Leaderboard
+                {t("Leaderboard")}
               </button>
             )}
             {quiz?.first_attempt_counts ? (
@@ -1322,16 +1332,16 @@ export default function QuizTakingPage() {
                 onClick={() => router.push(withFrom(`/dashboard/quiz/${quizId}/practice`, currentUrl))}
                 style={secondaryBtn}
               >
-                Practice again
+                {t("Practice again")}
               </button>
             ) : quiz?.max_attempts == null || quiz?.max_attempts <= 0 || attemptsUsed + 1 < quiz.max_attempts ? (
               <button onClick={() => { setAttemptsUsed((n) => n + 1); setPhase("intro"); }} style={secondaryBtn}>
-                Retake Quiz
+                {t("Retake Quiz")}
               </button>
             ) : null}
           </div>
           {reportError && (
-            <p style={{ color: "#b83232", fontSize: "13px", margin: "12px 0 0" }}>{reportError}</p>
+            <p style={{ color: "#b83232", fontSize: "13px", margin: "12px 0 0" }}>{t(reportError)}</p>
           )}
         </div>
       </div>

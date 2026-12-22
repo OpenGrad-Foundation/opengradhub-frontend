@@ -1,4 +1,5 @@
 import type { TrackerField, TrackerGridRow } from "@/lib/tracker-api";
+import { english, type Translate } from "@/lib/i18n/core";
 import type { FilterDef, RangeValue } from "./spec";
 
 /**
@@ -78,10 +79,10 @@ function matchRange(field: TrackerField, row: TrackerGridRow, range: RangeValue)
  * One `FilterDef` per column. Keys are namespaced `f.<field_key>` so a field named
  * `q` or `status` cannot collide with a built-in filter of the same name.
  */
-export function fieldFilterDefs(columns: TrackerField[]): FilterDef<TrackerGridRow>[] {
+export function fieldFilterDefs(columns: TrackerField[], t: Translate = english): FilterDef<TrackerGridRow>[] {
   return columns.map((field) => {
     const key = `f.${field.field_key}`;
-    const base = { key, urlKey: key, apiKey: key, label: field.label };
+    const base = { key, urlKey: key, apiKey: key, label: field.label, literal: true };
 
     if (field.field_type === "number" || field.field_type === "date") {
       return {
@@ -93,13 +94,13 @@ export function fieldFilterDefs(columns: TrackerField[]): FilterDef<TrackerGridR
     }
 
     const options = field.field_type === "boolean"
-      ? [{ value: encode("true"), label: "Yes" }, { value: encode("false"), label: "No" }]
+      ? [{ value: encode("true"), label: t("Yes") }, { value: encode("false"), label: t("No") }]
       : (field.options ?? []).map((o) => ({ value: encode(o), label: o }));
 
     return {
       ...base,
       kind: options.length ? ("select" as const) : ("text" as const),
-      options: options.length ? [...options, { value: EMPTY_TOKEN, label: "(not filled)" }] : undefined,
+      options: options.length ? [...options, { value: EMPTY_TOKEN, label: t("(not filled)") }] : undefined,
       match: (row: TrackerGridRow, value: NonNullable<unknown>) =>
         matchScalar(field, row, String(value)),
     };

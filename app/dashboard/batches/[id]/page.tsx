@@ -44,10 +44,13 @@ import { normState } from "@/lib/geo";
 import { useBatch } from "@/lib/queries/batches";
 import { Tabs, type TabDef } from "@/app/dashboard/_components/Tabs";
 import { BatchForm } from "../BatchForm";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function BatchDetailPage() {
+  const t = useT();
   const { id: batchId } = useParams<{ id: string }>();
   const router = useRouter();
   const invalidate = useInvalidate();
@@ -65,19 +68,19 @@ export default function BatchDetailPage() {
   const [addTestOpen, setAddTestOpen] = useState(false);
 
   const [toast, setToast] = useState<string | null>(null);
-  const showToast = (msg: string) => {
-    setToast(msg);
+  const showToast = (message: string) => {
+    setToast(message);
     setTimeout(() => setToast(null), 3500);
   };
 
   // The modal stays open ("Adding…") until the batch has re-read, so it never
   // closes onto the old list. invalidate() already refetches this batch;
   // cancelRefetch:false joins that request instead of firing a second one.
-  const afterAdd = (close: () => void, ...domains: Parameters<typeof invalidate>) => async (msg: string) => {
+  const afterAdd = (close: () => void, ...domains: Parameters<typeof invalidate>) => async (message: string) => {
     invalidate(...domains);
     await refetch({ cancelRefetch: false });
     close();
-    showToast(msg);
+    showToast(message);
   };
 
   const canEnrol = has(PERM.batches.enrol);
@@ -89,7 +92,7 @@ export default function BatchDetailPage() {
   async function handleDelete() {
     if (!batch) return;
     const ok = window.confirm(
-      `Delete batch "${batch.name}"? Only possible when no students are enrolled. This cannot be undone.`,
+      t('Delete batch "{name}"? Only possible when no students are enrolled. This cannot be undone.', { name: batch.name }),
     );
     if (!ok) return;
     setDeleting(true);
@@ -98,7 +101,7 @@ export default function BatchDetailPage() {
       invalidate('batches');
       router.push("/dashboard/batches");
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Failed to delete batch.");
+      setGlobalError(e instanceof Error ? e.message : msg("Failed to delete batch."));
       setDeleting(false);
     }
   }
@@ -108,9 +111,9 @@ export default function BatchDetailPage() {
     return (
       <Shell>
         <div style={glassCard}>
-          <p style={labelSt}>Access Denied</p>
+          <p style={labelSt}>{t("Access Denied")}</p>
           <p style={{ ...headingSt, marginTop: "12px", fontSize: "18px" }}>
-            You do not have permission to view batches.
+            {t("You do not have permission to view batches.")}
           </p>
         </div>
       </Shell>
@@ -121,7 +124,7 @@ export default function BatchDetailPage() {
       <Shell>
         <div style={glassCard}>
           <p style={{ color: "#e53e3e", fontWeight: 600 }}>
-            {error instanceof Error ? error.message : "Batch not found."}
+            {t(error instanceof Error ? error.message : "Batch not found.")}
           </p>
         </div>
       </Shell>
@@ -133,14 +136,14 @@ export default function BatchDetailPage() {
   const tabs: TabDef[] = [
     {
       key: "students",
-      label: "Students",
+      label: t("Students"),
       panel: (
         <Section
-          title="Students in this Batch"
+          title={t("Students in this Batch")}
           action={canEnrol && !archived ? (
             <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={() => setBulkRollOpen(true)} style={primaryBtn}>Bulk Upload</button>
-              <button onClick={() => setAddMembersOpen(true)} style={primaryBtn}>+ Add Students</button>
+              <button onClick={() => setBulkRollOpen(true)} style={primaryBtn}>{t("Bulk Upload")}</button>
+              <button onClick={() => setAddMembersOpen(true)} style={primaryBtn}>{t("+ Add Students")}</button>
             </div>
           ) : undefined}
         >
@@ -156,36 +159,36 @@ export default function BatchDetailPage() {
     },
     {
       key: "courses",
-      label: "Courses",
+      label: t("Courses"),
       panel: (
         <Section
-          title="Courses"
+          title={t("Courses")}
           action={canAssign && !archived ? (
-            <button onClick={() => setAddCourseOpen(true)} style={primaryBtn}>+ Add Course</button>
+            <button onClick={() => setAddCourseOpen(true)} style={primaryBtn}>{t("+ Add Course")}</button>
           ) : undefined}
         >
           {batch.courses.length === 0 ? (
-            <EmptyHint text="No courses assigned yet." />
+            <EmptyHint text={t("No courses assigned yet.")} />
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               {batch.courses.map((c) => (
                 <ContentRow
                   key={c.id}
                   title={c.title}
-                  meta={`${c.programme_type} · ${c.status}`}
+                  meta={`${c.programme_type} · ${t(c.status)}`}
                   badge={!c.is_direct && c.via_bundles.length > 0
-                    ? `via ${c.via_bundles.join(", ")}`
+                    ? t("via {bundles}", { bundles: c.via_bundles.join(", ") })
                     : undefined}
                   // Bundle-derived courses are detached by removing the bundle,
                   // so they carry no per-course remove control.
                   onRemove={canAssign && !archived && c.is_direct ? async () => {
-                    if (!confirm(`Remove "${c.title}" from this batch? Members lose access unless granted elsewhere.`)) return;
+                    if (!confirm(t('Remove "{title}" from this batch? Members lose access unless granted elsewhere.', { title: c.title }))) return;
                     try {
                       await removeCourseFromBatch(batchId, c.id);
                       invalidate('batches');
                       void refetch();
                     } catch (e) {
-                      setGlobalError(e instanceof Error ? e.message : "Failed to remove course.");
+                      setGlobalError(e instanceof Error ? e.message : msg("Failed to remove course."));
                     }
                   } : undefined}
                 />
@@ -197,32 +200,32 @@ export default function BatchDetailPage() {
     },
     {
       key: "bundles",
-      label: "Bundles",
+      label: t("Bundles"),
       panel: (
         <Section
-          title="Bundles"
+          title={t("Bundles")}
           action={canAssign && !archived ? (
-            <button onClick={() => setAddBundleOpen(true)} style={primaryBtn}>+ Add Bundle</button>
+            <button onClick={() => setAddBundleOpen(true)} style={primaryBtn}>{t("+ Add Bundle")}</button>
           ) : undefined}
         >
           {batch.bundles.length === 0 ? (
-            <EmptyHint text="No bundles assigned yet." />
+            <EmptyHint text={t("No bundles assigned yet.")} />
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               {batch.bundles.map((b) => (
                 <ContentRow
                   key={b.id}
                   title={b.name}
-                  meta={`${b.course_count} course${b.course_count !== 1 ? "s" : ""}`}
+                  meta={t.n(b.course_count, "{count} course", "{count} courses", { count: b.course_count })}
                   href={withFrom(`/dashboard/bundles/${b.id}`, currentUrl)}
                   onRemove={canAssign && !archived ? async () => {
-                    if (!confirm(`Remove bundle "${b.name}" from this batch? Members lose its courses unless granted elsewhere.`)) return;
+                    if (!confirm(t('Remove bundle "{name}" from this batch? Members lose its courses unless granted elsewhere.', { name: b.name }))) return;
                     try {
                       await removeBundleFromBatch(batchId, b.id);
                       invalidate('batches', 'bundles');
                       void refetch();
                     } catch (e) {
-                      setGlobalError(e instanceof Error ? e.message : "Failed to remove bundle.");
+                      setGlobalError(e instanceof Error ? e.message : msg("Failed to remove bundle."));
                     }
                   } : undefined}
                 />
@@ -234,12 +237,12 @@ export default function BatchDetailPage() {
     },
     {
       key: "quizzes",
-      label: "Quizzes",
+      label: t("Quizzes"),
       panel: (
         <Section
-          title="Quizzes"
+          title={t("Quizzes")}
           action={canAssign && !archived ? (
-            <button onClick={() => setAddTestOpen(true)} style={primaryBtn}>+ Add Quiz</button>
+            <button onClick={() => setAddTestOpen(true)} style={primaryBtn}>{t("+ Add Quiz")}</button>
           ) : undefined}
         >
           <TestList
@@ -257,27 +260,27 @@ export default function BatchDetailPage() {
   if (canEdit) {
     tabs.push({
       key: "settings",
-      label: "Settings",
+      label: t("Settings"),
       panel: (
         <>
-          <Section title="Batch Details">
+          <Section title={t("Batch Details")}>
             {/* Remounts when the saved record changes so the fields never show
                 a stale draft after a refetch. */}
             <BatchForm
               key={[batch.id, batch.name, batch.status, batch.school_id ?? "", batch.programme_type ?? "", batch.starts_on ?? "", batch.ends_on ?? ""].join("|")}
               mode="edit"
               batch={batch}
-              submitLabel="Save settings"
-              onSaved={() => { void refetch(); showToast("Batch updated."); }}
+              submitLabel={t("Save settings")}
+              onSaved={() => { void refetch(); showToast(t("Batch updated.")); }}
             />
           </Section>
           {canDelete && (
-            <Section title="Danger Zone">
+            <Section title={t("Danger Zone")}>
               <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)", margin: "0 0 16px" }}>
-                Deleting a batch is permanent. It only works while no students are enrolled &mdash; clear the cohort from the Students tab first.
+                {t("Deleting a batch is permanent. It only works while no students are enrolled — clear the cohort from the Students tab first.")}
               </p>
               <button onClick={() => void handleDelete()} disabled={deleting} style={{ ...dangerBtn, opacity: deleting ? 0.6 : 1 }}>
-                {deleting ? "Deleting…" : "Delete Batch"}
+                {deleting ? t("Deleting…") : t("Delete Batch")}
               </button>
             </Section>
           )}
@@ -289,34 +292,34 @@ export default function BatchDetailPage() {
   return (
     <Shell>
       <BackLink fallback="/dashboard/batches" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>
-        ← Back to Batches
+        {t("← Back to Batches")}
       </BackLink>
       <div style={{ margin: "16px 0 28px", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "16px" }}>
         <div>
-          <p style={labelSt}>Batch</p>
+          <p style={labelSt}>{t("Batch")}</p>
           <h1 style={{ ...headingSt, fontSize: "26px", margin: "4px 0 0" }}>{batch.name}</h1>
           <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)", marginTop: "6px" }}>
-            {batch.school_name ?? "Independent batch"}
+            {batch.school_name ?? t("Independent batch")}
             {batch.programme_type && ` · ${batch.programme_type}`}
             {(batch.starts_on || batch.ends_on) && ` · ${batch.starts_on ?? "…"} → ${batch.ends_on ?? "…"}`}
           </p>
           <div style={{ display: "flex", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
             {archived && (
               <span style={{ padding: "4px 10px", borderRadius: "100px", background: "rgba(3,72,82,0.08)", fontSize: "12px", fontWeight: 700, color: "rgba(3,72,82,0.6)" }}>
-                ⏸ Archived — changes blocked, student access preserved
+                {t("⏸ Archived — changes blocked, student access preserved")}
               </span>
             )}
-            <Chip icon="👤" value={batch.members.length} label="student" />
-            <Chip icon="📚" value={batch.courses.length} label="course" />
-            <Chip icon="📦" value={batch.bundles.length} label="bundle" />
-            <Chip icon="📝" value={batch.tests.length} label="quiz" plural="quizzes" />
+            <Chip icon="👤" text={t.n(batch.members.length, "{count} student", "{count} students", { count: batch.members.length })} />
+            <Chip icon="📚" text={t.n(batch.courses.length, "{count} course", "{count} courses", { count: batch.courses.length })} />
+            <Chip icon="📦" text={t.n(batch.bundles.length, "{count} bundle", "{count} bundles", { count: batch.bundles.length })} />
+            <Chip icon="📝" text={t.n(batch.tests.length, "{count} quiz", "{count} quizzes", { count: batch.tests.length })} />
           </div>
         </div>
       </div>
 
-      {globalError && <div style={{ ...errorBox, marginBottom: "20px" }}>{globalError}</div>}
+      {globalError && <div style={{ ...errorBox, marginBottom: "20px" }}>{t(globalError)}</div>}
 
-      <Tabs tabs={tabs} ariaLabel="Batch sections" />
+      <Tabs tabs={tabs} ariaLabel={t("Batch sections")} />
 
       {/* ── Modals ───────────────────────────────────────────── */}
       {addMembersOpen && (
@@ -354,7 +357,7 @@ export default function BatchDetailPage() {
       {addTestOpen && (
         <AddTestModal
           batchId={batchId}
-          existingTestIds={batch.tests.map((t) => t.id)}
+          existingTestIds={batch.tests.map((tt) => tt.id)}
           onClose={() => setAddTestOpen(false)}
           onAdded={afterAdd(() => setAddTestOpen(false), 'batches')}
         />
@@ -369,7 +372,7 @@ export default function BatchDetailPage() {
           boxShadow: "0 8px 24px rgba(3,72,82,0.3)", zIndex: 200,
           animation: "floatIn 0.3s ease forwards",
         }}>
-          ✓ {toast}
+          ✓ {t(toast)}
         </div>
       )}
     </Shell>
@@ -387,6 +390,7 @@ function MemberTable({
   onChanged: () => void;
   setGlobalError: (e: string | null) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [removing, setRemoving] = useState(false);
@@ -411,7 +415,7 @@ function MemberTable({
       setSelectedIds(new Set());
       onChanged();
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : `Failed to set batch ${IN_CHARGE_LOWER}.`);
+      setGlobalError(e instanceof Error ? e.message : t("Failed to set batch {inCharge}.", { inCharge: t(IN_CHARGE_LOWER) }));
     } finally {
       setAssigning(false);
     }
@@ -453,7 +457,7 @@ function MemberTable({
       setSelectedIds(new Set());
       onChanged();
       if (failed.length) {
-        setGlobalError(`${failed.length} of ${ids.length} student${ids.length !== 1 ? "s" : ""} could not be removed.`);
+        setGlobalError(t.n(ids.length, "{failed} of {count} student could not be removed.", "{failed} of {count} students could not be removed.", { failed: failed.length, count: ids.length }));
       }
     } finally {
       setRemoving(false);
@@ -463,19 +467,19 @@ function MemberTable({
   function handleRemoveSelected() {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    if (!confirm(`Remove ${ids.length} student${ids.length !== 1 ? "s" : ""} from this batch? They lose batch-granted content unless another batch, bundle, or direct enrolment still covers it.`)) return;
+    if (!confirm(t.n(ids.length, "Remove {count} student from this batch? They lose batch-granted content unless another batch, bundle, or direct enrolment still covers it.", "Remove {count} students from this batch? They lose batch-granted content unless another batch, bundle, or direct enrolment still covers it.", { count: ids.length }))) return;
     void removeIds(ids);
   }
 
   if (members.length === 0) {
-    return <EmptyHint text="No students yet. Click “+ Add Students” to enrol the cohort." />;
+    return <EmptyHint text={t("No students yet. Click “+ Add Students” to enrol the cohort.")} />;
   }
   return (
     <>
       {canRemove && (
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "10px", minHeight: "32px" }}>
           <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.6)", fontWeight: 600 }}>
-            {selectedIds.size > 0 ? `${selectedIds.size} selected` : `${members.length} student${members.length !== 1 ? "s" : ""}`}
+            {selectedIds.size > 0 ? t("{count} selected", { count: selectedIds.size }) : t.n(members.length, "{count} student", "{count} students", { count: members.length })}
           </span>
           {selectedIds.size > 0 && (
             <button
@@ -483,7 +487,7 @@ function MemberTable({
               disabled={removing}
               style={{ ...dangerBtn, padding: "7px 14px", opacity: removing ? 0.6 : 1 }}
             >
-              {removing ? "Removing…" : `Remove ${selectedIds.size} Selected`}
+              {removing ? t("Removing…") : t("Remove {count} Selected", { count: selectedIds.size })}
             </button>
           )}
           {selectedIds.size > 0 && (
@@ -492,10 +496,10 @@ function MemberTable({
                 value={fellowChoice}
                 onChange={(e) => setFellowChoice(e.target.value)}
                 disabled={assigning}
-                aria-label={`${IN_CHARGE} to assign`}
+                aria-label={t("{inCharge} to assign", { inCharge: t(IN_CHARGE) })}
                 style={{ padding: "6px 10px", borderRadius: "8px", border: "1px solid rgba(3,72,82,0.15)", fontSize: "12px" }}
               >
-                <option value="">Choose {IN_CHARGE_LOWER}…</option>
+                <option value="">{t("Choose {inCharge}…", { inCharge: t(IN_CHARGE_LOWER) })}</option>
                 {fellows.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
               <button
@@ -503,14 +507,14 @@ function MemberTable({
                 disabled={assigning || !fellowChoice}
                 style={{ ...primaryBtn, padding: "7px 14px", opacity: assigning || !fellowChoice ? 0.6 : 1 }}
               >
-                {assigning ? "Assigning…" : `Assign to ${selectedIds.size}`}
+                {assigning ? t("Assigning…") : t("Assign to {count}", { count: selectedIds.size })}
               </button>
               <button
                 onClick={() => void assignFellow(true)}
                 disabled={assigning}
                 style={{ padding: "7px 12px", borderRadius: "8px", border: "1px solid rgba(3,72,82,0.15)", background: "transparent", color: "#034852", fontSize: "12px", fontWeight: 600, cursor: "pointer", opacity: assigning ? 0.6 : 1 }}
               >
-                Clear
+                {t("Clear")}
               </button>
             </div>
           )}
@@ -526,13 +530,13 @@ function MemberTable({
                     type="checkbox"
                     checked={allSelected}
                     onChange={toggleAll}
-                    aria-label="Select all students"
+                    aria-label={t("Select all students")}
                     style={{ accentColor: "#0abe62", width: "15px", height: "15px", cursor: "pointer" }}
                   />
                 </th>
               )}
               {["Name", "Roll Number", "Email", IN_CHARGE, "Joined"].map((h) => (
-                <th key={h} style={{ padding: "11px 16px", textAlign: "left", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#209379" }}>{h}</th>
+                <th key={h} style={{ padding: "11px 16px", textAlign: "left", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#209379" }}>{t(h)}</th>
               ))}
             </tr>
           </thead>
@@ -547,7 +551,7 @@ function MemberTable({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggle(m.id)}
-                        aria-label={`Select ${m.name}`}
+                        aria-label={t("Select {name}", { name: m.name })}
                         style={{ accentColor: "#0abe62", width: "15px", height: "15px", cursor: "pointer" }}
                       />
                     </td>
@@ -556,7 +560,7 @@ function MemberTable({
                   <td style={tdSt}>{m.roll_number ?? "—"}</td>
                   <td style={tdSt}>{m.email || "—"}</td>
                   <td style={tdSt}>{m.fellow_name ?? "—"}</td>
-                  <td style={tdSt}>{new Date(m.enrolled_at).toLocaleDateString()}</td>
+                  <td style={tdSt}>{new Date(m.enrolled_at).toLocaleDateString(t.dateLocale())}</td>
                 </tr>
               );
             })}
@@ -578,29 +582,30 @@ function TestList({
   onChanged: () => void;
   setGlobalError: (e: string | null) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [editing, setEditing] = useState<BatchTestEntry | null>(null);
 
   async function handleRemove(quizId: string, title: string) {
-    if (!confirm(`Remove "${title}" from this batch? Existing attempts are not affected.`)) return;
+    if (!confirm(t('Remove "{title}" from this batch? Existing attempts are not affected.', { title }))) return;
     try {
       await removeTestFromBatch(batchId, quizId);
       invalidate('batches');
       onChanged();
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Failed to remove quiz.");
+      setGlobalError(e instanceof Error ? e.message : msg("Failed to remove quiz."));
     }
   }
 
   if (tests.length === 0) {
-    return <EmptyHint text="No quizzes yet. Click “+ Add Quiz” to attach a published global quiz." />;
+    return <EmptyHint text={t("No quizzes yet. Click “+ Add Quiz” to attach a published global quiz.")} />;
   }
 
   return (
     <>
       <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        {tests.map((t) => (
-          <div key={t.id} style={{
+        {tests.map((ts) => (
+          <div key={ts.id} style={{
             display: "flex", alignItems: "center", gap: "10px",
             padding: "12px 14px", borderRadius: "12px",
             background: "rgba(3,72,82,0.025)", border: "1px solid rgba(3,72,82,0.07)",
@@ -608,33 +613,33 @@ function TestList({
             <span style={{ fontSize: "16px", flexShrink: 0 }}>📝</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "#034852", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {t.title}
+                {ts.title}
               </p>
               <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                {t.available_from || t.due_at
-                  ? `${t.available_from ? `Opens ${new Date(t.available_from).toLocaleString()}` : "Open now"}${t.due_at ? ` · Due ${new Date(t.due_at).toLocaleString()}` : ""}`
-                  : "No availability window"}
+                {ts.available_from || ts.due_at
+                  ? `${ts.available_from ? t("Opens {date}", { date: new Date(ts.available_from).toLocaleString(t.dateLocale()) }) : t("Open now")}${ts.due_at ? t(" · Due {date}", { date: new Date(ts.due_at).toLocaleString(t.dateLocale()) }) : ""}`
+                  : t("No availability window")}
               </p>
             </div>
             <span style={{
               padding: "3px 9px", borderRadius: "100px", fontSize: "10px", fontWeight: 700,
-              background: t.published ? "rgba(10,190,98,0.1)" : "rgba(255,222,0,0.2)",
-              color: t.published ? "#0abe62" : "#956f00",
+              background: ts.published ? "rgba(10,190,98,0.1)" : "rgba(255,222,0,0.2)",
+              color: ts.published ? "#0abe62" : "#956f00",
             }}>
-              {t.published ? "Published" : "Draft"}
+              {ts.published ? t("Published") : t("Draft")}
             </span>
             {canManage && (
               <>
                 <button
-                  onClick={() => setEditing(t)}
+                  onClick={() => setEditing(ts)}
                   style={{ flexShrink: 0, padding: "5px 12px", borderRadius: "8px", border: "1.5px solid rgba(3,72,82,0.2)", background: "transparent", color: "#034852", fontWeight: 600, fontSize: "12px", cursor: "pointer", whiteSpace: "nowrap" }}
                 >
-                  Window
+                  {t("Window")}
                 </button>
                 <button
-                  onClick={() => void handleRemove(t.id, t.title)}
+                  onClick={() => void handleRemove(ts.id, ts.title)}
                   style={{ background: "none", border: "none", fontSize: "14px", color: "rgba(229,62,62,0.6)", cursor: "pointer", padding: "4px 6px", borderRadius: "8px", flexShrink: 0 }}
-                  title="Remove from batch"
+                  title={t("Remove from batch")}
                 >
                   ✕
                 </button>
@@ -655,7 +660,7 @@ function TestList({
               setEditing(null);
               onChanged();
             } catch (e) {
-              setGlobalError(e instanceof Error ? e.message : "Failed to update window.");
+              setGlobalError(e instanceof Error ? e.message : msg("Failed to update window."));
             }
           }}
         />
@@ -671,6 +676,7 @@ function TestWindowModal({
   onClose: () => void;
   onSave: (availableFrom: string | null, dueAt: string | null) => Promise<void>;
 }) {
+  const t = useT();
   const toLocal = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
   const [from, setFrom] = useState(toLocal(test.available_from));
   const [due, setDue] = useState(toLocal(test.due_at));
@@ -678,7 +684,7 @@ function TestWindowModal({
   const [err, setErr] = useState<string | null>(null);
 
   async function save() {
-    if (from && due && from >= due) { setErr("Opens-at must be before due date."); return; }
+    if (from && due && from >= due) { setErr(msg("Opens-at must be before due date.")); return; }
     setSaving(true);
     setErr(null);
     await onSave(from ? new Date(from).toISOString() : null, due ? new Date(due).toISOString() : null);
@@ -686,22 +692,22 @@ function TestWindowModal({
   }
 
   return (
-    <Modal onClose={onClose} title={`Availability — ${test.title}`}>
+    <Modal onClose={onClose} title={t("Availability — {title}", { title: test.title })}>
       <div style={{ display: "grid", gap: "12px", marginBottom: "16px" }}>
         <div>
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>Opens at (blank = immediately)</label>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>{t("Opens at (blank = immediately)")}</label>
           <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={inputSt} />
         </div>
         <div>
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>Due at (blank = no deadline)</label>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>{t("Due at (blank = no deadline)")}</label>
           <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} style={inputSt} />
         </div>
-        {err && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{err}</p>}
+        {err && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(err)}</p>}
       </div>
       <div style={{ display: "flex", gap: "10px" }}>
-        <button onClick={onClose} style={ghostBtnSm}>Cancel</button>
+        <button onClick={onClose} style={ghostBtnSm}>{t("Cancel")}</button>
         <button onClick={() => void save()} disabled={saving} style={{ ...primaryBtnSm, opacity: saving ? 0.6 : 1 }}>
-          {saving ? "Saving…" : "Save Window"}
+          {saving ? t("Saving…") : t("Save Window")}
         </button>
       </div>
     </Modal>
@@ -722,6 +728,7 @@ function AddMembersModal({
   onClose: () => void;
   onAdded: (msg: string) => Promise<void>;
 }) {
+  const t = useT();
   const [students, setStudents] = useState<StudentRosterItem[]>([]);
   const [rosterTotal, setRosterTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -743,8 +750,8 @@ function AddMembersModal({
   // Typing must not fire a request per keystroke, and the server is the only
   // thing that can see past the current page.
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
   }, [search]);
 
   const query = useMemo(() => ({
@@ -773,7 +780,7 @@ function AddMembersModal({
       })
       .catch((e) => {
         if (seq !== requestSeq.current) return;
-        setError(e instanceof Error ? e.message : "Failed to load students.");
+        setError(e instanceof Error ? e.message : msg("Failed to load students."));
         setStudents([]);
         setRosterTotal(0);
         setHasMore(false);
@@ -796,7 +803,7 @@ function AddMembersModal({
       setHasMore(page.has_more);
     } catch (e) {
       if (seq === requestSeq.current) {
-        setError(e instanceof Error ? e.message : "Failed to load more students.");
+        setError(e instanceof Error ? e.message : msg("Failed to load more students."));
       }
     } finally {
       setLoadingMore(false);
@@ -865,29 +872,29 @@ function AddMembersModal({
         const result = await addBatchMembers(batchId, ids.slice(i, i + ADD_MEMBERS_CHUNK));
         added += result.enrolled;
       }
-      await onAdded(`${added} student${added !== 1 ? "s" : ""} added to batch.`);
+      await onAdded(t.n(added, "{count} student added to batch.", "{count} students added to batch.", { count: added }));
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to add students.";
+      const message = e instanceof Error ? e.message : msg("Failed to add students.");
       if (added > 0) {
         // Earlier chunks are already committed. Closing through onAdded is what
         // refetches the batch — leaving the modal open on an error would show a
         // roster that no longer matches the database, and the picker excludes
         // members server-side so its own list would be stale too.
-        await onAdded(`${added} student${added !== 1 ? "s" : ""} added, then failed: ${msg}`);
+        await onAdded(t.n(added, "{count} student added, then failed: {error}", "{count} students added, then failed: {error}", { count: added, error: t(message) }));
         return;
       }
-      setError(msg);
+      setError(message);
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <Modal onClose={!submitting ? onClose : undefined} title="Add Students to Batch">
+    <Modal onClose={!submitting ? onClose : undefined} title={t("Add Students to Batch")}>
       <input
         autoFocus
         type="text"
-        placeholder="Search by name, roll number, or email…"
+        placeholder={t("Search by name, roll number, or email…")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         style={{ ...inputSt, marginBottom: "10px" }}
@@ -898,7 +905,7 @@ function AddMembersModal({
           district={filterDistrict}
           onStateChange={changeState}
           onDistrictChange={changeDistrict}
-          blankStateLabel="All states"
+          blankStateLabel={t("All states")}
           inputStyle={inputSt}
         />
       </div>
@@ -906,11 +913,11 @@ function AddMembersModal({
         <select
           value={filterSchoolId}
           onChange={(e) => setFilterSchoolId(e.target.value)}
-          aria-label="Filter by school"
+          aria-label={t("Filter by school")}
           style={inputSt}
         >
-          <option value="">All schools</option>
-          <option value={INDEPENDENT}>Independent (no school)</option>
+          <option value="">{t("All schools")}</option>
+          <option value={INDEPENDENT}>{t("Independent (no school)")}</option>
           {schoolOptions.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}{s.district ? ` · ${s.district}` : ""}
@@ -920,9 +927,7 @@ function AddMembersModal({
       </div>
       {hasMore && (
         <p style={{ marginBottom: "10px", padding: "10px 12px", borderRadius: "10px", background: "rgba(3,72,82,0.05)", border: "1px solid rgba(3,72,82,0.12)", fontSize: "12px", fontWeight: 600, color: "#034852" }}>
-          Showing {students.length} of {rosterTotal} matching students. Search
-          and the filters run on the server, so narrowing them reaches every
-          student — or load the rest below.
+          {t("Showing {shown} of {total} matching students. Search and the filters run on the server, so narrowing them reaches every student — or load the rest below.", { shown: students.length, total: rosterTotal })}
         </p>
       )}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
@@ -934,22 +939,22 @@ function AddMembersModal({
             disabled={students.length === 0}
             style={{ accentColor: "#0abe62", width: "14px", height: "14px" }}
           />
-          Select all{students.length ? ` loaded (${students.length})` : ""}
+          {students.length ? t("Select all loaded ({count})", { count: students.length }) : t("Select all")}
         </label>
-        <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.55)" }}>{selectedIds.size} selected</span>
+        <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.55)" }}>{t("{count} selected", { count: selectedIds.size })}</span>
       </div>
       <div style={{ maxHeight: "280px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "12px", marginBottom: "12px" }}>
         {loading ? (
-          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading students…</p>
+          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading students…")}</p>
         ) : students.length === 0 ? (
           <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
             {anyFilterActive
-              ? "No matching students."
+              ? t("No matching students.")
               : scopeLimited
                 // An empty roster and an out-of-scope roster look identical to a
                 // user, and they call for completely different next steps.
-                ? "No students in your scope. This school may not be attached to a programme you belong to — ask an admin to attach it, or to give you access."
-                : "No students available."}
+                ? t("No students in your scope. This school may not be attached to a programme you belong to — ask an admin to attach it, or to give you access.")
+                : t("No students available.")}
           </p>
         ) : students.map((u) => {
           const checked = selectedIds.has(u.id);
@@ -985,18 +990,18 @@ function AddMembersModal({
           disabled={loadingMore}
           style={{ ...ghostBtnSm, width: "100%", marginBottom: "10px", opacity: loadingMore ? 0.5 : 1 }}
         >
-          {loadingMore ? "Loading…" : `Load more (${rosterTotal - students.length} left)`}
+          {loadingMore ? t("Loading…") : t("Load more ({count} left)", { count: rosterTotal - students.length })}
         </button>
       )}
-      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "10px" }}>{error}</p>}
+      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "10px" }}>{t(error)}</p>}
       <div style={{ display: "flex", gap: "10px" }}>
-        <button onClick={onClose} style={ghostBtnSm} disabled={submitting}>Cancel</button>
+        <button onClick={onClose} style={ghostBtnSm} disabled={submitting}>{t("Cancel")}</button>
         <button
           onClick={() => void handleAdd()}
           disabled={selectedIds.size === 0 || submitting}
           style={{ ...primaryBtnSm, opacity: (selectedIds.size === 0 || submitting) ? 0.45 : 1 }}
         >
-          {submitting ? "Adding…" : `Add ${selectedIds.size || ""} Student${selectedIds.size !== 1 ? "s" : ""}`}
+          {submitting ? t("Adding…") : t.n(selectedIds.size, "Add {count} Student", "Add {count} Students", { count: selectedIds.size || "" })}
         </button>
       </div>
     </Modal>
@@ -1006,22 +1011,22 @@ function AddMembersModal({
 // ── Bulk Roll-Number Modal ────────────────────────────────────────────────────
 
 const ROLL_PROBLEM: Record<Exclude<RollResolution["status"], "ready">, string> = {
-  already_enrolled: "Already in batch",
-  inactive:         "Inactive account",
-  other_programme:  "Other programme",
-  not_found:        "Not found",
-  duplicate:        "Duplicate",
+  already_enrolled: msg("Already in batch"),
+  inactive:         msg("Inactive account"),
+  other_programme:  msg("Other programme"),
+  not_found:        msg("Not found"),
+  duplicate:        msg("status::Duplicate"),
 };
 
 const ROLL_TEMPLATE_HREF = "data:text/csv;charset=utf-8,Roll%20Number%0A";
 
 /** Roll numbers from a .csv/.xlsx: the column headed "roll…" if there is one, else column A. */
 async function rollsFromFile(file: File): Promise<string[]> {
-  if (file.size > 5 * 1024 * 1024) throw new Error("That file is over 5 MB.");
+  if (file.size > 5 * 1024 * 1024) throw new Error(msg("That file is over 5 MB."));
   const XLSX = await import("xlsx");
   const book = XLSX.read(await file.arrayBuffer(), { type: "array", raw: false });
   const sheet = book.Sheets[book.SheetNames[0]];
-  if (!sheet) throw new Error("That file has no sheets in it.");
+  if (!sheet) throw new Error(msg("That file has no sheets in it."));
   const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: false, raw: false, defval: "" });
   const headerCol = (grid[0] ?? []).findIndex((c) => /roll/i.test(String(c)));
   const col = headerCol === -1 ? 0 : headerCol;
@@ -1035,6 +1040,7 @@ function BulkRollModal({
   onClose: () => void;
   onAdded: (msg: string) => Promise<void>;
 }) {
+  const t = useT();
   const [rows, setRows] = useState<RollResolution[]>([]);
   /** Rows appended by the latest upload/paste onto an existing list, badged "New". */
   const [fresh, setFresh] = useState<Set<number>>(new Set());
@@ -1063,7 +1069,7 @@ function BulkRollModal({
       setStep(2);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to check roll numbers.");
+      setError(e instanceof Error ? e.message : msg("Failed to check roll numbers."));
       return false;
     } finally {
       setPhase("idle");
@@ -1074,10 +1080,10 @@ function BulkRollModal({
     if (!file || busy) return;
     try {
       const rolls = await rollsFromFile(file);
-      if (!rolls.length) { setError(`No roll numbers found in ${file.name}.`); return; }
+      if (!rolls.length) { setError(t("No roll numbers found in {name}.", { name: file.name })); return; }
       await append(rolls);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That file could not be read.");
+      setError(e instanceof Error ? e.message : msg("That file could not be read."));
     }
   }
 
@@ -1105,26 +1111,26 @@ function BulkRollModal({
     setPhase("adding");
     setError(null);
     const ids = ready.map(({ r }) => r.student!.id);
-    const skipped = problems.length ? ` ${problems.length} skipped.` : "";
+    const skipped = problems.length ? t(" {count} skipped.", { count: problems.length }) : "";
     let added = 0;
     try {
       for (let i = 0; i < ids.length; i += ADD_MEMBERS_CHUNK) {
         added += (await addBatchMembers(batchId, ids.slice(i, i + ADD_MEMBERS_CHUNK))).enrolled;
       }
-      await onAdded(`${added} student${added !== 1 ? "s" : ""} added to batch.${skipped}`);
+      await onAdded(t.n(added, "{count} student added to batch.", "{count} students added to batch.", { count: added }) + skipped);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to add students.";
-      if (added > 0) { await onAdded(`${added} student${added !== 1 ? "s" : ""} added, then failed: ${msg}`); return; }
-      setError(`${msg} Try again.`);
+      const message = e instanceof Error ? e.message : msg("Failed to add students.");
+      if (added > 0) { await onAdded(t.n(added, "{count} student added, then failed: {error}", "{count} students added, then failed: {error}", { count: added, error: t(message) })); return; }
+      setError(t("{error} Try again.", { error: t(message) }));
     } finally {
       setPhase("idle");
     }
   }
 
   return (
-    <Modal onClose={!busy ? onClose : undefined} title="Bulk Upload Students" width="min(680px, 94vw)">
+    <Modal onClose={!busy ? onClose : undefined} title={t("Bulk Upload Students")} width="min(680px, 94vw)">
       <Stepper
-        steps={["Add roll numbers", "Review & add"]}
+        steps={[t("Add roll numbers"), t("Review & add")]}
         current={step}
         onStep={(s) => { if (!busy && (s === 1 || rows.length)) setStep(s); }}
       />
@@ -1138,9 +1144,9 @@ function BulkRollModal({
             }}>
               <span style={countPill}>{rows.length}</span>
               <span style={{ flex: 1, fontSize: "13px", fontWeight: 600, color: "#034852" }}>
-                in your list · new ones are added to it
+                {t("in your list · new ones are added to it")}
               </span>
-              <button onClick={() => setStep(2)} style={linkBtn}>View list</button>
+              <button onClick={() => setStep(2)} style={linkBtn}>{t("View list")}</button>
             </div>
           )}
           <label
@@ -1161,16 +1167,16 @@ function BulkRollModal({
               style={{ display: "none" }}
             />
             <span style={{ display: "block", fontSize: "14px", fontWeight: 700, color: "#034852" }}>
-              {phase === "checking" ? "Checking…" : rows.length ? "Upload another file" : "Upload a .csv or .xlsx"}
+              {phase === "checking" ? t("Checking…") : rows.length ? t("Upload another file") : t("Upload a .csv or .xlsx")}
             </span>
             <span style={{ display: "block", fontSize: "12px", color: "rgba(3,72,82,0.5)", marginTop: "4px" }}>
-              Drop it here or click · &quot;Roll Number&quot; column
+              {t('Drop it here or click · "Roll Number" column')}
             </span>
           </label>
           <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
             <input
               type="text"
-              placeholder="or paste roll numbers"
+              placeholder={t("or paste roll numbers")}
               value={paste}
               onChange={(e) => setPaste(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && paste.trim() && !busy) void onPaste(); }}
@@ -1181,15 +1187,18 @@ function BulkRollModal({
               disabled={busy || !paste.trim()}
               style={{ ...ghostBtnSm, flex: "0 0 auto", opacity: busy || !paste.trim() ? 0.45 : 1 }}
             >
-              Add
+              {t("Add")}
             </button>
           </div>
           {/* Kept apart from the upload box: it's a separate, optional action. */}
           <p style={{ margin: 0, fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>
-            Don&apos;t have a file?{" "}
-            <a href={ROLL_TEMPLATE_HREF} download="batch-roll-numbers.csv" style={{ color: "#209379", fontWeight: 600 }}>
-              Download a blank template
-            </a>
+            {t.rich("Don't have a file? {link}", {
+              link: (
+                <a href={ROLL_TEMPLATE_HREF} download="batch-roll-numbers.csv" style={{ color: "#209379", fontWeight: 600 }}>
+                  {t("Download a blank template")}
+                </a>
+              ),
+            })}
           </p>
         </>
       ) : (
@@ -1197,60 +1206,60 @@ function BulkRollModal({
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
             <span style={countPill}>{rows.length}</span>
             <span style={{ flex: 1, fontSize: "13px", fontWeight: 600, color: "#034852" }}>
-              in list{fresh.size ? ` · ${fresh.size} new` : ""}
+              {fresh.size ? t("in list · {count} new", { count: fresh.size }) : t("in list")}
             </span>
             <button onClick={() => setStep(1)} disabled={busy} style={{ ...ghostBtnSm, flex: "0 0 auto", padding: "6px 12px", fontSize: "12px" }}>
-              + Add more
+              {t("+ Add more")}
             </button>
-            <button onClick={() => setList([])} disabled={busy} style={linkBtn}>Clear</button>
+            <button onClick={() => setList([])} disabled={busy} style={linkBtn}>{t("Clear")}</button>
           </div>
 
           {problems.length > 0 && (
             <RollGroup
-              title={`${problems.length} will be skipped`}
+              title={t("{count} will be skipped", { count: problems.length })}
               tone="problem"
-              action={<button onClick={() => setList(ready.map(({ r }) => r))} disabled={busy} style={{ ...linkBtn, color: "#c53030" }}>Remove all</button>}
+              action={<button onClick={() => setList(ready.map(({ r }) => r))} disabled={busy} style={{ ...linkBtn, color: "#c53030" }}>{t("Remove all")}</button>}
             >
               {problems.map(({ r, i }) => (
                 <RollRow key={`${r.roll_number}-${i}`} roll={r.roll_number} name={r.student?.name} isNew={fresh.has(i)}
-                  detail={ROLL_PROBLEM[r.status as keyof typeof ROLL_PROBLEM]} problem disabled={busy} onRemove={() => removeAt(i)} />
+                  detail={t(ROLL_PROBLEM[r.status as keyof typeof ROLL_PROBLEM])} problem disabled={busy} onRemove={() => removeAt(i)} />
               ))}
             </RollGroup>
           )}
           {ready.length > 0 && (
-            <RollGroup title={`${ready.length} ready`} tone="ok">
+            <RollGroup title={t("{count} ready", { count: ready.length })} tone="ok">
               {ready.map(({ r, i }) => (
                 <RollRow key={`${r.roll_number}-${i}`} roll={r.roll_number} name={r.student?.name} isNew={fresh.has(i)}
-                  detail={r.student?.school_name ?? "No school"} disabled={busy} onRemove={() => removeAt(i)} />
+                  detail={r.student?.school_name ?? t("No school")} disabled={busy} onRemove={() => removeAt(i)} />
               ))}
             </RollGroup>
           )}
         </>
       )}
 
-      {error && <div style={{ ...errorBox, marginTop: "12px" }}>{error}</div>}
+      {error && <div style={{ ...errorBox, marginTop: "12px" }}>{t(error)}</div>}
       {/* Pinned, so a long review list never pushes the action out of sight. */}
       <div style={{ display: "flex", gap: "10px", position: "sticky", bottom: "-32px", margin: "16px -32px -32px", padding: "14px 32px 32px", background: "#ffffff", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
         {step === 1 ? (
           <>
-            <button onClick={onClose} style={ghostBtnSm} disabled={busy}>Cancel</button>
+            <button onClick={onClose} style={ghostBtnSm} disabled={busy}>{t("Cancel")}</button>
             <button
               onClick={() => setStep(2)}
               disabled={rows.length === 0 || busy}
               style={{ ...primaryBtnSm, opacity: (rows.length === 0 || busy) ? 0.45 : 1 }}
             >
-              Review →
+              {t("Review →")}
             </button>
           </>
         ) : (
           <>
-            <button onClick={() => setStep(1)} style={ghostBtnSm} disabled={busy}>← Back</button>
+            <button onClick={() => setStep(1)} style={ghostBtnSm} disabled={busy}>{t("← Back")}</button>
             <button
               onClick={() => void handleAdd()}
               disabled={ready.length === 0 || busy}
               style={{ ...primaryBtnSm, opacity: (ready.length === 0 || busy) ? 0.45 : 1 }}
             >
-              {phase === "adding" ? "Adding…" : `Add ${ready.length} student${ready.length !== 1 ? "s" : ""}`}
+              {phase === "adding" ? t("Adding…") : t.n(ready.length, "Add {count} student", "Add {count} students", { count: ready.length })}
             </button>
           </>
         )}
@@ -1313,6 +1322,7 @@ function RollGroup({ title, tone, action, children }: {
 function RollRow({ roll, name, detail, problem, isNew, disabled, onRemove }: {
   roll: string; name?: string; detail: string; problem?: boolean; isNew?: boolean; disabled: boolean; onRemove: () => void;
 }) {
+  const t = useT();
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "8px 14px", borderTop: "1px solid rgba(3,72,82,0.06)" }}>
       <span style={{ flex: "0 0 150px", fontSize: "13px", fontWeight: 700, color: "#034852", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={roll}>
@@ -1323,13 +1333,13 @@ function RollRow({ roll, name, detail, problem, isNew, disabled, onRemove }: {
       </span>
       {isNew && (
         <span style={{ flexShrink: 0, padding: "2px 8px", borderRadius: "100px", background: "rgba(32,147,121,0.12)", color: "#209379", fontSize: "11px", fontWeight: 700 }}>
-          New
+          {t("New")}
         </span>
       )}
       <span style={{ flex: "0 0 auto", maxWidth: "160px", fontSize: "12px", fontWeight: problem ? 600 : 400, color: problem ? "#c53030" : "rgba(3,72,82,0.55)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         {detail}
       </span>
-      <button onClick={onRemove} disabled={disabled} title="Remove" aria-label={`Remove ${roll}`}
+      <button onClick={onRemove} disabled={disabled} title={t("Remove")} aria-label={t("Remove {roll}", { roll })}
         style={{ background: "none", border: "none", fontSize: "14px", color: "rgba(3,72,82,0.4)", cursor: "pointer", padding: "4px 6px" }}>
         ✕
       </button>
@@ -1358,6 +1368,7 @@ function AddCourseModal({
   onClose: () => void;
   onAdded: (msg: string) => Promise<void>;
 }) {
+  const t = useT();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -1380,28 +1391,28 @@ function AddCourseModal({
     setError(null);
     try {
       const result = await addCourseToBatch(batchId, selected.id);
-      await onAdded(`"${selected.title}" assigned — ${result.students_enrolled} of ${memberCount} member${memberCount !== 1 ? "s" : ""} newly enrolled.`);
+      await onAdded(t.n(memberCount, '"{title}" assigned — {enrolled} of {count} member newly enrolled.', '"{title}" assigned — {enrolled} of {count} members newly enrolled.', { title: selected.title, enrolled: result.students_enrolled, count: memberCount }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to add course.");
+      setError(e instanceof Error ? e.message : msg("Failed to add course."));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <Modal onClose={onClose} title="Add Course to Batch">
+    <Modal onClose={onClose} title={t("Add Course to Batch")}>
       <PickerList
         loading={loading}
-        items={filtered.map((c) => ({ id: c.id, title: c.title, meta: `${c.programme_type} · ${c.lesson_count} lesson${c.lesson_count !== 1 ? "s" : ""}` }))}
+        items={filtered.map((c) => ({ id: c.id, title: c.title, meta: `${c.programme_type} · ${t.n(c.lesson_count, "{count} lesson", "{count} lessons", { count: c.lesson_count })}` }))}
         selectedId={selected?.id ?? null}
         onSelect={(id) => { setSelected(courses.find((c) => c.id === id) ?? null); setError(null); }}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Search active courses…"
-        emptyText="No active courses available."
+        searchPlaceholder={t("Search active courses…")}
+        emptyText={t("No active courses available.")}
       />
-      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>}
-      <ModalActions onClose={onClose} onConfirm={() => void handleAdd()} disabled={!selected || submitting} label={submitting ? "Adding…" : "Add Course"} />
+      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>}
+      <ModalActions onClose={onClose} onConfirm={() => void handleAdd()} disabled={!selected || submitting} label={submitting ? t("Adding…") : t("Add Course")} />
     </Modal>
   );
 }
@@ -1417,6 +1428,7 @@ function AddBundleModal({
   onClose: () => void;
   onAdded: (msg: string) => Promise<void>;
 }) {
+  const t = useT();
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -1439,28 +1451,28 @@ function AddBundleModal({
     setError(null);
     try {
       const result = await addBundleToBatch(batchId, selected.id);
-      await onAdded(`Bundle "${selected.name}" assigned — ${result.students_enrolled} of ${memberCount} member${memberCount !== 1 ? "s" : ""} newly enrolled.`);
+      await onAdded(t.n(memberCount, 'Bundle "{name}" assigned — {enrolled} of {count} member newly enrolled.', 'Bundle "{name}" assigned — {enrolled} of {count} members newly enrolled.', { name: selected.name, enrolled: result.students_enrolled, count: memberCount }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to add bundle.");
+      setError(e instanceof Error ? e.message : msg("Failed to add bundle."));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <Modal onClose={onClose} title="Add Bundle to Batch">
+    <Modal onClose={onClose} title={t("Add Bundle to Batch")}>
       <PickerList
         loading={loading}
-        items={filtered.map((b) => ({ id: b.id, title: b.name, meta: `${b.course_count} course${b.course_count !== 1 ? "s" : ""}` }))}
+        items={filtered.map((b) => ({ id: b.id, title: b.name, meta: t.n(b.course_count, "{count} course", "{count} courses", { count: b.course_count }) }))}
         selectedId={selected?.id ?? null}
         onSelect={(id) => { setSelected(bundles.find((b) => b.id === id) ?? null); setError(null); }}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Search bundles…"
-        emptyText="No bundles available."
+        searchPlaceholder={t("Search bundles…")}
+        emptyText={t("No bundles available.")}
       />
-      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>}
-      <ModalActions onClose={onClose} onConfirm={() => void handleAdd()} disabled={!selected || submitting} label={submitting ? "Adding…" : "Add Bundle"} />
+      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>}
+      <ModalActions onClose={onClose} onConfirm={() => void handleAdd()} disabled={!selected || submitting} label={submitting ? t("Adding…") : t("Add Bundle")} />
     </Modal>
   );
 }
@@ -1475,6 +1487,7 @@ function AddTestModal({
   onClose: () => void;
   onAdded: (msg: string) => Promise<void>;
 }) {
+  const t = useT();
   const [quizzes, setQuizzes] = useState<Omit<Quiz, "questions">[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -1495,7 +1508,7 @@ function AddTestModal({
 
   async function handleAdd() {
     if (!selected) return;
-    if (from && due && from >= due) { setError("Opens-at must be before due date."); return; }
+    if (from && due && from >= due) { setError(msg("Opens-at must be before due date.")); return; }
     setSubmitting(true);
     setError(null);
     try {
@@ -1503,41 +1516,41 @@ function AddTestModal({
         available_from: from ? new Date(from).toISOString() : null,
         due_at: due ? new Date(due).toISOString() : null,
       });
-      await onAdded(`"${selected.title}" assigned to batch.`);
+      await onAdded(t('"{title}" assigned to batch.', { title: selected.title }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to add quiz.");
+      setError(e instanceof Error ? e.message : msg("Failed to add quiz."));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <Modal onClose={onClose} title="Add Quiz to Batch">
+    <Modal onClose={onClose} title={t("Add Quiz to Batch")}>
       <PickerList
         loading={loading}
         items={filtered.map((q) => ({
           id: q.id, title: q.title,
-          meta: `${q.duration_minutes != null ? `${q.duration_minutes} min` : "No time limit"}${q.max_attempts != null && q.max_attempts > 0 ? ` · max ${q.max_attempts} attempt${q.max_attempts !== 1 ? "s" : ""}` : ""}`,
+          meta: `${q.duration_minutes != null ? t("{count} min", { count: q.duration_minutes }) : t("No time limit")}${q.max_attempts != null && q.max_attempts > 0 ? t.n(q.max_attempts, " · max {count} attempt", " · max {count} attempts", { count: q.max_attempts }) : ""}`,
         }))}
         selectedId={selected?.id ?? null}
         onSelect={(id) => { setSelected(quizzes.find((q) => q.id === id) ?? null); setError(null); }}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Search published global quizzes…"
-        emptyText="No published global quizzes available."
+        searchPlaceholder={t("Search published global quizzes…")}
+        emptyText={t("No published global quizzes available.")}
       />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "12px" }}>
         <div style={{ minWidth: 0 }}>
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>Opens at (optional)</label>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>{t("Opens at (optional)")}</label>
           <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} style={inputSt} />
         </div>
         <div style={{ minWidth: 0 }}>
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>Due at (optional)</label>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>{t("Due at (optional)")}</label>
           <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} style={inputSt} />
         </div>
       </div>
-      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>}
-      <ModalActions onClose={onClose} onConfirm={() => void handleAdd()} disabled={!selected || submitting} label={submitting ? "Adding…" : "Add Quiz"} />
+      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>}
+      <ModalActions onClose={onClose} onConfirm={() => void handleAdd()} disabled={!selected || submitting} label={submitting ? t("Adding…") : t("Add Quiz")} />
     </Modal>
   );
 }
@@ -1556,6 +1569,7 @@ function PickerList({
   searchPlaceholder: string;
   emptyText: string;
 }) {
+  const t = useT();
   return (
     <>
       <input
@@ -1568,10 +1582,10 @@ function PickerList({
       />
       <div style={{ maxHeight: "240px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "12px", marginBottom: "12px" }}>
         {loading ? (
-          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading…</p>
+          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading…")}</p>
         ) : items.length === 0 ? (
           <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-            {search ? "No matches." : emptyText}
+            {search ? t("No matches.") : emptyText}
           </p>
         ) : items.map((item) => {
           const active = selectedId === item.id;
@@ -1602,9 +1616,10 @@ function PickerList({
 function ModalActions({ onClose, onConfirm, disabled, label }: {
   onClose: () => void; onConfirm: () => void; disabled: boolean; label: string;
 }) {
+  const t = useT();
   return (
     <div style={{ display: "flex", gap: "10px" }}>
-      <button onClick={onClose} style={ghostBtnSm}>Cancel</button>
+      <button onClick={onClose} style={ghostBtnSm}>{t("Cancel")}</button>
       <button onClick={onConfirm} disabled={disabled} style={{ ...primaryBtnSm, opacity: disabled ? 0.45 : 1 }}>
         {label}
       </button>
@@ -1616,6 +1631,7 @@ function ContentRow({ title, meta, href, badge, onRemove }: {
   title: string; meta: string; href?: string; badge?: string;
   onRemove?: () => Promise<void> | void;
 }) {
+  const t = useT();
   return (
     <div style={{
       display: "flex", alignItems: "center", gap: "10px",
@@ -1647,7 +1663,7 @@ function ContentRow({ title, meta, href, badge, onRemove }: {
         <button
           onClick={() => void onRemove()}
           style={{ background: "none", border: "none", fontSize: "14px", color: "rgba(229,62,62,0.6)", cursor: "pointer", padding: "4px 6px", borderRadius: "8px", flexShrink: 0 }}
-          title="Remove from batch"
+          title={t("Remove from batch")}
         >
           ✕
         </button>
@@ -1703,7 +1719,7 @@ function Modal({ title, onClose, width, children }: { title: string; onClose?: (
   );
 }
 
-function Chip({ icon, value, label, plural }: { icon: string; value: number; label: string; plural?: string }) {
+function Chip({ icon, text }: { icon: string; text: string }) {
   return (
     <span style={{
       display: "inline-flex", alignItems: "center", gap: "5px",
@@ -1711,16 +1727,17 @@ function Chip({ icon, value, label, plural }: { icon: string; value: number; lab
       background: "rgba(3,72,82,0.06)", fontSize: "12px",
       fontWeight: 600, color: "#034852",
     }}>
-      {icon} {value} {value === 1 ? label : (plural ?? `${label}s`)}
+      {icon} {text}
     </span>
   );
 }
 
 function LoadingCard() {
+  const t = useT();
   return (
     <div style={{ ...glassCard, textAlign: "center" }}>
-      <p style={labelSt}>Loading</p>
-      <p style={{ ...headingSt, marginTop: "12px", fontSize: "18px" }}>Fetching batch…</p>
+      <p style={labelSt}>{t("Loading")}</p>
+      <p style={{ ...headingSt, marginTop: "12px", fontSize: "18px" }}>{t("Fetching batch…")}</p>
     </div>
   );
 }

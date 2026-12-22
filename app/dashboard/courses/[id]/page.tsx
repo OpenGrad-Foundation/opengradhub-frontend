@@ -10,6 +10,7 @@ import { hasEffectiveSelfScope } from "@/lib/permissions";
 import { getCourseById, getCourseOverview, type Course, type ModuleWithProgress } from "@/lib/api";
 import { getDuplicatePreview, materialToCourseView } from "@/lib/duplicate-material";
 import { CourseView, glassCard, S } from "../_components/CourseView";
+import { useT } from "@/lib/i18n";
 
 // ── Page ───────────────────────────────────────────────────────
 
@@ -24,6 +25,7 @@ export default function CourseOverviewPage() {
 }
 
 function CourseMaterialView({ courseId }: { courseId: string }) {
+  const t = useT();
   const preview = useQuery({
     queryKey: ["og", "duplicate", "courses", "preview", courseId],
     queryFn: () => getDuplicatePreview("courses", courseId),
@@ -34,19 +36,19 @@ function CourseMaterialView({ courseId }: { courseId: string }) {
   if (preview.error || !preview.data) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Error</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>{preview.error?.message ?? "Course material not found."}</p>
-        <BackLink fallback="/dashboard/courses/duplicate" style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>← Back to browse</BackLink>
+        <p style={S.label}>{t("Error")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t(preview.error?.message ?? "Course material not found.")}</p>
+        <BackLink fallback="/dashboard/courses/duplicate" style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>{t("← Back to browse")}</BackLink>
       </div>
     );
   }
 
-  const { course, modules, quizMaterial } = materialToCourseView(preview.data);
+  const { course, modules, quizMaterial } = materialToCourseView(preview.data, t);
 
   return (
     <div>
       <BackLink fallback="/dashboard/courses/duplicate" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>
-        ← Browse courses to duplicate
+        {t("← Browse courses to duplicate")}
       </BackLink>
       <CourseView
         course={course}
@@ -62,20 +64,21 @@ function CourseMaterialView({ courseId }: { courseId: string }) {
               fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em",
               background: "rgba(3,72,82,0.06)", color: "rgba(3,72,82,0.6)",
             }}>
-              DUPLICATION REVIEW
+              {t("DUPLICATION REVIEW")}
             </span>
             <DuplicateAction kind="courses" sourceId={courseId} />
           </div>
         }
       />
       <p style={{ marginTop: "18px", fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-        Copies share question-bank questions; editing a shared question changes every use. Learner records are never copied.
+        {t("Copies share question-bank questions; editing a shared question changes every use. Learner records are never copied.")}
       </p>
     </div>
   );
 }
 
 function CourseOverview() {
+  const t = useT();
   const { id: courseId } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const fromManagement = searchParams.get("from") === "management";
@@ -97,7 +100,7 @@ function CourseOverview() {
       getCourseOverview(courseId, isLearner ? studentId : undefined),
     ])
       .then(([c, m]) => { setCourse(c); setModules(m); })
-      .catch(e => setError(e instanceof Error ? e.message : "Failed to load course."))
+      .catch(e => setError(e instanceof Error ? e.message : "Failed to load course.")) // i18n-ignore: translated where shown
       .finally(() => setLoading(false));
   }, [userLoading, courseId, studentId, isLearner]);
 
@@ -106,9 +109,9 @@ function CourseOverview() {
   if (error || !course) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Error</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>{error ?? "Course not found."}</p>
-        <BackLink fallback={backHref} style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>{fromManagement ? "← Back to Course Management" : "← Back to Courses"}</BackLink>
+        <p style={S.label}>{t("Error")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t(error ?? "Course not found.")}</p>
+        <BackLink fallback={backHref} style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>{fromManagement ? t("← Back to Course Management") : t("← Back to Courses")}</BackLink>
       </div>
     );
   }
@@ -121,7 +124,7 @@ function CourseOverview() {
     <div>
       {/* ── Back link ─────────────────────────────────────── */}
       <BackLink fallback={backHref} style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>
-        {fromManagement ? "← Course Management" : isPreview ? "← Courses" : "← My Courses"}
+        {fromManagement ? t("← Course Management") : isPreview ? t("← Courses") : t("← My Courses")}
       </BackLink>
 
       <CourseView
@@ -136,11 +139,12 @@ function CourseOverview() {
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>Fetching course…</p>
+        <p style={S.label}>{t("Loading")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("Fetching course…")}</p>
       </div>
     </div>
   );

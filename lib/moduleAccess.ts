@@ -7,6 +7,7 @@
 // table here any more; that lived in the old RBAC world.
 
 import { TRACKER_NAME, PARTNER_TRACKER_NAME } from "./labels";
+import { msg } from "./i18n/core";
 
 export type RoleCode =
   | "SUPER_ADMIN"
@@ -48,26 +49,26 @@ export type ModuleKey =
 export type ModuleMeta = { label: string; href: string };
 
 export const MODULE_META: Record<ModuleKey, ModuleMeta> = {
-  dashboard:        { label: "Dashboard",       href: "/dashboard" },
-  courses:          { label: "Courses",         href: "/dashboard/courses" },
-  bundles:          { label: "Bundles",         href: "/dashboard/bundles" },
-  assessments:      { label: "Quizzes",         href: "/dashboard/assessments" },
-  test_bank:        { label: "Question Bank",    href: "/dashboard/test-bank" },
-  assignments:      { label: "Assignments",     href: "/dashboard/assignments" },
-  live_classes:     { label: "Live Classes",    href: "/dashboard/live-classes" },
-  calendar:         { label: "Calendar",        href: "/dashboard/calendar" },
-  resources:        { label: "Resources",       href: "/dashboard/resources" },
-  doubts:           { label: "Doubts",          href: "/dashboard/doubts" },
-  inbox:            { label: "Inbox",            href: "/dashboard/inbox" },
-  analytics:        { label: "Analytics",       href: "/dashboard/analytics" },
-  reports:          { label: "Reports",         href: "/dashboard/reports" },
-  student_export:   { label: "Student Export",  href: "/dashboard/student-export" },
-  students:         { label: "Students",        href: "/dashboard/students" },
-  user_management:  { label: "User Management", href: "/dashboard/user-management" },
-  role_management:  { label: "Role Management", href: "/dashboard/role-management" },
-  programmes:       { label: "Programmes",      href: "/dashboard/programmes" },
-  schools:          { label: "Schools",         href: "/dashboard/schools" },
-  batches:          { label: "Batches",         href: "/dashboard/batches" },
+  dashboard:        { label: msg("Dashboard"),       href: "/dashboard" },
+  courses:          { label: msg("Courses"),         href: "/dashboard/courses" },
+  bundles:          { label: msg("Bundles"),         href: "/dashboard/bundles" },
+  assessments:      { label: msg("Quizzes"),         href: "/dashboard/assessments" },
+  test_bank:        { label: msg("Question Bank"),    href: "/dashboard/test-bank" },
+  assignments:      { label: msg("Assignments"),     href: "/dashboard/assignments" },
+  live_classes:     { label: msg("Live Classes"),    href: "/dashboard/live-classes" },
+  calendar:         { label: msg("Calendar"),        href: "/dashboard/calendar" },
+  resources:        { label: msg("Resources"),       href: "/dashboard/resources" },
+  doubts:           { label: msg("Doubts"),          href: "/dashboard/doubts" },
+  inbox:            { label: msg("Inbox"),            href: "/dashboard/inbox" },
+  analytics:        { label: msg("Analytics"),       href: "/dashboard/analytics" },
+  reports:          { label: msg("Reports"),         href: "/dashboard/reports" },
+  student_export:   { label: msg("Student Export"),  href: "/dashboard/student-export" },
+  students:         { label: msg("Students"),        href: "/dashboard/students" },
+  user_management:  { label: msg("User Management"), href: "/dashboard/user-management" },
+  role_management:  { label: msg("Role Management"), href: "/dashboard/role-management" },
+  programmes:       { label: msg("Programmes"),      href: "/dashboard/programmes" },
+  schools:          { label: msg("Schools"),         href: "/dashboard/schools" },
+  batches:          { label: msg("Batches"),         href: "/dashboard/batches" },
   tracker:          { label: TRACKER_NAME,      href: "/dashboard/tracker" },
   // Its own module, not a view of the tracker's. The nav is built from effective
   // MODULES, so filing the partner permission under `tracker` would have pointed
@@ -75,7 +76,7 @@ export const MODULE_META: Record<ModuleKey, ModuleMeta> = {
   // permissions refuse. Same label now, different href: one module, one link,
   // somewhere they can actually read.
   shared_tracker:   { label: PARTNER_TRACKER_NAME, href: "/dashboard/shared-tracker" },
-  attendance:       { label: "Attendance",      href: "/dashboard/attendance" },
+  attendance:       { label: msg("Attendance"),      href: "/dashboard/attendance" },
 };
 
 /**
@@ -124,7 +125,7 @@ export type NavGroup = {
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "lms",
-    label: "LMS",
+    label: msg("LMS"),
     storageKey: "sidebar.lms.open",
     members: new Set<ModuleKey>([
       "courses",
@@ -143,7 +144,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     key: "management",
-    label: "Management",
+    label: msg("Management"),
     storageKey: "sidebar.management.open",
     members: new Set<ModuleKey>([
       "students",

@@ -10,6 +10,8 @@ import { useCurrentUrl } from "@/lib/useCurrentUrl";
 import { displayCellValue } from "@/lib/tracker-value";
 import { TASK_STATE_META, taskStateFromLifecycle, type StateTone } from "@/lib/tracker-status";
 import type { TrackerStudentTask } from "@/lib/tracker-api";
+import { useT } from "@/lib/i18n";
+import { english, type Translate } from "@/lib/i18n/core";
 
 const BRAND = { dark: "#034852", teal: "#006d6c", mid: "#209379", red: "#c53030" };
 
@@ -52,14 +54,14 @@ const TONE: Record<StateTone, { bg: string; fg: string }> = {
  * the previous day for any viewer west of UTC, so a date-only value is split into
  * local year/month/day instead.
  */
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, t: Translate = english): string {
   if (!value) return "—";
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const d = dateOnly
     ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
     : new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(t.dateLocale(undefined), { day: "numeric", month: "short", year: "numeric" });
 }
 
 /**
@@ -84,6 +86,7 @@ export function TrackerSection({ studentId }: { studentId: string }) {
 }
 
 function TrackerDetailsCard({ studentId }: { studentId: string }) {
+  const t = useT();
   const { data, error } = useStudentDetails(studentId);
   if (error || !data) return null;
 
@@ -95,7 +98,7 @@ function TrackerDetailsCard({ studentId }: { studentId: string }) {
 
   return (
     <div style={card}>
-      <p style={sectionLabel}>Student details from the tracker</p>
+      <p style={sectionLabel}>{t("Student details from the tracker")}</p>
       <dl style={{
         display: "grid", gap: "12px 24px", margin: 0,
         gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
@@ -107,10 +110,10 @@ function TrackerDetailsCard({ studentId }: { studentId: string }) {
               {d.field.label}
             </dt>
             <dd style={{ margin: "4px 0 0", fontSize: "14px", color: BRAND.dark, fontWeight: 600 }}>
-              {displayCellValue(d.value)}
+              {displayCellValue(d.value, t)}
             </dd>
             <dd style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.4)" }}>
-              Updated {formatDate(d.updated_at)}
+              {t("Updated {date}", { date: formatDate(d.updated_at, t) })}
             </dd>
           </div>
         ))}
@@ -120,6 +123,7 @@ function TrackerDetailsCard({ studentId }: { studentId: string }) {
 }
 
 function TrackerTasksCard({ studentId }: { studentId: string }) {
+  const t = useT();
   const { data, error } = useStudentTrackerTasks(studentId);
   // Captured here rather than in each row so every task link carries the same origin.
   const currentUrl = useCurrentUrl();
@@ -127,23 +131,23 @@ function TrackerTasksCard({ studentId }: { studentId: string }) {
 
   return (
     <div style={card}>
-      <p style={sectionLabel}>Tracker tasks</p>
+      <p style={sectionLabel}>{t("Tracker tasks")}</p>
       {data.tasks.length === 0 ? (
-        <p style={muted}>No tracker tasks are assigned for this student.</p>
+        <p style={muted}>{t("No tracker tasks are assigned for this student.")}</p>
       ) : (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
-                <th style={th}>Task</th>
-                <th style={th}>Status</th>
-                <th style={th}>Deadline</th>
-                <th style={th}>Last updated</th>
+                <th style={th}>{t("Task")}</th>
+                <th style={th}>{t("Status")}</th>
+                <th style={th}>{t("Deadline")}</th>
+                <th style={th}>{t("Last updated")}</th>
               </tr>
             </thead>
             <tbody>
-              {data.tasks.map((t) => (
-                <TaskRow key={t.record_id} task={t} studentId={studentId} currentUrl={currentUrl} />
+              {data.tasks.map((row) => (
+                <TaskRow key={row.record_id} task={row} studentId={studentId} currentUrl={currentUrl} />
               ))}
             </tbody>
           </table>
@@ -156,6 +160,7 @@ function TrackerTasksCard({ studentId }: { studentId: string }) {
 function TaskRow({ task, studentId, currentUrl }: {
   task: TrackerStudentTask; studentId: string; currentUrl: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const meta = TASK_STATE_META[taskStateFromLifecycle(task.lifecycle)];
   const tone = TONE[meta.tone];
@@ -185,8 +190,8 @@ function TaskRow({ task, studentId, currentUrl }: {
             <Link
               href={withFrom(`/dashboard/tracker?task=${encodeURIComponent(task.template_id)}`, currentUrl)}
               onClick={(e) => e.stopPropagation()}
-              aria-label={`Open ${task.template_name} in the tracker`}
-              title="Open this task in the tracker"
+              aria-label={t("Open {name} in the tracker", { name: task.template_name })}
+              title={t("Open this task in the tracker")}
               style={{ display: "inline-flex", alignItems: "center", color: BRAND.teal }}
             >
               <ExternalLink size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
@@ -194,7 +199,7 @@ function TaskRow({ task, studentId, currentUrl }: {
           </span>
           {task.batch_name && (
             <span style={{ ...muted, display: "block", marginTop: "2px" }}>
-              via {task.batch_name}
+              {t("via {name}", { name: task.batch_name })}
             </span>
           )}
         </td>
@@ -202,17 +207,17 @@ function TaskRow({ task, studentId, currentUrl }: {
           <span style={{ background: tone.bg, color: tone.fg, fontSize: "11px", fontWeight: 700,
                          letterSpacing: "0.1em", textTransform: "uppercase",
                          padding: "4px 10px", borderRadius: "999px", whiteSpace: "nowrap" }}>
-            {meta.label}
+            {t(meta.label)}
           </span>
           <WorkflowStep task={task} />
         </td>
-        <td style={td}>{task.deadline ? formatDate(task.deadline) : "—"}</td>
+        <td style={td}>{task.deadline ? formatDate(task.deadline, t) : "—"}</td>
         <td style={{ ...td, color: "rgba(3,72,82,0.55)" }}>
           {/* Null while the row is untouched — the server refuses to attribute a
               spawned recurring row to whoever filled the previous period. */}
-          {task.updated_at ? formatDate(task.updated_at) : "Not started"}
+          {task.updated_at ? formatDate(task.updated_at, t) : t("Not started")}
           {task.updated_by_name && (
-            <span style={{ ...muted, display: "block" }}>by {task.updated_by_name}</span>
+            <span style={{ ...muted, display: "block" }}>{t("by {name}", { name: task.updated_by_name })}</span>
           )}
         </td>
       </tr>
@@ -233,30 +238,32 @@ function TaskRow({ task, studentId, currentUrl }: {
  * loses the progress a profile is asking about — so the step is shown next to it.
  */
 function WorkflowStep({ task }: { task: TrackerStudentTask }) {
+  const t = useT();
   if (task.completion_style !== "workflow" || !task.workflow_statuses?.length) return null;
   const index = task.workflow_statuses.indexOf(task.status);
   if (index < 0) return null;
   return (
     <span style={{ ...muted, display: "block", marginTop: "4px" }}>
-      {task.status} · step {index + 1} of {task.workflow_statuses.length}
+      {t("{status} · step {step} of {total}", { status: task.status, step: index + 1, total: task.workflow_statuses.length })}
     </span>
   );
 }
 
 function TaskDetail({ task, studentId }: { task: TrackerStudentTask; studentId: string }) {
+  const t = useT();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       {task.description && <p style={{ ...muted, margin: 0 }}>{task.description}</p>}
 
       {task.blocker && (
         <p style={{ margin: 0, fontSize: "13px", color: BRAND.red }}>
-          <strong>Blocked:</strong> {task.blocker.text}{" "}
-          <span style={muted}>(raised {formatDate(task.blocker.raised_at)})</span>
+          <strong>{t("Blocked:")}</strong> {task.blocker.text}{" "}
+          <span style={muted}>{t("(raised {date})", { date: formatDate(task.blocker.raised_at, t) })}</span>
         </p>
       )}
 
       {task.cells.length === 0 ? (
-        <p style={{ ...muted, margin: 0 }}>This task has no fields to fill in.</p>
+        <p style={{ ...muted, margin: 0 }}>{t("This task has no fields to fill in.")}</p>
       ) : (
         <dl style={{
           display: "grid", gap: "8px 24px", margin: 0,
@@ -269,7 +276,7 @@ function TaskDetail({ task, studentId }: { task: TrackerStudentTask; studentId: 
                 {c.label}
               </dt>
               <dd style={{ margin: "2px 0 0", fontSize: "13px", color: BRAND.dark }}>
-                {displayCellValue(c.value)}
+                {displayCellValue(c.value, t)}
               </dd>
             </div>
           ))}

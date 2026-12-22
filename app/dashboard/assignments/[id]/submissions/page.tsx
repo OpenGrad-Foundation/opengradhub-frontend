@@ -13,10 +13,13 @@ import {
   type Submission,
 } from "@/lib/api";
 import { GradePanel, StatusBadge } from "@/app/dashboard/assignments/_components/GradePanel";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Page ───────────────────────────────────────────────────────
 
 export default function SubmissionsPage() {
+  const t = useT();
   const { id: assignmentId } = useParams<{ id: string }>();
   const { data: userData, isLoading: userLoading } = useCurrentUser();
   const { has, isLoading: permLoading } = usePermissions();
@@ -39,7 +42,7 @@ export default function SubmissionsPage() {
       setAssignment(a);
       setSubmissions(subs);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load data.");
+      setError(e instanceof Error ? e.message : msg("Failed to load data."));
     }
   }, [assignmentId]);
 
@@ -54,8 +57,8 @@ export default function SubmissionsPage() {
   if (!canGrade) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Access Denied</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>You don&apos;t have permission to view or grade submissions.</p>
+        <p style={S.label}>{t("Access Denied")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("You don't have permission to view or grade submissions.")}</p>
       </div>
     );
   }
@@ -63,9 +66,9 @@ export default function SubmissionsPage() {
   if (error || !assignment) {
     return (
       <div style={glassCard}>
-        <p style={{ color: "#e53e3e", fontWeight: 600 }}>{error ?? "Not found."}</p>
+        <p style={{ color: "#e53e3e", fontWeight: 600 }}>{t(error ?? "Not found.")}</p>
         <BackLink fallback="/dashboard/assignments" style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>
-          ← Back
+          {t("← Back")}
         </BackLink>
       </div>
     );
@@ -81,13 +84,13 @@ export default function SubmissionsPage() {
         {/* Header */}
         <div style={{ marginBottom: "20px" }}>
           <BackLink fallback="/dashboard/assignments" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>
-            ← Assignments
+            {t("← Assignments")}
           </BackLink>
           <div style={{ marginTop: "10px" }}>
-            <p style={S.label}>Grading</p>
+            <p style={S.label}>{t("Grading")}</p>
             <h1 style={{ ...S.heading, fontSize: "24px", margin: "4px 0 4px" }}>{assignment.title}</h1>
             <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.55)", margin: 0 }}>
-              Due: {new Date(assignment.due_at).toLocaleDateString()} · {submissions.length} submission{submissions.length !== 1 ? "s" : ""}
+              {t.n(submissions.length, "Due: {date} · {count} submission", "Due: {date} · {count} submissions", { date: new Date(assignment.due_at).toLocaleDateString(t.dateLocale()) })}
             </p>
           </div>
         </div>
@@ -95,8 +98,8 @@ export default function SubmissionsPage() {
         {/* Submissions table */}
         {submissions.length === 0 ? (
           <div style={{ ...glassCard, textAlign: "center", padding: "40px" }}>
-            <p style={S.label}>No Submissions Yet</p>
-            <p style={{ ...S.heading, fontSize: "16px", marginTop: "12px" }}>Students haven&apos;t submitted yet.</p>
+            <p style={S.label}>{t("No Submissions Yet")}</p>
+            <p style={{ ...S.heading, fontSize: "16px", marginTop: "12px" }}>{t("Students haven't submitted yet.")}</p>
           </div>
         ) : (
           <div style={{ ...glassCard, padding: 0, overflow: "hidden" }}>
@@ -104,8 +107,8 @@ export default function SubmissionsPage() {
               <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "13px", minWidth: "500px" }}>
               <thead>
                 <tr style={{ borderBottom: "2px solid rgba(3,72,82,0.08)" }}>
-                  {["Student", "Roll No.", "Submitted", "Status", "Score", ""].map(h => (
-                    <th key={h} style={thStyle}>{h}</th>
+                  {[msg("Student"), msg("Roll No."), msg("Submitted"), msg("Status"), msg("Score"), ""].map(h => (
+                    <th key={h} style={thStyle}>{t(h)}</th>
                   ))}
                 </tr>
               </thead>
@@ -128,12 +131,12 @@ export default function SubmissionsPage() {
                       <td style={tdStyle}>
                         {sub.submitted_at ? (
                           <span>
-                            {new Date(sub.submitted_at).toLocaleDateString()}{" "}
-                            <span style={{ color: "rgba(3,72,82,0.45)" }}>{new Date(sub.submitted_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                            {new Date(sub.submitted_at).toLocaleDateString(t.dateLocale())}{" "}
+                            <span style={{ color: "rgba(3,72,82,0.45)" }}>{new Date(sub.submitted_at).toLocaleTimeString(t.dateLocale(), { hour: "2-digit", minute: "2-digit" })}</span>
                           </span>
                         ) : "—"}
                         {sub.is_late && (
-                          <span style={{ marginLeft: "6px", padding: "1px 6px", borderRadius: "6px", fontSize: "9px", fontWeight: 700, background: "rgba(220,38,38,0.1)", color: "#dc2626" }}>LATE</span>
+                          <span style={{ marginLeft: "6px", padding: "1px 6px", borderRadius: "6px", fontSize: "9px", fontWeight: 700, background: "rgba(220,38,38,0.1)", color: "#dc2626" }}>{t("LATE")}</span>
                         )}
                       </td>
                       <td style={tdStyle}><StatusBadge status={sub.status} /></td>
@@ -146,7 +149,7 @@ export default function SubmissionsPage() {
                       </td>
                       <td style={tdStyle}>
                         <span style={{ fontSize: "11px", color: "#209379", fontWeight: 700 }}>
-                          {isActive ? "▲ Close" : "▼ Grade"}
+                          {isActive ? t("▲ Close") : t("▼ Grade")}
                         </span>
                       </td>
                     </tr>
@@ -180,11 +183,12 @@ export default function SubmissionsPage() {
 
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>Fetching submissions…</p>
+        <p style={S.label}>{t("Loading")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("Fetching submissions…")}</p>
       </div>
     </div>
   );

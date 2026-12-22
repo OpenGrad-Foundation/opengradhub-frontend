@@ -14,6 +14,7 @@ import {
 } from 'chart.js';
 import { Line, Bar } from 'react-chartjs-2';
 import EmptyState from './EmptyState';
+import { useT } from '@/lib/i18n';
 
 ChartJS.register(
   CategoryScale,
@@ -42,8 +43,9 @@ export default function ChartCard({
   variant,
   data,
   isLoading,
-  emptyHelper = 'No data yet',
+  emptyHelper,
 }: ChartCardProps) {
+  const t = useT();
   const hasData = data.datasets.length > 0 && data.datasets.some((d) => d.data.length > 0);
 
   return (
@@ -54,7 +56,7 @@ export default function ChartCard({
       {isLoading ? (
         <div data-testid="chart-skeleton" className="h-64 sm:h-72 w-full animate-pulse rounded bg-slate-100" />
       ) : !hasData ? (
-        <EmptyState helperText={emptyHelper} />
+        <EmptyState helperText={emptyHelper ?? t('No data yet')} />
       ) : (
         <div className="relative h-64 sm:h-72 w-full">
           {variant === 'line' ? (

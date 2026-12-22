@@ -1,8 +1,10 @@
 "use client";
 
 import { InsightsScope } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 export function ScopeChip({ scope }: { scope: InsightsScope }) {
+  const t = useT();
   return (
     <span
       style={{
@@ -18,7 +20,7 @@ export function ScopeChip({ scope }: { scope: InsightsScope }) {
       }}
     >
       <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#0abe62" }} />
-      {scope.label}
+      {t(scope.label)}
     </span>
   );
 }

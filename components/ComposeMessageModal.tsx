@@ -13,6 +13,8 @@ import {
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
 import { IN_CHARGE } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -22,13 +24,13 @@ type NotificationScope = "all_my_students" | "schools";
 // TODO: re-enable when GET /users/search endpoint is available.
 
 const ALL_ROLES: { code: string; label: string }[] = [
-  { code: "SUPER_ADMIN",      label: "Super Admin" },
-  { code: "PROGRAM_MANAGER",  label: "Program Manager" },
-  { code: "ZONAL_MANAGER",    label: "Zonal Manager" },
+  { code: "SUPER_ADMIN",      label: msg("Super Admin") },
+  { code: "PROGRAM_MANAGER",  label: msg("Program Manager") },
+  { code: "ZONAL_MANAGER",    label: msg("Zonal Manager") },
   { code: "FELLOW",           label: IN_CHARGE },
-  { code: "STUDENT",          label: "Student" },
-  { code: "GOVERNMENT",       label: "Government" },
-  { code: "FUNDING_PARTNER",  label: "Funding Partner" },
+  { code: "STUDENT",          label: msg("Student") },
+  { code: "GOVERNMENT",       label: msg("Government") },
+  { code: "FUNDING_PARTNER",  label: msg("Funding Partner") },
 ];
 
 // ── Props ──────────────────────────────────────────────────────
@@ -40,6 +42,7 @@ export interface ComposeMessageModalProps {
 // ── Component ──────────────────────────────────────────────────
 
 export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
+  const t = useT();
   const { data, isLoading: userLoading } = useCurrentUser();
   const canCreateAnnouncement = usePermission(PERM.announcements.create);
   const canSendNotification   = usePermission(PERM.notifications.send);
@@ -86,7 +89,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
     setSchoolsLoading(true);
     fetchSchools()
       .then(setSchools)
-      .catch(() => setError("Failed to load schools."))
+      .catch(() => setError(msg("Failed to load schools.")))
       .finally(() => setSchoolsLoading(false));
   }, [channel, scope, schools.length]);
 
@@ -144,11 +147,11 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
 
     // Validation
     if (channel === "announcement" && targetRoles.length === 0) {
-      setError("Please select at least one target role.");
+      setError(msg("Please select at least one target role."));
       return;
     }
     if (channel === "notification" && scope === "schools" && selectedSchoolIds.length === 0) {
-      setError("Please select at least one school.");
+      setError(msg("Please select at least one school."));
       return;
     }
 
@@ -164,13 +167,16 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
         });
         invalidate("notifications", "announcements");
         setSuccessMsg(
-          `Notification sent — ${result.delivered} delivered, ${result.dropped} dropped.`,
+          t("Notification sent — {delivered} delivered, {dropped} dropped.", {
+            delivered: result.delivered,
+            dropped: result.dropped,
+          }),
         );
         // Brief pause so the user sees the success message before close.
         setTimeout(onClose, 1800);
       } else {
         if (!data?.user.id || !data?.role.code) {
-          throw new Error("User session not available — please refresh.");
+          throw new Error(msg("User session not available — please refresh."));
         }
         await createAnnouncement({
           title:          title.trim(),
@@ -184,7 +190,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
         onClose();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof Error ? err.message : msg("Something went wrong. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -198,7 +204,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
   // If the user has neither permission, show nothing (should not happen in practice).
   if (!userLoading && !canCreateAnnouncement && !canSendNotification) return null;
 
-  const modalTitle = isAnnouncementChannel ? "New Announcement" : "Send Notification";
+  const modalTitle = isAnnouncementChannel ? t("New Announcement") : t("Send Notification");
 
   return (
     <div
@@ -235,11 +241,11 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
         {/* Channel toggle — only shown if user has announcements.create */}
         {canCreateAnnouncement && (
           <div style={{ marginBottom: "20px" }}>
-            <label style={formLabelStyle}>Channel</label>
+            <label style={formLabelStyle}>{t("Channel")}</label>
             <div style={{ display: "flex", gap: "8px" }}>
               {(["announcement", "notification"] as Channel[]).map((ch) => {
                 const active = channel === ch;
-                const label  = ch === "announcement" ? "Announcement" : "Notification";
+                const label  = ch === "announcement" ? t("Announcement") : t("Notification");
                 return (
                   <button
                     key={ch}
@@ -265,26 +271,26 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
         <form onSubmit={handleSubmit} style={{ display: "grid", gap: "16px" }}>
           {/* Title */}
           <div>
-            <label style={formLabelStyle}>Title *</label>
+            <label style={formLabelStyle}>{t("Title *")}</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
               style={inputStyle}
-              placeholder={isAnnouncementChannel ? "Announcement title" : "Notification title"}
+              placeholder={isAnnouncementChannel ? t("Announcement title") : t("Notification title")}
             />
           </div>
 
           {/* Body */}
           <div>
-            <label style={formLabelStyle}>Message Body *</label>
+            <label style={formLabelStyle}>{t("Message Body *")}</label>
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               required
               rows={4}
               style={{ ...inputStyle, resize: "vertical" }}
-              placeholder="Type the message here…"
+              placeholder={t("Type the message here…")}
             />
           </div>
 
@@ -292,7 +298,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
           {isAnnouncementChannel && (
             <>
               <div>
-                <label style={formLabelStyle}>Target Roles *</label>
+                <label style={formLabelStyle}>{t("Target Roles *")}</label>
                 <div
                   style={{
                     display: "flex", flexWrap: "wrap", gap: "8px",
@@ -322,7 +328,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
                           onChange={() => toggleRole(r.code)}
                           style={{ margin: 0, accentColor: "#0abe62" }}
                         />
-                        {r.label}
+                        {t(r.label)}
                       </label>
                     );
                   })}
@@ -342,24 +348,24 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
                     cursor: "pointer", padding: 0,
                   }}
                 >
-                  {targetRoles.length === ALL_ROLES.length ? "Deselect All" : "Select All"}
+                  {targetRoles.length === ALL_ROLES.length ? t("Deselect All") : t("Select All")}
                 </button>
               </div>
 
               <div>
-                <label style={formLabelStyle}>Programme Type (Optional)</label>
+                <label style={formLabelStyle}>{t("Programme Type (Optional)")}</label>
                 <select
                   value={programme}
                   onChange={(e) => setProgramme(e.target.value)}
                   style={inputStyle}
                 >
-                  <option value="">All Programmes</option>
+                  <option value="">{t("All Programmes")}</option>
                   {PROGRAMME_KINDS.map((k) => (
-                    <option key={k.value} value={k.value}>{k.label} Only</option>
+                    <option key={k.value} value={k.value}>{t("{programme} Only", { programme: k.label })}</option>
                   ))}
                 </select>
                 <p style={hintStyle}>
-                  If selected, students will only see this if their programme matches.
+                  {t("If selected, students will only see this if their programme matches.")}
                 </p>
               </div>
             </>
@@ -369,12 +375,12 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
           {isNotificationChannel && (
             <>
               <div>
-                <label style={formLabelStyle}>Audience Scope *</label>
+                <label style={formLabelStyle}>{t("Audience Scope *")}</label>
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "4px" }}>
                   {(
                     [
-                      { value: "all_my_students", label: "All my students", desc: "Every student you manage" },
-                      { value: "schools",          label: "By school",       desc: "Pick one or more schools" },
+                      { value: "all_my_students", label: t("All my students"), desc: t("Every student you manage") },
+                      { value: "schools",          label: t("By school"),       desc: t("Pick one or more schools") },
                     ] as { value: NotificationScope; label: string; desc: string }[]
                   ).map((opt) => {
                     const checked = scope === opt.value;
@@ -412,7 +418,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
               {/* School multi-picker */}
               {scope === "schools" && (
                 <div>
-                  <label style={formLabelStyle}>Target Schools *</label>
+                  <label style={formLabelStyle}>{t("Target Schools *")}</label>
 
                   {/* Selected school chips */}
                   {selectedSchoolIds.length > 0 && (
@@ -451,7 +457,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
                   <div ref={schoolWrapRef} style={{ position: "relative" }}>
                     <input
                       type="text"
-                      placeholder={schoolsLoading ? "Loading schools…" : "Search school by name or code…"}
+                      placeholder={schoolsLoading ? t("Loading schools…") : t("Search school by name or code…")}
                       disabled={schoolsLoading}
                       value={schoolQuery}
                       onFocus={() => setSchoolDropOpen(true)}
@@ -477,19 +483,19 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
                     {schoolDropOpen && !schoolsLoading && filteredSchools.length === 0 && schoolQuery.trim().length > 0 && (
                       <div style={dropdownStyle}>
                         <div style={{ ...dropdownRowStyle, color: "rgba(3,72,82,0.5)", cursor: "default" }}>
-                          No schools found
+                          {t("No schools found")}
                         </div>
                       </div>
                     )}
                   </div>
-                  <p style={hintStyle}>Only students in these schools will receive the notification.</p>
+                  <p style={hintStyle}>{t("Only students in these schools will receive the notification.")}</p>
                 </div>
               )}
             </>
           )}
 
           {/* Error / success messages */}
-          {error     && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{error}</p>}
+          {error     && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{t(error)}</p>}
           {successMsg && <p style={{ fontSize: "13px", color: "#0a944e", fontWeight: 600 }}>{successMsg}</p>}
 
           {/* Actions */}
@@ -503,7 +509,7 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
                 color: "#034852", fontWeight: 600, fontSize: "13px", cursor: "pointer",
               }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="submit"
@@ -519,8 +525,8 @@ export function ComposeMessageModal({ onClose }: ComposeMessageModalProps) {
               onMouseLeave={hoverOut}
             >
               {submitting
-                ? isAnnouncementChannel ? "Posting…" : "Sending…"
-                : isAnnouncementChannel ? "Post Announcement" : "Send Notification"}
+                ? isAnnouncementChannel ? t("Posting…") : t("Sending…")
+                : isAnnouncementChannel ? t("Post Announcement") : t("Send Notification")}
             </button>
           </div>
         </form>

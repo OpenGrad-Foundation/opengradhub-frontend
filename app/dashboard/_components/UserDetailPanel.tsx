@@ -19,6 +19,8 @@ import { STATES, districtsForState, districtDisabled } from "@/lib/geo";
 import { SchoolSearchPicker } from "@/components/SchoolSearchPicker";
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 interface UserDetailPanelProps {
   user: SafeUser;
@@ -69,6 +71,7 @@ export function UserDetailPanel({
   onAssignBundle,
   onAssignBatch,
 }: UserDetailPanelProps) {
+  const t = useT();
   const [draft, setDraft] = useState<Draft>(() => makeDraft(user));
   const [panelTab, setPanelTab] = useState<"details" | "permissions">("details");
   const [roleOptions, setRoleOptions] = useState<Array<{ code: string; name: string }>>([]);
@@ -159,7 +162,7 @@ export function UserDetailPanel({
       getSchoolAssignments(user.id)
         .then((rows) => { if (!cancelled) setFellowSchools(rows); })
         .catch((e) => {
-          if (!cancelled) setFellowSchoolsErr(e instanceof Error ? e.message : "Failed to load schools.");
+          if (!cancelled) setFellowSchoolsErr(e instanceof Error ? e.message : msg("Failed to load schools."));
         });
     }
     return () => { cancelled = true; };
@@ -186,7 +189,7 @@ export function UserDetailPanel({
       setRoleEditing(false);
       onUpdated({ ...user, role: newRole });
     } catch (e) {
-      setRoleErr(e instanceof Error ? e.message : "Failed to change role.");
+      setRoleErr(e instanceof Error ? e.message : msg("Failed to change role."));
     } finally {
       setRoleSaving(false);
     }
@@ -219,7 +222,7 @@ export function UserDetailPanel({
       setDraft(makeDraft(updated));
       onUpdated(updated);
     } catch (e) {
-      setSaveErr(e instanceof Error ? e.message : "Failed to save changes.");
+      setSaveErr(e instanceof Error ? e.message : msg("Failed to save changes."));
     } finally {
       setSaving(false);
     }
@@ -235,7 +238,7 @@ export function UserDetailPanel({
       setFellowSchools(rows);
       invalidate('users');
     } catch (e) {
-      setFellowSchoolsErr(e instanceof Error ? e.message : "Failed to assign school.");
+      setFellowSchoolsErr(e instanceof Error ? e.message : msg("Failed to assign school."));
     } finally {
       setFellowSchoolsBusy(false);
     }
@@ -250,7 +253,7 @@ export function UserDetailPanel({
       setFellowSchools((prev) => prev.filter((s) => s.id !== schoolId));
       invalidate('users');
     } catch (e) {
-      setFellowSchoolsErr(e instanceof Error ? e.message : "Failed to remove school.");
+      setFellowSchoolsErr(e instanceof Error ? e.message : msg("Failed to remove school."));
     } finally {
       setFellowSchoolsBusy(false);
     }
@@ -264,7 +267,7 @@ export function UserDetailPanel({
       invalidate('users');
       onDeleted();
     } catch (e) {
-      setDeleteErr(e instanceof Error ? e.message : "Failed to delete user.");
+      setDeleteErr(e instanceof Error ? e.message : msg("Failed to delete user."));
       setConfirmDelete(false);
     } finally {
       setDeleting(false);
@@ -279,7 +282,7 @@ export function UserDetailPanel({
       invalidate('users');
       onDeleted();
     } catch (e) {
-      setArchiveErr(e instanceof Error ? e.message : "Failed to archive user.");
+      setArchiveErr(e instanceof Error ? e.message : msg("Failed to archive user."));
       setConfirmArchive(false);
     } finally {
       setArchiving(false);
@@ -327,7 +330,7 @@ export function UserDetailPanel({
           flexShrink: 0,
         }}>
           <div style={{ minWidth: 0 }}>
-            <p style={S.label}>User Details</p>
+            <p style={S.label}>{t("User Details")}</p>
             <h2 style={{ ...S.heading, fontSize: "20px", margin: "4px 0 2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               {user.name}
             </h2>
@@ -337,24 +340,24 @@ export function UserDetailPanel({
               <StatusBadge status={user.status} />
             </div>
           </div>
-          <button onClick={handleClose} style={S.closeBtn} aria-label="Close panel">✕</button>
+          <button onClick={handleClose} style={S.closeBtn} aria-label={t("Close panel")}>✕</button>
         </div>
 
         {/* ── Tab switcher ────────────────────────────────── */}
         <div style={{ display: "flex", gap: "6px", padding: `12px ${padH} 0`, borderBottom: "1px solid rgba(3,72,82,0.08)", flexShrink: 0 }}>
-          {(["details", "permissions"] as const).map((t) => (
+          {(["details", "permissions"] as const).map((tab) => (
             <button
-              key={t}
-              onClick={() => setPanelTab(t)}
+              key={tab}
+              onClick={() => setPanelTab(tab)}
               style={{
                 padding: "8px 14px", border: "none", background: "none", cursor: "pointer",
                 fontFamily: "var(--font-body)", fontSize: "13px",
-                fontWeight: panelTab === t ? 700 : 500,
-                color: panelTab === t ? "#034852" : "rgba(3,72,82,0.5)",
-                borderBottom: `2px solid ${panelTab === t ? "#0abe62" : "transparent"}`,
+                fontWeight: panelTab === tab ? 700 : 500,
+                color: panelTab === tab ? "#034852" : "rgba(3,72,82,0.5)",
+                borderBottom: `2px solid ${panelTab === tab ? "#0abe62" : "transparent"}`,
               }}
             >
-              {t === "details" ? "Details" : "Permissions"}
+              {tab === "details" ? t("Details") : t("Permissions")}
             </button>
           ))}
         </div>
@@ -371,7 +374,7 @@ export function UserDetailPanel({
 
           {/* ── Role Section ───────────────────────────────── */}
           <div style={{ padding: `${padV} ${padH}`, borderBottom: "1px solid rgba(3,72,82,0.08)" }}>
-            <p style={{ ...S.label, marginBottom: "10px" }}>Role</p>
+            <p style={{ ...S.label, marginBottom: "10px" }}>{t("Role")}</p>
             {roleEditing ? (
               <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
                 <select
@@ -388,75 +391,75 @@ export function UserDetailPanel({
                   disabled={roleSaving}
                   style={{ ...S.smallBtn, background: "#0abe62", color: "#fff", borderColor: "#0abe62", opacity: roleSaving ? 0.65 : 1 }}
                 >
-                  {roleSaving ? "…" : "Confirm"}
+                  {roleSaving ? "…" : t("Confirm")}
                 </button>
                 <button
                   onClick={() => { setRoleEditing(false); setNewRole(user.role); setRoleErr(null); }}
                   style={S.smallBtn}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </div>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <RoleBadge role={user.role} />
                 {!isSelf && (
-                  <button onClick={() => setRoleEditing(true)} style={S.smallBtn}>Change</button>
+                  <button onClick={() => setRoleEditing(true)} style={S.smallBtn}>{t("Change")}</button>
                 )}
               </div>
             )}
-            {roleErr && <p style={{ fontSize: "12px", color: "#e53e3e", margin: "6px 0 0" }}>{roleErr}</p>}
+            {roleErr && <p style={{ fontSize: "12px", color: "#e53e3e", margin: "6px 0 0" }}>{t(roleErr)}</p>}
           </div>
 
           {/* ── Details Section ─────────────────────────────── */}
           <div style={{ padding: `${padV} ${padH}`, borderBottom: "1px solid rgba(3,72,82,0.08)" }}>
-            <p style={{ ...S.label, marginBottom: "14px" }}>Details</p>
+            <p style={{ ...S.label, marginBottom: "14px" }}>{t("Details")}</p>
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
 
               <div style={formRowStyle}>
-                <PanelField label="Full Name">
+                <PanelField label={t("Full Name")}>
                   <input
                     value={draft.name}
                     onChange={(e) => set("name", e.target.value)}
                     style={S.input}
-                    placeholder="Full name"
+                    placeholder={t("Full name")}
                   />
                 </PanelField>
-                <PanelField label="Email">
+                <PanelField label={t("Email")}>
                   <input
                     type="email"
                     value={draft.email}
                     onChange={(e) => set("email", e.target.value)}
                     style={S.input}
-                    placeholder="Email address"
+                    placeholder={t("Email address")}
                   />
                 </PanelField>
               </div>
 
-              <PanelField label="Phone">
+              <PanelField label={t("Phone")}>
                 <input
                   type="tel"
                   value={draft.phone}
                   onChange={(e) => set("phone", e.target.value)}
                   style={S.input}
-                  placeholder="Phone number"
+                  placeholder={t("Phone number")}
                 />
               </PanelField>
 
               {isStudent && (
                 <>
                   <div style={formRowStyle}>
-                    <PanelField label="Roll Number">
+                    <PanelField label={t("Roll Number")}>
                       <input
                         value={draft.roll_number}
                         onChange={(e) => set("roll_number", e.target.value)}
                         style={S.input}
-                        placeholder="Roll number"
+                        placeholder={t("Roll number")}
                       />
                     </PanelField>
-                    <PanelField label="Programme">
+                    <PanelField label={t("Programme")}>
                       <select value={draft.programme_type} onChange={(e) => set("programme_type", e.target.value)} style={S.input}>
-                        <option value="">Select…</option>
+                        <option value="">{t("Select…")}</option>
                         {PROGRAMME_KINDS.map((k) => (
                           <option key={k.value} value={k.value}>{k.label}</option>
                         ))}
@@ -464,13 +467,13 @@ export function UserDetailPanel({
                     </PanelField>
                   </div>
                   <div style={formRowStyle}>
-                    <PanelField label="State">
+                    <PanelField label={t("State")}>
                       <select value={draft.state} onChange={(e) => { set("state", e.target.value); set("district", ""); set("school_id", ""); }} style={S.input}>
-                        <option value="">Select…</option>
+                        <option value="">{t("Select…")}</option>
                         {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                       </select>
                     </PanelField>
-                    <PanelField label="School">
+                    <PanelField label={t("School")}>
                       <SchoolSearchPicker
                         schools={schools}
                         value={draft.school_id}
@@ -479,12 +482,12 @@ export function UserDetailPanel({
                       />
                     </PanelField>
                   </div>
-                  <PanelField label="School Code">
+                  <PanelField label={t("School Code")}>
                     <input
                       value={draft.school_code}
                       onChange={(e) => set("school_code", e.target.value)}
                       style={S.input}
-                      placeholder="School code"
+                      placeholder={t("School code")}
                     />
                   </PanelField>
                 </>
@@ -493,22 +496,22 @@ export function UserDetailPanel({
               {isFellow && (
                 <>
                   <div style={formRowStyle}>
-                    <PanelField label="Programme">
+                    <PanelField label={t("Programme")}>
                       <select value={draft.programme_type} onChange={(e) => set("programme_type", e.target.value)} style={S.input}>
-                        <option value="">Select…</option>
+                        <option value="">{t("Select…")}</option>
                         {PROGRAMME_KINDS.map((k) => (
                           <option key={k.value} value={k.value}>{k.label}</option>
                         ))}
                       </select>
                     </PanelField>
-                    <PanelField label="State">
+                    <PanelField label={t("State")}>
                       <select value={draft.state} onChange={(e) => { set("state", e.target.value); set("district", ""); }} style={S.input}>
-                        <option value="">Select…</option>
+                        <option value="">{t("Select…")}</option>
                         {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                       </select>
                     </PanelField>
                   </div>
-                  <PanelField label={ZONE}>
+                  <PanelField label={t(ZONE)}>
                     <select
                       value={draft.district}
                       onChange={(e) => set("district", e.target.value)}
@@ -516,14 +519,14 @@ export function UserDetailPanel({
                       disabled={districtDisabled(draft.state)}
                     >
                       <option value="">
-                        {districtDisabled(draft.state) ? "—" : `Select ${ZONE_LOWER}…`}
+                        {districtDisabled(draft.state) ? "—" : t("Select {zone}…", { zone: t(ZONE_LOWER) })}
                       </option>
                       {districtsForState(draft.state).map((d) => (
                         <option key={d} value={d}>{d}</option>
                       ))}
                     </select>
                   </PanelField>
-                  <PanelField label={`Schools (${fellowSchools.length})`}>
+                  <PanelField label={t("Schools ({count})", { count: fellowSchools.length })}>
                     {fellowSchools.length > 0 && (
                       <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "8px" }}>
                         {fellowSchools.map((s) => (
@@ -547,7 +550,7 @@ export function UserDetailPanel({
                             </div>
                             <button
                               type="button"
-                              aria-label={`Remove ${s.name}`}
+                              aria-label={t("Remove {name}", { name: s.name })}
                               onClick={() => void handleRemoveSchool(s.id)}
                               disabled={fellowSchoolsBusy}
                               style={{
@@ -570,17 +573,17 @@ export function UserDetailPanel({
                       )}
                       value=""
                       onChange={(id) => void handleAddSchool(id)}
-                      placeholder="Add school by name or code…"
+                      placeholder={t("Add school by name or code…")}
                       disabled={fellowSchoolsBusy}
                       inputStyle={S.input}
                     />
                     {fellowSchoolsErr && (
-                      <p style={{ fontSize: "12px", color: "#e53e3e", margin: "6px 0 0" }}>{fellowSchoolsErr}</p>
+                      <p style={{ fontSize: "12px", color: "#e53e3e", margin: "6px 0 0" }}>{t(fellowSchoolsErr)}</p>
                     )}
                   </PanelField>
-                  <PanelField label="Zonal Manager (optional)">
+                  <PanelField label={t("Zonal Manager (optional)")}>
                     <select value={draft.manager_id} onChange={(e) => set("manager_id", e.target.value)} style={S.input}>
-                      <option value="">No manager</option>
+                      <option value="">{t("No manager")}</option>
                       {managerOptions.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.full_name}{m.state ? ` (${m.state})` : ""}
@@ -593,16 +596,16 @@ export function UserDetailPanel({
 
               {isPMorZM && (
                 <>
-                  <PanelField label="State">
+                  <PanelField label={t("State")}>
                     <select value={draft.state} onChange={(e) => { set("state", e.target.value); set("district", ""); }} style={S.input}>
-                      <option value="">Select…</option>
+                      <option value="">{t("Select…")}</option>
                       {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                     </select>
                   </PanelField>
                   {user.role === 'ZONAL_MANAGER' && (
-                    <PanelField label="Program Manager (optional)">
+                    <PanelField label={t("Program Manager (optional)")}>
                       <select value={draft.manager_id} onChange={(e) => set("manager_id", e.target.value)} style={S.input}>
-                        <option value="">No manager</option>
+                        <option value="">{t("No manager")}</option>
                         {managerOptions.map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.full_name}{m.state ? ` (${m.state})` : ""}
@@ -620,7 +623,7 @@ export function UserDetailPanel({
           {/* ── Courses & Bundles (STUDENT only) ───────────── */}
           {isStudent && (
             <div style={{ padding: `${padV} ${padH}`, borderBottom: "1px solid rgba(3,72,82,0.08)" }}>
-              <p style={{ ...S.label, marginBottom: "6px" }}>Courses & Bundles</p>
+              <p style={{ ...S.label, marginBottom: "6px" }}>{t("Courses & Bundles")}</p>
               <div style={{ display: "flex", gap: "10px" }}>
                 <button
                   onClick={() => onAssignCourse(user)}
@@ -633,7 +636,7 @@ export function UserDetailPanel({
                     transition: "all 150ms",
                   }}
                 >
-                  Assign Course
+                  {t("Assign Course")}
                 </button>
                 <button
                   onClick={() => onAssignBundle(user)}
@@ -646,7 +649,7 @@ export function UserDetailPanel({
                     transition: "all 150ms",
                   }}
                 >
-                  Assign Bundle
+                  {t("Assign Bundle")}
                 </button>
                 {onAssignBatch && (
                   <button
@@ -660,7 +663,7 @@ export function UserDetailPanel({
                       transition: "all 150ms",
                     }}
                   >
-                    Add to Batch
+                    {t("Add to Batch")}
                   </button>
                 )}
               </div>
@@ -670,7 +673,7 @@ export function UserDetailPanel({
           {/* ── Danger Zone ─────────────────────────────────── */}
           {!isSelf && (canArchive || canDelete) && (
             <div style={{ padding: `${padV} ${padH}` }}>
-              <p style={{ ...S.label, color: "#c53030", marginBottom: "10px" }}>Danger Zone</p>
+              <p style={{ ...S.label, color: "#c53030", marginBottom: "10px" }}>{t("Danger Zone")}</p>
 
               {/* Archive (soft delete) — reversible */}
               {canArchive && user.status === "ACTIVE" && (
@@ -682,10 +685,10 @@ export function UserDetailPanel({
                       borderRadius: "12px", padding: "14px 16px",
                     }}>
                       <p style={{ fontSize: "13px", color: "#8a5a00", fontWeight: 600, margin: "0 0 10px" }}>
-                        Archive {user.name}? They will be set inactive and lose access. This can be reversed.
+                        {t("Archive {name}? They will be set inactive and lose access. This can be reversed.", { name: user.name })}
                       </p>
                       {archiveErr && (
-                        <p style={{ fontSize: "12px", color: "#e53e3e", margin: "0 0 10px" }}>{archiveErr}</p>
+                        <p style={{ fontSize: "12px", color: "#e53e3e", margin: "0 0 10px" }}>{t(archiveErr)}</p>
                       )}
                       <div style={{ display: "flex", gap: "8px" }}>
                         <button
@@ -693,13 +696,13 @@ export function UserDetailPanel({
                           disabled={archiving}
                           style={{ ...S.smallBtn, background: "rgba(245,158,11,0.14)", color: "#8a5a00", border: "1px solid rgba(245,158,11,0.3)", opacity: archiving ? 0.65 : 1 }}
                         >
-                          {archiving ? "Archiving…" : "Yes, Archive"}
+                          {archiving ? t("Archiving…") : t("Yes, Archive")}
                         </button>
                         <button
                           onClick={() => { setConfirmArchive(false); setArchiveErr(null); }}
                           style={S.smallBtn}
                         >
-                          Cancel
+                          {t("Cancel")}
                         </button>
                       </div>
                     </div>
@@ -708,7 +711,7 @@ export function UserDetailPanel({
                       onClick={() => setConfirmArchive(true)}
                       style={{ ...S.smallBtn, background: "rgba(245,158,11,0.1)", color: "#8a5a00", border: "1px solid rgba(245,158,11,0.28)" }}
                     >
-                      Archive User
+                      {t("Archive User")}
                     </button>
                   )}
                 </div>
@@ -723,10 +726,10 @@ export function UserDetailPanel({
                     borderRadius: "12px", padding: "14px 16px",
                   }}>
                     <p style={{ fontSize: "13px", color: "#c53030", fontWeight: 600, margin: "0 0 10px" }}>
-                      Permanently delete {user.name}? This removes their account and all data, and cannot be undone.
+                      {t("Permanently delete {name}? This removes their account and all data, and cannot be undone.", { name: user.name })}
                     </p>
                     {deleteErr && (
-                      <p style={{ fontSize: "12px", color: "#e53e3e", margin: "0 0 10px" }}>{deleteErr}</p>
+                      <p style={{ fontSize: "12px", color: "#e53e3e", margin: "0 0 10px" }}>{t(deleteErr)}</p>
                     )}
                     <div style={{ display: "flex", gap: "8px" }}>
                       <button
@@ -734,19 +737,19 @@ export function UserDetailPanel({
                         disabled={deleting}
                         style={{ ...S.dangerBtn, background: "rgba(229,62,62,0.1)", opacity: deleting ? 0.65 : 1 }}
                       >
-                        {deleting ? "Deleting…" : "Yes, Delete Permanently"}
+                        {deleting ? t("Deleting…") : t("Yes, Delete Permanently")}
                       </button>
                       <button
                         onClick={() => { setConfirmDelete(false); setDeleteErr(null); }}
                         style={S.smallBtn}
                       >
-                        Cancel
+                        {t("Cancel")}
                       </button>
                     </div>
                   </div>
                 ) : (
                   <button onClick={() => setConfirmDelete(true)} style={S.dangerBtn}>
-                    Delete User Permanently
+                    {t("Delete User Permanently")}
                   </button>
                 )
               )}
@@ -767,7 +770,7 @@ export function UserDetailPanel({
           gap: "10px",
         }}>
           {saveErr && (
-            <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{saveErr}</p>
+            <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(saveErr)}</p>
           )}
           {confirmClose && (
             <div style={{
@@ -776,27 +779,27 @@ export function UserDetailPanel({
               borderRadius: "10px", padding: "10px 14px",
               fontSize: "13px", color: "#92400e",
             }}>
-              You have unsaved changes. Discard them?
+              {t("You have unsaved changes. Discard them?")}
             </div>
           )}
           <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
             {dirty ? (
               <>
                 {confirmClose ? (
-                  <button onClick={onClose} style={S.dangerBtn}>Discard & Close</button>
+                  <button onClick={onClose} style={S.dangerBtn}>{t("Discard & Close")}</button>
                 ) : (
-                  <button onClick={handleClose} style={S.ghostBtn}>Cancel</button>
+                  <button onClick={handleClose} style={S.ghostBtn}>{t("Cancel")}</button>
                 )}
                 <button
                   onClick={() => void handleSave()}
                   disabled={saving}
                   style={{ ...S.primaryBtn, opacity: saving ? 0.65 : 1 }}
                 >
-                  {saving ? "Saving…" : "Save Changes"}
+                  {saving ? t("Saving…") : t("Save Changes")}
                 </button>
               </>
             ) : (
-              <button onClick={onClose} style={S.ghostBtn}>Close</button>
+              <button onClick={onClose} style={S.ghostBtn}>{t("Close")}</button>
             )}
           </div>
         </div>
@@ -824,6 +827,7 @@ function PanelField({ label, children }: { label: string; children: React.ReactN
 }
 
 function RoleBadge({ role }: { role: string }) {
+  const t = useT();
   const colors: Record<string, { bg: string; color: string }> = {
     SUPER_ADMIN:     { bg: "rgba(3,72,82,0.1)",     color: "#034852" },
     PROGRAM_MANAGER: { bg: "rgba(0,109,108,0.1)",   color: "#006d6c" },
@@ -840,12 +844,13 @@ function RoleBadge({ role }: { role: string }) {
       fontWeight: 700, letterSpacing: "0.05em",
       background: c.bg, color: c.color,
     }}>
-      {role.replace(/_/g, " ")}
+      {t(role.replace(/_/g, " "))}
     </span>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const t = useT();
   const active = status === "ACTIVE";
   return (
     <span style={{
@@ -853,7 +858,7 @@ function StatusBadge({ status }: { status: string }) {
       background: active ? "rgba(10,190,98,0.1)" : "rgba(229,62,62,0.1)",
       color: active ? "#0a944e" : "#c53030",
     }}>
-      {status}
+      {t(status)}
     </span>
   );
 }

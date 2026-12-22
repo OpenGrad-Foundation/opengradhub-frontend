@@ -35,6 +35,8 @@ import { useRowNavigation } from "../_components/use-row-navigation";
 import { readProgrammeState, updateProgrammeUrl, withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
 import { BackLink } from "@/components/back-link";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 
 /**
  * Not every message worth showing is a failure. Attaching content that another
@@ -55,8 +57,7 @@ type Notify = (message: string | null, tone?: BannerTone) => void;
  * the dropdown was the authority when the permission always was.
  */
 const MEMBERSHIP_HELP =
-  "Adds them to this programme. Actions follow their effective permissions. " +
-  "Operational access remains limited to their assigned batches and permitted scope.";
+  msg("Adds them to this programme. Actions follow their effective permissions. Operational access remains limited to their assigned batches and permitted scope.");
 
 /**
  * The hub is a workspace, not a report, so it is tabbed rather than a single
@@ -69,13 +70,13 @@ const MEMBERSHIP_HELP =
  * is opened.
  */
 const TABS = [
-  { key: "overview", label: "Overview" },
-  { key: "people",   label: "People" },
-  { key: "students", label: "Students" },
-  { key: "schools",  label: "Schools" },
-  { key: "batches",  label: "Batches" },
-  { key: "content",  label: "Content" },
-  { key: "settings", label: "Settings" },
+  { key: "overview", label: msg("Overview") },
+  { key: "people",   label: msg("People") },
+  { key: "students", label: msg("Students") },
+  { key: "schools",  label: msg("Schools") },
+  { key: "batches",  label: msg("Batches") },
+  { key: "content",  label: msg("Content") },
+  { key: "settings", label: msg("Settings") },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -95,6 +96,7 @@ function tabStyle(active: boolean): React.CSSProperties {
 }
 
 export default function ProgrammeDetailPage() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { has } = usePermissions();
@@ -121,13 +123,13 @@ export default function ProgrammeDetailPage() {
   // same three; this only decides whether the control is worth showing.
   const mayAssignStudents = mayAdminister && capabilities.students && has(PERM.user_management.edit);
 
-  if (isLoading) return <div style={{ color: "rgba(3,72,82,0.6)" }}>Loading…</div>;
+  if (isLoading) return <div style={{ color: "rgba(3,72,82,0.6)" }}>{t("Loading…")}</div>;
   if (error || !programme) {
     return (
       <div style={errorStyle}>
         {error instanceof ApiError && error.status === 404
-          ? "Programme not found, or you are not a member of it."
-          : "Failed to load programme."}
+          ? t("Programme not found, or you are not a member of it.")
+          : t("Failed to load programme.")}
       </div>
     );
   }
@@ -143,7 +145,7 @@ export default function ProgrammeDetailPage() {
             {programme.name}
             {programme.status === "ARCHIVED" && (
               <span style={{ marginLeft: 12, fontSize: 13, fontWeight: 600, color: "rgba(3,72,82,0.45)" }}>
-                Archived
+                {t("Archived")}
               </span>
             )}
           </h1>
@@ -153,34 +155,33 @@ export default function ProgrammeDetailPage() {
         </div>
         {/* The role label is presentation; effective permissions decide actions. */}
         {isMember && me?.role?.code && (
-          <span style={memberBadge()}>{roleLabel(me.role.code)}</span>
+          <span style={memberBadge()}>{t(roleLabel(me.role.code))}</span>
         )}
       </div>
 
       {programme.status === "ARCHIVED" && (
         <div style={noticeStyle}>
-          This programme is archived. Editors cannot edit its content while it stays
-          archived. Programme administrators keep administrative access, so this can be undone below.
+          {t("This programme is archived. Editors cannot edit its content while it stays archived. Programme administrators keep administrative access, so this can be undone below.")}
         </div>
       )}
       {banner && (
-        <div style={banner.tone === "error" ? errorStyle : noticeStyle}>{banner.text}</div>
+        <div style={banner.tone === "error" ? errorStyle : noticeStyle}>{t(banner.text)}</div>
       )}
 
       <div
         role="tablist"
-        aria-label="Programme sections"
+        aria-label={t("Programme sections")}
         style={{ display: "flex", gap: 4, flexWrap: "wrap", borderBottom: "1px solid rgba(3,72,82,0.08)", paddingBottom: 8 }}
       >
-        {TABS.filter((t) => t.key !== "students" || capabilities.students).map((t) => (
+        {TABS.filter((tb) => tb.key !== "students" || capabilities.students).map((tb) => (
           <button
-            key={t.key}
+            key={tb.key}
             role="tab"
-            aria-selected={tab === t.key}
-            style={tabStyle(tab === t.key)}
-            onClick={() => { setTab(t.key); notify(null); }}
+            aria-selected={tab === tb.key}
+            style={tabStyle(tab === tb.key)}
+            onClick={() => { setTab(tb.key); notify(null); }}
           >
-            {t.label}
+            {t(tb.label)}
           </button>
         ))}
       </div>
@@ -192,7 +193,7 @@ export default function ProgrammeDetailPage() {
           onError={notify}
         />
       )}
-      {tab === "students" && (capabilities.students ? <StudentsSection programmeId={id} canAssign={mayAssignStudents} onError={notify} /> : <div style={noticeStyle}>Student access requires the View Students permission.</div>)}
+      {tab === "students" && (capabilities.students ? <StudentsSection programmeId={id} canAssign={mayAssignStudents} onError={notify} /> : <div style={noticeStyle}>{t("Student access requires the View Students permission.")}</div>)}
       {tab === "overview" && <OverviewSection programmeId={id} />}
       {tab === "schools" && <SchoolsSection programmeId={id} canManage={mayAdminister} onError={notify} />}
       {tab === "batches" && <BatchesSection programmeId={id} canManage={mayAdminister} onError={notify} />}
@@ -202,8 +203,7 @@ export default function ProgrammeDetailPage() {
           ? <DangerSection programmeId={id} status={programme.status} onError={notify} />
           : (
             <div style={noticeStyle}>
-              Changing a programme&rsquo;s settings needs the{" "}
-              <strong>Manage Programmes</strong> permission and access to administer this programme.
+              {t.rich("Changing a programme’s settings needs the {permission} permission and access to administer this programme.", { permission: <strong>{t("Manage Programmes")}</strong> })}
             </div>
           )
       )}
@@ -232,6 +232,7 @@ function roleRank(role: string): number {
 function PeopleSection({
   programmeId, canManage, onError,
 }: { programmeId: string; canManage: boolean; onError: Notify }) {
+  const t = useT();
   const { data: members = [], isLoading } = useProgrammeMembers(programmeId);
   const canSeeContacts = usePermission(PERM.staff.view_contacts);
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
@@ -258,7 +259,7 @@ function PeopleSection({
   async function run(fn: () => Promise<unknown>) {
     onError(null);
     try { await fn(); } catch (e) {
-      onError(e instanceof ApiError ? e.message : "Something went wrong.");
+      onError(e instanceof ApiError ? e.message : msg("Something went wrong."));
     }
   }
 
@@ -277,51 +278,51 @@ function PeopleSection({
         .map(([role, rows]) => [role, [...rows].sort((x, y) => x.name.localeCompare(y.name))] as const);
     };
     return [
-      { src: "MEMBER" as const, label: "Seated in this programme", groups: bySource("MEMBER") },
-      { src: "SCHOOL" as const, label: "Reached through a school", groups: bySource("SCHOOL") },
+      { src: "MEMBER" as const, label: msg("Seated in this programme"), groups: bySource("MEMBER") },
+      { src: "SCHOOL" as const, label: msg("Reached through a school"), groups: bySource("SCHOOL") },
     ];
   }, [members]);
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h2 style={{ ...titleStyle, fontSize: 17 }}>People</h2>
+        <h2 style={{ ...titleStyle, fontSize: 17 }}>{t("People")}</h2>
         {canManage && !adding && (
-          <button style={secondaryButton} onClick={() => setAdding(true)}>Add member</button>
+          <button style={secondaryButton} onClick={() => setAdding(true)}>{t("Add member")}</button>
         )}
       </div>
 
       {canManage && adding && (
         <div style={{ ...cardStyle, padding: 16, display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 300px" }}>
-            <label style={formLabelStyle}>Staff members</label>
+            <label style={formLabelStyle}>{t("Staff members")}</label>
             <SearchMultiPicker
               options={candidates.map((u) => ({
                 id: u.user_id,
                 label: u.name,
-                sublabel: [u.role, canSeeContacts ? u.email : null].filter(Boolean).join(" · "),
+                sublabel: [t(u.role), canSeeContacts ? u.email : null].filter(Boolean).join(" · "),
               }))}
               value={picks}
               onChange={setPicks}
               isLoading={loadingStaff}
               disabled={Boolean(staffError)}
-              placeholder="Search staff by name, role or email…"
-              emptyText="No staff left to add."
+              placeholder={t("Search staff by name, role or email…")}
+              emptyText={t("No staff left to add.")}
             />
             {/* An empty picker is indistinguishable from a failed one unless
                 the failure is said out loud. */}
             {staffError && (
               <div style={{ marginTop: 6, fontSize: 12, color: "#b91c1c" }}>
-                {staffError instanceof ApiError
+                {t(staffError instanceof ApiError
                   ? staffError.message
-                  : "Failed to load staff."}
+                  : "Failed to load staff.")}
               </div>
             )}
           </div>
           <div style={{ flex: "0 1 260px" }}>
             <div style={{ fontSize: 11, color: "rgba(3,72,82,0.5)", marginTop: 24 }}>
-              {MEMBERSHIP_HELP}
-              {picks.length > 1 ? ` Applies to all ${picks.length} selected.` : ""}
+              {t(MEMBERSHIP_HELP)}
+              {picks.length > 1 ? t(" Applies to all {count} selected.", { count: picks.length }) : ""}
             </div>
           </div>
           <button
@@ -342,16 +343,16 @@ function PeopleSection({
               if (failed.length > 0) {
                 setPicks(picks.filter((p) => failed.includes(candidates.find((c) => c.user_id === p)?.name ?? p)));
                 throw new ApiError(
-                  `Added ${picks.length - failed.length} of ${picks.length} — failed: ${failed.join(", ")}.`,
+                  t("Added {done} of {total} — failed: {names}.", { done: picks.length - failed.length, total: picks.length, names: failed.join(", ") }),
                   400,
                 );
               }
               setPicks([]); setAdding(false);
             })}
           >
-            {addMember.isPending ? "Adding…" : picks.length > 1 ? `Add ${picks.length}` : "Add"}
+            {addMember.isPending ? t("Adding…") : picks.length > 1 ? t("Add {count}", { count: picks.length }) : t("Add")}
           </button>
-          <button style={secondaryButton} onClick={() => { setAdding(false); setPicks([]); }}>Cancel</button>
+          <button style={secondaryButton} onClick={() => { setAdding(false); setPicks([]); }}>{t("Cancel")}</button>
         </div>
       )}
 
@@ -359,16 +360,16 @@ function PeopleSection({
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ background: "rgba(3,72,82,0.03)" }}>
             <tr>
-              <th style={thStyle}>Name</th>
-              <th style={thStyle}>Role</th>
+              <th style={thStyle}>{t("Name")}</th>
+              <th style={thStyle}>{t("Role")}</th>
 
               {canManage && <th style={thStyle} />}
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td style={tdStyle} colSpan={4}>Loading…</td></tr>}
+            {isLoading && <tr><td style={tdStyle} colSpan={4}>{t("Loading…")}</td></tr>}
             {!isLoading && members.length === 0 && (
-              <tr><td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={4}>No one is on this programme yet.</td></tr>
+              <tr><td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={4}>{t("No one is on this programme yet.")}</td></tr>
             )}
             {sections.map((section) => section.groups.length === 0 ? null : (
               <Fragment key={section.src}>
@@ -381,10 +382,9 @@ function PeopleSection({
                 {section.src === "SCHOOL" && (
                   <tr style={{ background: "rgba(3,72,82,0.06)", borderTop: "2px solid rgba(3,72,82,0.10)" }}>
                     <td style={{ ...tdStyle, ...labelStyle, paddingTop: 12, paddingBottom: 12 }} colSpan={canManage ? 4 : 3}>
-                      {section.label}
+                      {t(section.label)}
                       <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0, marginLeft: 8, color: "rgba(3,72,82,0.55)" }}>
-                        — their school responsibility connects them here. Actions and operational
-                        access follow their effective permissions and assigned batches.
+                        {t("— their school responsibility connects them here. Actions and operational access follow their effective permissions and assigned batches.")}
                       </span>
                     </td>
                   </tr>
@@ -393,14 +393,14 @@ function PeopleSection({
                   <Fragment key={`${section.src}-${role}`}>
                     <tr style={{ background: "rgba(3,72,82,0.03)", borderTop: "1px solid rgba(3,72,82,0.06)" }}>
                       <td style={{ ...tdStyle, ...labelStyle, paddingTop: 10, paddingBottom: 10 }} colSpan={canManage ? 4 : 3}>
-                        {roleLabel(role)} · {rows.length}
+                        {t(roleLabel(role))} · {rows.length}
                       </td>
                     </tr>
                     {rows.map((m) => (
                       <tr key={m.user_id} style={{ borderTop: "1px solid rgba(3,72,82,0.06)" }}>
                         <td style={tdStyle}>
                           <button style={linkBtnStyle} aria-expanded={selectedMember === m.user_id} onClick={() => setSelectedMember(selectedMember === m.user_id ? null : m.user_id)}>{m.name}</button>
-                          {selectedMember === m.user_id && <div style={{ marginTop: 6, fontSize: 12 }}>{roleLabel(m.role)} · {m.source === "MEMBER" ? "Programme member" : "School responsibility"}</div>}
+                          {selectedMember === m.user_id && <div style={{ marginTop: 6, fontSize: 12 }}>{t(roleLabel(m.role))} · {m.source === "MEMBER" ? t("Programme member") : t("School responsibility")}</div>}
                           {canSeeContacts && m.email && <div style={{ fontSize: 12, color: "rgba(3,72,82,0.5)" }}>{m.email}</div>}
                           {m.via_schools.length > 0 && (
                             <div style={{ marginTop: 4, display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -413,17 +413,17 @@ function PeopleSection({
                                   }}
                                   title={
                                     v.cause === "IN_CHARGE"
-                                      ? "They are the in-charge of this attached school."
-                                      : "They manage the in-charge of this attached school."
+                                      ? t("They are the in-charge of this attached school.")
+                                      : t("They manage the in-charge of this attached school.")
                                   }
                                 >
-                                  via <EntityLink href={`/dashboard/schools/${v.school_id}`} permissions={[PERM.schools.view]}>{v.name}</EntityLink>
+                                  {t.rich("via {school}", { school: <EntityLink href={`/dashboard/schools/${v.school_id}`} permissions={[PERM.schools.view]}>{v.name}</EntityLink> })}
                                 </span>
                               ))}
                             </div>
                           )}
                         </td>
-                        <td style={tdStyle}>{roleLabel(m.role)}</td>
+                        <td style={tdStyle}>{t(roleLabel(m.role))}</td>
                         {canManage && (
                           <td style={{ ...tdStyle, textAlign: "right" }}>
                             {/* No Remove on a derived row: there is no membership
@@ -435,14 +435,14 @@ function PeopleSection({
                                 onClick={() => run(() => removeMember.mutateAsync({ id: programmeId, userId: m.user_id }))}
                                 title={
                                   m.via_schools.length > 0
-                                    ? "Removing their seat leaves them reachable through their school."
+                                    ? t("Removing their seat leaves them reachable through their school.")
                                     : undefined
                                 }
                               >
-                                Remove
+                                {t("Remove")}
                               </button>
                             ) : (
-                              <span style={{ fontSize: 12, color: "rgba(3,72,82,0.4)" }}>via school</span>
+                              <span style={{ fontSize: 12, color: "rgba(3,72,82,0.4)" }}>{t("via school")}</span>
                             )}
                           </td>
                         )}
@@ -461,7 +461,7 @@ function PeopleSection({
 
 // ── analytics ────────────────────────────────────────────────────────────────
 
-function statCard(label: string, value: string, hint?: string, href?: string) {
+function statCardWith(t: Translate, label: string, value: string, hint?: string, href?: string) {
   const body = (
     <>
       <div style={{ ...labelStyle, marginBottom: 6 }}>{label}</div>
@@ -481,7 +481,7 @@ function statCard(label: string, value: string, hint?: string, href?: string) {
         key={label}
         href={href}
         style={{ ...box, display: "block", textDecoration: "none", color: "inherit", cursor: "pointer" }}
-        aria-label={`${label}: ${value} — open list`}
+        aria-label={t("{label}: {value} — open list", { label, value })}
       >
         {body}
       </Link>
@@ -502,6 +502,8 @@ function statCard(label: string, value: string, hint?: string, href?: string) {
  * worse than no number.
  */
 function OverviewSection({ programmeId }: { programmeId: string }) {
+  const t = useT();
+  const statCard = (label: string, value: string, hint?: string, href?: string) => statCardWith(t, label, value, hint, href);
   const { data, isLoading, error } = useProgrammeOverview(programmeId);
   const { has } = usePermissions();
   const currentUrl = useCurrentUrl();
@@ -510,8 +512,8 @@ function OverviewSection({ programmeId }: { programmeId: string }) {
   const hub = (tab: TabKey) => updateProgrammeUrl(pathname, params, { tab });
   const doubtHref = (status: string) => has(PERM.doubts.view) ? withFrom(`/dashboard/doubts?status=${status}&programme_id=${programmeId}`, currentUrl) : undefined;
 
-  if (isLoading) return <div style={{ color: "rgba(3,72,82,0.6)" }}>Loading…</div>;
-  if (error || !data) return <div style={errorStyle}>Failed to load programme overview.</div>;
+  if (isLoading) return <div style={{ color: "rgba(3,72,82,0.6)" }}>{t("Loading…")}</div>;
+  if (error || !data) return <div style={errorStyle}>{t("Failed to load programme overview.")}</div>;
 
   const o: ProgrammeOverview = data;
   const contentTotal =
@@ -519,60 +521,60 @@ function OverviewSection({ programmeId }: { programmeId: string }) {
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <h2 style={{ ...titleStyle, fontSize: 17 }}>Overview</h2>
+      <h2 style={{ ...titleStyle, fontSize: 17 }}>{t("Overview")}</h2>
 
       <div>
-        <div style={{ ...labelStyle, marginBottom: 8 }}>Reach</div>
+        <div style={{ ...labelStyle, marginBottom: 8 }}>{t("Reach")}</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Two student measures, because one would now be a lie: `activity`
               below is read from the immutable programme stamped on each fact,
               while reach is current. With the school arm on, a student assigned
               elsewhere who attends a hosted school enters the first number and
               never the second. */}
-          {statCard("Students reached", String(o.reachable_students), undefined, has(PERM.students.view) ? hub("students") : undefined)}
-          {statCard("Assigned to programme", String(o.assigned_students), undefined, has(PERM.students.view) ? updateProgrammeUrl(pathname, params, { tab: "students", via: "PROGRAMME", page: 0 }) : undefined)}
-          {statCard("Schools", String(o.schools), undefined, hub("schools"))}
-          {statCard("Batches", String(o.batches), undefined, hub("batches"))}
-          {statCard("Staff", String(o.staff), undefined, hub("people"))}
+          {statCard(t("Students reached"), String(o.reachable_students), undefined, has(PERM.students.view) ? hub("students") : undefined)}
+          {statCard(t("Assigned to programme"), String(o.assigned_students), undefined, has(PERM.students.view) ? updateProgrammeUrl(pathname, params, { tab: "students", via: "PROGRAMME", page: 0 }) : undefined)}
+          {statCard(t("Schools"), String(o.schools), undefined, hub("schools"))}
+          {statCard(t("Batches"), String(o.batches), undefined, hub("batches"))}
+          {statCard(t("Staff"), String(o.staff), undefined, hub("people"))}
         </div>
       </div>
 
       <div>
-        <div style={{ ...labelStyle, marginBottom: 8 }}>Content owned</div>
+        <div style={{ ...labelStyle, marginBottom: 8 }}>{t("Content owned")}</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          {statCard("Courses", String(o.content.courses), undefined, hub("content"))}
-          {statCard("Assignments", String(o.content.assignments), undefined, hub("content"))}
-          {statCard("Resources", String(o.content.resources), undefined, hub("content"))}
-          {statCard("Quizzes", String(o.content.quizzes), undefined, hub("content"))}
+          {statCard(t("Courses"), String(o.content.courses), undefined, hub("content"))}
+          {statCard(t("Assignments"), String(o.content.assignments), undefined, hub("content"))}
+          {statCard(t("Resources"), String(o.content.resources), undefined, hub("content"))}
+          {statCard(t("Quizzes"), String(o.content.quizzes), undefined, hub("content"))}
         </div>
         {contentTotal === 0 && (
           <div style={{ ...noticeStyle, marginTop: 10 }}>
-            No content yet.
+            {t("No content yet.")}
           </div>
         )}
       </div>
 
       <div>
-        <div style={{ ...labelStyle, marginBottom: 8 }}>Activity</div>
+        <div style={{ ...labelStyle, marginBottom: 8 }}>{t("Activity")}</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          {statCard("Quiz attempts", String(o.activity.attempts))}
-          {statCard("Average score", o.activity.avg_score === null ? "—" : `${o.activity.avg_score}%`,
-            o.activity.avg_score === null ? "no completed attempts yet" : undefined)}
-          {statCard("Register marks", String(o.activity.attendance_marks), "Recorded in offline attendance registers")}
-          {statCard("Tracker records", String(o.activity.tracker_records))}
+          {statCard(t("Quiz attempts"), String(o.activity.attempts))}
+          {statCard(t("Average score"), o.activity.avg_score === null ? "—" : `${o.activity.avg_score}%`,
+            o.activity.avg_score === null ? t("no completed attempts yet") : undefined)}
+          {statCard(t("Register marks"), String(o.activity.attendance_marks), t("Recorded in offline attendance registers"))}
+          {statCard(t("Tracker records"), String(o.activity.tracker_records))}
         </div>
       </div>
 
       <div>
-        <div style={{ ...labelStyle, marginBottom: 8 }}>Doubts</div>
+        <div style={{ ...labelStyle, marginBottom: 8 }}>{t("Doubts")}</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Read through optional access, because during a rolling deploy this
               page is served by the new frontend while some requests still land
               on an instance of the old API that has never heard of `doubts`.
               Dereferencing it flat would take the whole Overview tab down with a
               TypeError for the length of the rollout. */}
-          {statCard("Open", String(o.doubts?.open ?? 0), undefined, doubtHref("OPEN"))}
-          {statCard("Answered", String(o.doubts?.answered ?? 0), undefined, doubtHref("ANSWERED"))}
+          {statCard(t("status::Open"), String(o.doubts?.open ?? 0), undefined, doubtHref("OPEN"))}
+          {statCard(t("status::Answered"), String(o.doubts?.answered ?? 0), undefined, doubtHref("ANSWERED"))}
         </div>
       </div>
     </section>
@@ -610,6 +612,7 @@ function OverviewSection({ programmeId }: { programmeId: string }) {
 function AddStudentsPanel({
   programmeId, onClose, onError,
 }: { programmeId: string; onClose: () => void; onError: Notify }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [picks, setPicks] = useState<string[]>([]);
   const [report, setReport] = useState<{ assigned: number; failed: Array<{ name: string; reason: string }> } | null>(null);
@@ -624,15 +627,15 @@ function AddStudentsPanel({
       r.roll_number,
       r.school_name,
       r.programme_type,
-      r.reached ? "already reached by this programme" : null,
+      r.reached ? t("already reached by this programme") : null,
     ].filter(Boolean).join(" · ") || undefined,
   }));
 
   return (
     <div style={{ ...cardStyle, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <label style={formLabelStyle}>Add students</label>
-        <button style={linkBtnStyle} onClick={onClose}>Cancel</button>
+        <label style={formLabelStyle}>{t("Add students")}</label>
+        <button style={linkBtnStyle} onClick={onClose}>{t("Cancel")}</button>
       </div>
 
       <SearchMultiPicker
@@ -642,20 +645,19 @@ function AddStudentsPanel({
         onQueryChange={setQuery}
         isLoading={isFetching}
         disabled={Boolean(error)}
-        placeholder="Search unassigned students by name, roll number or school…"
-        emptyText="No unassigned students to add."
+        placeholder={t("Search unassigned students by name, roll number or school…")}
+        emptyText={t("No unassigned students to add.")}
       />
 
       {error && (
         <div style={{ fontSize: 12, color: "#b91c1c" }}>
-          {error instanceof ApiError ? error.message : "Failed to load students."}
+          {t(error instanceof ApiError ? error.message : "Failed to load students.")}
         </div>
       )}
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <span style={{ fontSize: 11, color: "rgba(3,72,82,0.5)" }}>
-          Only students who belong to no programme yet are listed. A student in another
-          programme&rsquo;s batch, or of a different programme type, is refused and named.
+          {t("Only students who belong to no programme yet are listed. A student in another programme’s batch, or of a different programme type, is refused and named.")}
         </span>
         <button
           style={{ ...primaryButton, marginLeft: "auto", opacity: picks.length === 0 || addStudents.isPending ? 0.6 : 1 }}
@@ -669,17 +671,17 @@ function AddStudentsPanel({
               setReport({ assigned: res.assigned, failed: res.failed });
               if (res.failed.length === 0) onClose();
             } catch (e) {
-              onError(e instanceof ApiError ? e.message : "Failed to add students.");
+              onError(e instanceof ApiError ? e.message : msg("Failed to add students."));
             }
           }}
         >
-          {addStudents.isPending ? "Adding…" : picks.length > 1 ? `Add ${picks.length}` : "Add"}
+          {addStudents.isPending ? t("Adding…") : picks.length > 1 ? t("Add {count}", { count: picks.length }) : t("Add")}
         </button>
       </div>
 
       {report && (
         <div style={noticeStyle}>
-          <strong>{report.assigned} student{report.assigned === 1 ? "" : "s"} added.</strong>
+          <strong>{t.n(report.assigned, "{count} student added.", "{count} students added.", { count: report.assigned })}</strong>
           {report.failed.length > 0 && (
             <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, color: "#b91c1c" }}>
               {report.failed.map((f) => (
@@ -696,6 +698,7 @@ function AddStudentsPanel({
 function StudentsSection({
   programmeId, canAssign, onError,
 }: { programmeId: string; canAssign: boolean; onError: Notify }) {
+  const t = useT();
   const [adding, setAdding] = useState(false);
   const rowNav = useRowNavigation();
   const canSeeStudent = usePermission(PERM.students.view);
@@ -738,24 +741,24 @@ function StudentsSection({
         : "rgba(3,72,82,0.7)",
     };
     const title =
-      v === "PROGRAMME" ? "Assigned to this programme directly."
-      : v === "SCHOOL" ? "Attends a school attached to this programme. Detaching the school ends it."
-      : "Enrolled in one of this programme's batches. Moving that batch would end it.";
-    const label = v === "PROGRAMME" ? "Programme" : v === "SCHOOL" ? "School" : "Batch";
+      v === "PROGRAMME" ? t("Assigned to this programme directly.")
+      : v === "SCHOOL" ? t("Attends a school attached to this programme. Detaching the school ends it.")
+      : t("Enrolled in one of this programme's batches. Moving that batch would end it.");
+    const label = v === "PROGRAMME" ? t("Programme") : v === "SCHOOL" ? t("School") : t("Batch");
     return <span key={v} style={style} title={title}>{label}</span>;
   };
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h2 style={{ ...titleStyle, fontSize: 17 }}>Students</h2>
+        <h2 style={{ ...titleStyle, fontSize: 17 }}>{t("Students")}</h2>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {canAssign && !adding && (
-            <button style={secondaryButton} onClick={() => setAdding(true)}>Add students</button>
+            <button style={secondaryButton} onClick={() => setAdding(true)}>{t("Add students")}</button>
           )}
           <input
             style={{ ...inputStyle, width: 240 }}
-            placeholder="Search name, roll number or school"
+            placeholder={t("Search name, roll number or school")}
             value={q}
             onChange={(e) => update({ q: e.target.value, page: 0 })}
           />
@@ -764,7 +767,7 @@ function StudentsSection({
             value={schoolId}
             onChange={(e) => update({ school: e.target.value, page: 0 })}
           >
-            <option value="">All schools</option>
+            <option value="">{t("All schools")}</option>
             {schools.map((sc: ProgrammeSchool) => (
               <option key={sc.school_id} value={sc.school_id}>{sc.name}</option>
             ))}
@@ -774,10 +777,10 @@ function StudentsSection({
             value={via}
             onChange={(e) => update({ via: e.target.value as "" | ProgrammeReachVia, page: 0 })}
           >
-            <option value="">Reached any way</option>
-            <option value="PROGRAMME">Assigned to programme</option>
-            <option value="BATCH">Through a batch</option>
-            <option value="SCHOOL">Through a school</option>
+            <option value="">{t("Reached any way")}</option>
+            <option value="PROGRAMME">{t("Assigned to programme")}</option>
+            <option value="BATCH">{t("Through a batch")}</option>
+            <option value="SCHOOL">{t("Through a school")}</option>
           </select>
         </div>
       </div>
@@ -790,14 +793,14 @@ function StudentsSection({
         />
       )}
 
-      {error && <div style={errorStyle}>Failed to load students.</div>}
+      {error && <div style={errorStyle}>{t("Failed to load students.")}</div>}
 
       {!isLoading && total > 0 && (
         <div style={noticeStyle}>
           {filtering
-            ? `${total} matching student${total === 1 ? "" : "s"}`
-            : `${total} student${total === 1 ? "" : "s"}`}
-          {total > PAGE && <> · showing {page * PAGE + 1}–{Math.min((page + 1) * PAGE, total)}</>}
+            ? t.n(total, "{count} matching student", "{count} matching students", { count: total })
+            : t.n(total, "{count} student", "{count} students", { count: total })}
+          {total > PAGE && t(" · showing {from}–{to}", { from: page * PAGE + 1, to: Math.min((page + 1) * PAGE, total) })}
         </div>
       )}
 
@@ -805,25 +808,23 @@ function StudentsSection({
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ background: "rgba(3,72,82,0.03)" }}>
             <tr>
-              <th style={thStyle}>Name</th>
-              <th style={thStyle}>Roll number</th>
-              <th style={thStyle}>School</th>
-              <th style={thStyle}>Reached via</th>
+              <th style={thStyle}>{t("Name")}</th>
+              <th style={thStyle}>{t("Roll number")}</th>
+              <th style={thStyle}>{t("School")}</th>
+              <th style={thStyle}>{t("Reached via")}</th>
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td style={tdStyle} colSpan={4}>Loading…</td></tr>}
+            {isLoading && <tr><td style={tdStyle} colSpan={4}>{t("Loading…")}</td></tr>}
             {!isLoading && total === 0 && !filtering && (
               <tr>
                 <td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={4}>
-                  No students yet. A student joins by being assigned to this programme in
-                  User management, by being enrolled in one of its batches, or by attending
-                  one of its attached schools.
+                  {t("No students yet. A student joins by being assigned to this programme in User management, by being enrolled in one of its batches, or by attending one of its attached schools.")}
                 </td>
               </tr>
             )}
             {!isLoading && total === 0 && filtering && (
-              <tr><td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={4}>No student matches these filters.</td></tr>
+              <tr><td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={4}>{t("No student matches these filters.")}</td></tr>
             )}
             {students.map((s: ProgrammeStudent) => (
               <tr
@@ -841,7 +842,7 @@ function StudentsSection({
                   </EntityLink>
                   {s.status !== "ACTIVE" && (
                     <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: "rgba(3,72,82,0.45)" }}>
-                      {s.status}
+                      {t(s.status)}
                     </span>
                   )}
                 </td>
@@ -861,14 +862,14 @@ function StudentsSection({
       {total > PAGE && (
         <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "flex-end" }}>
           <button style={secondaryButton} disabled={page === 0} onClick={() => update({ page: page - 1 })}>
-            Previous
+            {t("Previous")}
           </button>
           <button
             style={secondaryButton}
             disabled={(page + 1) * PAGE >= total}
             onClick={() => update({ page: page + 1 })}
           >
-            Next
+            {t("Next")}
           </button>
         </div>
       )}
@@ -877,13 +878,13 @@ function StudentsSection({
 }
 
 const KINDS: Array<{ key: ProgrammeContentKind; label: string; one: string; row: string }> = [
-  { key: "courses", label: "Courses", one: "course", row: "Course" },
-  { key: "assignments", label: "Assignments", one: "assignment", row: "Assignment" },
-  { key: "resources", label: "Resources", one: "resource", row: "Resource" },
+  { key: "courses", label: msg("Courses"), one: "course", row: msg("Course") },
+  { key: "assignments", label: msg("Assignments"), one: "assignment", row: msg("Assignment") },
+  { key: "resources", label: msg("Resources"), one: "resource", row: msg("Resource") },
   // Quizzes joined in migration 129. Only standalone ones appear: a module quiz
   // belongs to whoever owns its course, so it is assigned by assigning the
   // course, and offering a second way here is how the two start to disagree.
-  { key: "quizzes", label: "Quizzes", one: "quiz", row: "Quiz" },
+  { key: "quizzes", label: msg("Quizzes"), one: "quiz", row: msg("Quiz") },
 ];
 
 /**
@@ -930,6 +931,7 @@ const KIND_ROW_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.row])) as R
 function ContentSection({
   programmeId, canManage, onError,
 }: { programmeId: string; canManage: boolean; onError: Notify }) {
+  const t = useT();
   const { data: owned = [], isLoading } = useProgrammeContent(programmeId);
   const assign = useAssignProgrammeContent();
   const release = useReleaseProgrammeContent();
@@ -960,7 +962,7 @@ function ContentSection({
   async function run(fn: () => Promise<unknown>) {
     onError(null);
     try { await fn(); } catch (e) {
-      onError(e instanceof ApiError ? e.message : "Something went wrong.");
+      onError(e instanceof ApiError ? e.message : msg("Something went wrong."));
     }
   }
 
@@ -968,21 +970,21 @@ function ContentSection({
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <h2 style={{ ...titleStyle, fontSize: 17 }}>Content</h2>
+      <h2 style={{ ...titleStyle, fontSize: 17 }}>{t("Content")}</h2>
       {canManage && (
         <div style={{ ...cardStyle, padding: 16, display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div style={{ flex: "0 0 150px" }}>
-            <label style={formLabelStyle}>Type</label>
+            <label style={formLabelStyle}>{t("Type")}</label>
             <select
               style={inputStyle}
               value={kind}
               onChange={(e) => { setKind(e.target.value as ProgrammeContentKind); setPicks([]); setSearch(""); }}
             >
-              {KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+              {KINDS.map((k) => <option key={k.key} value={k.key}>{t(k.label)}</option>)}
             </select>
           </div>
           <div style={{ flex: "1 1 320px" }}>
-            <label style={formLabelStyle}>Add to programme</label>
+            <label style={formLabelStyle}>{t("Add to programme")}</label>
             {/* Server-search mode: typing re-queries the assignable list (the
                 server caps at 50), and picks made under one query survive the
                 next — the picker caches every option it has seen. */}
@@ -992,11 +994,11 @@ function ContentSection({
               onChange={setPicks}
               onQueryChange={setSearch}
               isLoading={loadingPick}
-              placeholder={`Search ${kind} by title…`}
+              placeholder={t("Search {kind} by title…", { kind: t(kind) })}
               emptyText={
                 kind === "quizzes"
-                  ? "Nothing available to add. Only standalone quizzes no programme owns are offered — a module quiz is assigned by assigning its course."
-                  : `Nothing available to add. Only unassigned ${kind} you created or were invited to manage are offered.`
+                  ? t("Nothing available to add. Only standalone quizzes no programme owns are offered — a module quiz is assigned by assigning its course.")
+                  : t("Nothing available to add. Only unassigned {kind} you created or were invited to manage are offered.", { kind: t(kind) })
               }
             />
           </div>
@@ -1022,19 +1024,19 @@ function ContentSection({
               // to notice a grey badge later.
               if (shared > 0) {
                 onError(
-                  `${shared} added but another programme also uses ${shared === 1 ? "it" : "them"} — members get ownership, not edit rights.`,
+                  t.n(shared, "{count} added but another programme also uses it — members get ownership, not edit rights.", "{count} added but another programme also uses them — members get ownership, not edit rights.", { count: shared }),
                   "info",
                 );
               }
               if (failed.length > 0) {
                 throw new ApiError(
-                  `Added ${picks.length - failed.length} of ${picks.length} — the rest stay selected, try again.`,
+                  t("Added {done} of {total} — the rest stay selected, try again.", { done: picks.length - failed.length, total: picks.length }),
                   400,
                 );
               }
             })}
           >
-            {assign.isPending ? "Adding…" : picks.length > 1 ? `Add ${picks.length}` : "Add"}
+            {assign.isPending ? t("Adding…") : picks.length > 1 ? t("Add {count}", { count: picks.length }) : t("Add")}
           </button>
         </div>
       )}
@@ -1043,19 +1045,19 @@ function ContentSection({
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ background: "rgba(3,72,82,0.03)" }}>
             <tr>
-              <th style={thStyle}>Title</th>
-              <th style={thStyle}>Type</th>
-              <th style={thStyle}>Created by</th>
-              <th style={thStyle}>Members can edit</th>
+              <th style={thStyle}>{t("Title")}</th>
+              <th style={thStyle}>{t("Type")}</th>
+              <th style={thStyle}>{t("Created by")}</th>
+              <th style={thStyle}>{t("Members can edit")}</th>
               {canManage && <th style={thStyle} />}
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td style={tdStyle} colSpan={5}>Loading…</td></tr>}
+            {isLoading && <tr><td style={tdStyle} colSpan={5}>{t("Loading…")}</td></tr>}
             {!isLoading && owned.length === 0 && (
               <tr>
                 <td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={5}>
-                  This programme owns nothing yet, so membership grants no edit rights.
+                  {t("This programme owns nothing yet, so membership grants no edit rights.")}
                 </td>
               </tr>
             )}
@@ -1071,13 +1073,13 @@ function ContentSection({
                     ) : c.title;
                   })()}
                 </td>
-                <td style={tdStyle}>{KIND_ROW_LABEL[c.kind] ?? c.kind}</td>
+                <td style={tdStyle}>{t(KIND_ROW_LABEL[c.kind] ?? c.kind)}</td>
                 <td style={tdStyle}>{c.created_by_name ?? "—"}</td>
                 <td style={tdStyle}>
                   {c.editable
-                    ? <span style={{ color: "#047857", fontWeight: 600 }}>Yes</span>
-                    : <span style={{ color: "#b45309" }} title="Another programme also uses this, so editing stays with its creator.">
-                        No — shared
+                    ? <span style={{ color: "#047857", fontWeight: 600 }}>{t("Yes")}</span>
+                    : <span style={{ color: "#b45309" }} title={t("Another programme also uses this, so editing stays with its creator.")}>
+                        {t("No — shared")}
                       </span>}
                 </td>
                 {canManage && (
@@ -1086,7 +1088,7 @@ function ContentSection({
                       style={{ ...linkBtnStyle, color: "#b91c1c" }}
                       onClick={() => run(() => release.mutateAsync({ id: programmeId, kind: c.kind, resourceId: c.id }))}
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </td>
                 )}
@@ -1098,9 +1100,7 @@ function ContentSection({
 
       {notEditable > 0 && (
         <div style={{ fontSize: 12, color: "rgba(3,72,82,0.6)" }}>
-          {notEditable} item(s) are owned but shared with another programme. Editing those
-          stays with their creator — that is deliberate, so one programme cannot change
-          material another programme&apos;s students are sitting.
+          {t("{count} item(s) are owned but shared with another programme. Editing those stays with their creator — that is deliberate, so one programme cannot change material another programme's students are sitting.", { count: notEditable })}
         </div>
       )}
     </section>
@@ -1112,6 +1112,7 @@ function ContentSection({
 function SchoolsSection({
   programmeId, canManage, onError,
 }: { programmeId: string; canManage: boolean; onError: Notify }) {
+  const t = useT();
   const rowNav = useRowNavigation();
   const canOpenSchool = usePermission(PERM.schools.view);
   const { data: attached = [], isLoading } = useProgrammeSchools(programmeId);
@@ -1131,18 +1132,18 @@ function SchoolsSection({
   async function run(fn: () => Promise<unknown>) {
     onError(null);
     try { await fn(); } catch (e) {
-      onError(e instanceof ApiError ? e.message : "Something went wrong.");
+      onError(e instanceof ApiError ? e.message : msg("Something went wrong."));
     }
   }
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <h2 style={{ ...titleStyle, fontSize: 17 }}>Schools</h2>
+      <h2 style={{ ...titleStyle, fontSize: 17 }}>{t("Schools")}</h2>
 
       {canManage && canOpenSchool && (
         <div style={{ ...cardStyle, padding: 16, display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 320px" }}>
-            <label style={formLabelStyle}>Attach schools</label>
+            <label style={formLabelStyle}>{t("Attach schools")}</label>
             <SearchMultiPicker
               options={candidates.map((s) => ({
                 id: s.id,
@@ -1151,8 +1152,8 @@ function SchoolsSection({
               }))}
               value={picks}
               onChange={setPicks}
-              placeholder={`Search schools by name, code or ${ZONE_LOWER}…`}
-              emptyText="No schools left to attach."
+              placeholder={t("Search schools by name, code or {zone}…", { zone: t(ZONE_LOWER) })}
+              emptyText={t("No schools left to attach.")}
             />
           </div>
           <button
@@ -1170,13 +1171,13 @@ function SchoolsSection({
               setPicks([]);
               if (failed.length > 0) {
                 throw new ApiError(
-                  `Attached ${picks.length - failed.length} of ${picks.length} — failed: ${failed.join(", ")}.`,
+                  t("Attached {done} of {total} — failed: {names}.", { done: picks.length - failed.length, total: picks.length, names: failed.join(", ") }),
                   400,
                 );
               }
             })}
           >
-            {attach.isPending ? "Attaching…" : picks.length > 1 ? `Attach ${picks.length}` : "Attach"}
+            {attach.isPending ? t("Attaching…") : picks.length > 1 ? t("Attach {count}", { count: picks.length }) : t("Attach")}
           </button>
         </div>
       )}
@@ -1185,18 +1186,18 @@ function SchoolsSection({
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ background: "rgba(3,72,82,0.03)" }}>
             <tr>
-              <th style={thStyle}>School</th>
-              <th style={thStyle}>{ZONE}</th>
-              <th style={thStyle}>State</th>
-              <th style={thStyle}>{IN_CHARGE}</th>
-              <th style={thStyle}>{ROLE_LABELS.ZONAL_MANAGER}</th>
+              <th style={thStyle}>{t("School")}</th>
+              <th style={thStyle}>{t(ZONE)}</th>
+              <th style={thStyle}>{t("State")}</th>
+              <th style={thStyle}>{t(IN_CHARGE)}</th>
+              <th style={thStyle}>{t(ROLE_LABELS.ZONAL_MANAGER)}</th>
               {canManage && <th style={thStyle} />}
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td style={tdStyle} colSpan={6}>Loading…</td></tr>}
+            {isLoading && <tr><td style={tdStyle} colSpan={6}>{t("Loading…")}</td></tr>}
             {!isLoading && attached.length === 0 && (
-              <tr><td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={6}>No schools attached.</td></tr>
+              <tr><td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={6}>{t("No schools attached.")}</td></tr>
             )}
             {attached.map((s) => (
               <tr
@@ -1219,7 +1220,7 @@ function SchoolsSection({
                       style={{ ...linkBtnStyle, color: "#b91c1c" }}
                       onClick={() => run(() => detach.mutateAsync({ id: programmeId, schoolId: s.school_id }))}
                     >
-                      Detach
+                      {t("Detach")}
                     </button>
                   </td>
                 )}
@@ -1249,6 +1250,7 @@ function SchoolsSection({
 function BatchesSection({
   programmeId, canManage, onError,
 }: { programmeId: string; canManage: boolean; onError: Notify }) {
+  const t = useT();
   const rowNav = useRowNavigation();
   const canOpenBatch = usePermission(PERM.batches.view);
   const { data: attached = [], isLoading } = useProgrammeBatches(programmeId);
@@ -1291,32 +1293,32 @@ function BatchesSection({
   async function run(fn: () => Promise<unknown>) {
     onError(null);
     try { await fn(); } catch (e) {
-      onError(e instanceof ApiError ? e.message : "Something went wrong.");
+      onError(e instanceof ApiError ? e.message : msg("Something went wrong."));
     }
   }
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <h2 style={{ ...titleStyle, fontSize: 17 }}>Batches</h2>
+      <h2 style={{ ...titleStyle, fontSize: 17 }}>{t("Batches")}</h2>
       {canManage && (
         <div style={{ ...cardStyle, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 320px" }}>
-              <label style={formLabelStyle}>Add batches</label>
+              <label style={formLabelStyle}>{t("Add batches")}</label>
               <SearchMultiPicker
                 options={assignable.map((b) => ({
                   id: b.id,
                   label: b.name,
                   sublabel: [
                     b.school_name,
-                    b.course_count ? `${b.course_count} course${b.course_count === 1 ? "" : "s"}` : null,
+                    b.course_count ? t.n(b.course_count, "{count} course", "{count} courses", { count: b.course_count }) : null,
                   ].filter(Boolean).join(" · ") || undefined,
                 }))}
                 value={picks}
                 onChange={setPicks}
                 isLoading={loadingPick}
-                placeholder="Search batches by name or school…"
-                emptyText="No unassigned batches at this programme's schools."
+                placeholder={t("Search batches by name or school…")}
+                emptyText={t("No unassigned batches at this programme's schools.")}
               />
             </div>
             <button
@@ -1341,38 +1343,38 @@ function BatchesSection({
                 setPicks([]);
                 if (revoked > 0) {
                   onError(
-                    `Batches added. ${revoked} course${revoked === 1 ? "" : "s"} owned by another programme ${revoked === 1 ? "is" : "are"} now shared, so their editors lost edit rights.`,
+                    t.n(revoked, "Batches added. {count} course owned by another programme is now shared, so their editors lost edit rights.", "Batches added. {count} courses owned by another programme are now shared, so their editors lost edit rights.", { count: revoked }),
                     "info",
                   );
                 } else if (noop > 0 && failed.length === 0) {
                   onError(
-                    `${noop === picks.length ? "Already attached" : `${noop} already attached`} to this programme.`,
+                    noop === picks.length ? t("Already attached to this programme.") : t("{count} already attached to this programme.", { count: noop }),
                     "info",
                   );
                 }
                 if (failed.length > 0) {
                   throw new ApiError(
-                    `Attached ${picks.length - failed.length} of ${picks.length} — failed: ${failed.join(", ")}.`,
+                    t("Attached {done} of {total} — failed: {names}.", { done: picks.length - failed.length, total: picks.length, names: failed.join(", ") }),
                     400,
                   );
                 }
               })}
             >
-              {attach.isPending ? "Adding…" : picks.length > 1 ? `Add ${picks.length}` : "Add"}
+              {attach.isPending ? t("Adding…") : picks.length > 1 ? t("Add {count}", { count: picks.length }) : t("Add")}
             </button>
           </div>
 
           {checking && (
-            <div style={{ fontSize: 12, color: "rgba(3,72,82,0.5)" }}>Checking impact…</div>
+            <div style={{ fontSize: 12, color: "rgba(3,72,82,0.5)" }}>{t("Checking impact…")}</div>
           )}
           {impact !== null && picks.length > 0 && (impact.length > 0 || (!checking && !impactFailed)) && (
             <BatchImpactNotice items={impact} />
           )}
           {impactFailed && !checking && (
             <div style={{ ...noticeStyle, borderColor: "#f59e0b", background: "rgba(245,158,11,0.06)" }}>
-              Could not check what attaching {picks.length === 1 ? "this batch" : "every selected batch"} would
-              affect. Adding {picks.length === 1 ? "it" : "them"} may still remove edit rights from another
-              programme.
+              {picks.length === 1
+                ? t("Could not check what attaching this batch would affect. Adding it may still remove edit rights from another programme.")
+                : t("Could not check what attaching every selected batch would affect. Adding them may still remove edit rights from another programme.")}
             </div>
           )}
         </div>
@@ -1382,19 +1384,19 @@ function BatchesSection({
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ background: "rgba(3,72,82,0.03)" }}>
             <tr>
-              <th style={thStyle}>Batch</th>
-              <th style={thStyle}>School</th>
-              <th style={thStyle}>Courses</th>
-              <th style={thStyle}>Status</th>
+              <th style={thStyle}>{t("Batch")}</th>
+              <th style={thStyle}>{t("School")}</th>
+              <th style={thStyle}>{t("Courses")}</th>
+              <th style={thStyle}>{t("Status")}</th>
               {canManage && <th style={thStyle} />}
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td style={tdStyle} colSpan={5}>Loading…</td></tr>}
+            {isLoading && <tr><td style={tdStyle} colSpan={5}>{t("Loading…")}</td></tr>}
             {!isLoading && attached.length === 0 && (
               <tr>
                 <td style={{ ...tdStyle, color: "rgba(3,72,82,0.55)" }} colSpan={5}>
-                  No batches in this programme yet.
+                  {t("No batches in this programme yet.")}
                 </td>
               </tr>
             )}
@@ -1411,14 +1413,14 @@ function BatchesSection({
                 </td>
                 <td style={tdStyle}>{b.school_name ?? "—"}</td>
                 <td style={tdStyle}>{b.course_count}</td>
-                <td style={tdStyle}>{b.status ?? "—"}</td>
+                <td style={tdStyle}>{b.status ? t(b.status) : "—"}</td>
                 {canManage && (
                   <td style={{ ...tdStyle, textAlign: "right" }}>
                     <button
                       style={{ ...linkBtnStyle, color: "#b91c1c" }}
                       onClick={() => run(() => detach.mutateAsync({ id: programmeId, batchId: b.id }))}
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </td>
                 )}
@@ -1436,12 +1438,13 @@ function BatchesSection({
 function DangerSection({
   programmeId, status, onError,
 }: { programmeId: string; status: "ACTIVE" | "ARCHIVED"; onError: Notify }) {
+  const t = useT();
   const update = useUpdateProgramme();
   const archived = status === "ARCHIVED";
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 8 }}>
-      <h2 style={{ ...titleStyle, fontSize: 17 }}>{archived ? "Restore" : "Archive"}</h2>
+      <h2 style={{ ...titleStyle, fontSize: 17 }}>{archived ? t("Restore") : t("Archive")}</h2>
       <div style={{ ...cardStyle, padding: 16, display: "flex", justifyContent: "flex-start", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <button
           style={archived ? primaryButton : { ...secondaryButton, color: "#b91c1c", borderColor: "rgba(185,28,28,0.3)" }}
@@ -1451,11 +1454,11 @@ function DangerSection({
             try {
               await update.mutateAsync({ id: programmeId, payload: { status: archived ? "ACTIVE" : "ARCHIVED" } });
             } catch (e) {
-              onError(e instanceof ApiError ? e.message : "Failed to update programme.");
+              onError(e instanceof ApiError ? e.message : msg("Failed to update programme."));
             }
           }}
         >
-          {archived ? "Restore programme" : "Archive programme"}
+          {archived ? t("Restore programme") : t("Archive programme")}
         </button>
       </div>
     </section>

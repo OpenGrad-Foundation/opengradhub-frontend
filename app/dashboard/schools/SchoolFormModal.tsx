@@ -13,6 +13,8 @@ import { StateDistrictPicker } from "@/app/dashboard/_components/StateDistrictPi
 import { IN_CHARGE, IN_CHARGE_LOWER, IN_CHARGE_LOWER_PLURAL, ZONE } from "@/lib/labels";
 import { normState, ALL_STATE } from "@/lib/geo";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import {
   labelStyle, titleStyle, primaryButton, secondaryButton,
   closeBtnStyle, formLabelStyle, inputStyle,
@@ -26,6 +28,7 @@ export function SchoolFormModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(school?.name ?? "");
   const [district, setDistrict] = useState(school?.district ?? "");
   const [state, setState] = useState(school?.state ?? "");
@@ -54,10 +57,10 @@ export function SchoolFormModal({
   const initialFellowId = school?.fellow_id ?? "";
 
   async function save() {
-    if (!name.trim()) { setErr("Name is required."); return; }
-    if (!state.trim()) { setErr("State is required."); return; }
+    if (!name.trim()) { setErr(msg("Name is required.")); return; }
+    if (!state.trim()) { setErr(msg("State is required.")); return; }
     if (normState(state) !== ALL_STATE && !district.trim()) {
-      setErr(`${ZONE} is required (except for All-state schools).`);
+      setErr(t("{zone} is required (except for All-state schools).", { zone: t(ZONE) }));
       return;
     }
     const geo = parseGeo(latitude, longitude, radius);
@@ -78,7 +81,7 @@ export function SchoolFormModal({
       invalidate('schools', 'users');
       onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Save failed.");
+      setErr(e instanceof Error ? e.message : msg("Save failed."));
     } finally {
       setSaving(false);
     }
@@ -95,7 +98,7 @@ export function SchoolFormModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={mode === "create" ? "Add School" : "Edit School"}
+        aria-label={mode === "create" ? t("Add School") : t("Edit School")}
         style={{
           position: "fixed", top: 0, right: 0, bottom: 0, width: "min(520px, 100vw)",
           background: "#ffffff", borderLeft: "1px solid rgba(3,72,82,0.1)",
@@ -104,28 +107,29 @@ export function SchoolFormModal({
           animation: "schoolPanelIn 240ms cubic-bezier(0.16,1,0.3,1)",
         }}
       >
+        {/* i18n-ignore */}
         <style>{`@keyframes schoolPanelIn { from { transform: translateX(24px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }`}</style>
 
         {/* Header */}
         <div style={{ padding: "24px 28px 16px", borderBottom: "1px solid rgba(3,72,82,0.08)", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexShrink: 0 }}>
           <div style={{ minWidth: 0 }}>
-            <p style={labelStyle}>{mode === "create" ? "Add School" : "Edit School"}</p>
+            <p style={labelStyle}>{mode === "create" ? t("Add School") : t("Edit School")}</p>
             {mode === "edit" && school && (
               <h2 style={{ ...titleStyle, fontSize: "20px", margin: "4px 0 2px" }}>{school.name}</h2>
             )}
           </div>
-          <button onClick={onClose} style={closeBtnStyle} aria-label="Close panel">✕</button>
+          <button onClick={onClose} style={closeBtnStyle} aria-label={t("Close panel")}>✕</button>
         </div>
 
         {/* Body */}
         <div style={{ flex: 1, overflowY: "auto", padding: "20px 28px" }}>
           <div style={{ display: "grid", gap: "14px" }}>
             <div>
-              <label style={formLabelStyle} htmlFor="school-name">Name *</label>
+              <label style={formLabelStyle} htmlFor="school-name">{t("Name *")}</label>
               <input id="school-name" value={name} onChange={(e) => setName(e.target.value)} style={inputStyle} autoFocus />
             </div>
             <div>
-              <label style={formLabelStyle}>State &amp; {ZONE}</label>
+              <label style={formLabelStyle}>{t("State & {zone}", { zone: t(ZONE) })}</label>
               <StateDistrictPicker
                 state={state}
                 district={district}
@@ -135,25 +139,25 @@ export function SchoolFormModal({
               />
             </div>
             <div>
-              <label style={formLabelStyle}>Code (optional — auto-generated if blank)</label>
+              <label style={formLabelStyle}>{t("Code (optional — auto-generated if blank)")}</label>
+              {/* i18n-ignore */}
               <input value={code} onChange={(e) => setCode(e.target.value)} style={inputStyle} placeholder="OG-SCH-001" />
             </div>
             <div>
-              <label style={formLabelStyle}>Visit verification location (optional)</label>
+              <label style={formLabelStyle}>{t("Visit verification location (optional)")}</label>
               <p style={{ fontSize: "12px", color: "#5b7280", margin: "0 0 8px" }}>
-                Used to check school-visit photos. Leave blank if you don&apos;t have the
-                coordinates — visits simply can&apos;t be geo-verified until they&apos;re set.
+                {t("Used to check school-visit photos. Leave blank if you don't have the coordinates — visits simply can't be geo-verified until they're set.")}
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
-                  <label style={formLabelStyle} htmlFor="school-latitude">Latitude</label>
+                  <label style={formLabelStyle} htmlFor="school-latitude">{t("Latitude")}</label>
                   <input
                     id="school-latitude" value={latitude} onChange={(e) => setLatitude(e.target.value)}
                     style={inputStyle} inputMode="decimal" placeholder="11.0168"
                   />
                 </div>
                 <div>
-                  <label style={formLabelStyle} htmlFor="school-longitude">Longitude</label>
+                  <label style={formLabelStyle} htmlFor="school-longitude">{t("Longitude")}</label>
                   <input
                     id="school-longitude" value={longitude} onChange={(e) => setLongitude(e.target.value)}
                     style={inputStyle} inputMode="decimal" placeholder="76.9558"
@@ -162,17 +166,17 @@ export function SchoolFormModal({
               </div>
             </div>
             <div>
-              <label style={formLabelStyle} htmlFor="school-radius">Verification radius in metres</label>
+              <label style={formLabelStyle} htmlFor="school-radius">{t("Verification radius in metres")}</label>
               <input
                 id="school-radius" value={radius} onChange={(e) => setRadius(e.target.value)}
                 style={inputStyle} inputMode="numeric" placeholder="200"
               />
               <p style={{ fontSize: "12px", color: "#5b7280", margin: "6px 0 0" }}>
-                Leave blank to use the default of 200 m. Allowed range 25–5000 m.
+                {t("Leave blank to use the default of 200 m. Allowed range 25–5000 m.")}
               </p>
             </div>
             <div>
-              <label style={formLabelStyle}>Assigned {IN_CHARGE}</label>
+              <label style={formLabelStyle}>{t("Assigned {inCharge}", { inCharge: t(IN_CHARGE) })}</label>
               <FellowPicker
                 fellows={fellows}
                 value={fellowId}
@@ -180,15 +184,15 @@ export function SchoolFormModal({
                 fallbackName={school?.fellow_name ?? null}
               />
             </div>
-            {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: 0 }}>{err}</p>}
+            {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: 0 }}>{t(err)}</p>}
           </div>
         </div>
 
         {/* Footer */}
         <div style={{ padding: "16px 28px 24px", borderTop: "1px solid rgba(3,72,82,0.08)", flexShrink: 0, display: "flex", gap: "10px", justifyContent: "flex-end" }}>
-          <button onClick={onClose} style={secondaryButton}>Cancel</button>
+          <button onClick={onClose} style={secondaryButton}>{t("Cancel")}</button>
           <button onClick={() => void save()} disabled={saving} style={{ ...primaryButton, opacity: saving ? 0.5 : 1 }}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("Saving…") : t("Save")}
           </button>
         </div>
       </div>
@@ -204,6 +208,7 @@ function FellowPicker({
   onChange: (id: string) => void;
   fallbackName?: string | null;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -250,10 +255,10 @@ function FellowPicker({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               selected
-                ? `Search… (current: ${selected.name})`
+                ? t("Search… (current: {name})", { name: selected.name })
                 : (value && fallbackName)
-                  ? `Search… (current: ${fallbackName})`
-                  : `Search ${IN_CHARGE_LOWER_PLURAL}…`
+                  ? t("Search… (current: {name})", { name: fallbackName })
+                  : t("Search {inCharges}…", { inCharges: t(IN_CHARGE_LOWER_PLURAL) })
             }
             style={{ flex: 1, padding: "12px 16px", border: "none", background: "transparent", outline: "none", fontFamily: "var(--font-body)", fontSize: "14px", color: "#034852" }}
           />
@@ -262,15 +267,15 @@ function FellowPicker({
             {selected
               ? `${selected.name}${selected.email ? ` (${selected.email})` : ""}`
               : (value && fallbackName)
-                ? `${fallbackName} (list unavailable)`
-                : "— Unassigned —"}
+                ? t("{name} (list unavailable)", { name: fallbackName })
+                : t("— Unassigned —")}
           </span>
         )}
         {hasAssignment && !open && (
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); pick(""); }}
-            aria-label={`Clear assigned ${IN_CHARGE_LOWER}`}
+            aria-label={t("Clear assigned {inCharge}", { inCharge: t(IN_CHARGE_LOWER) })}
             style={{ background: "none", border: "none", color: "rgba(3,72,82,0.5)", cursor: "pointer", padding: "0 8px", fontSize: "14px" }}
           >
             ✕
@@ -292,11 +297,11 @@ function FellowPicker({
             onClick={() => pick("")}
             style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 14px", background: value === "" ? "rgba(10,190,98,0.06)" : "transparent", border: "none", fontSize: "13px", color: "rgba(3,72,82,0.7)", cursor: "pointer", fontStyle: "italic" }}
           >
-            — Unassigned —
+            {t("— Unassigned —")}
           </button>
           {filtered.length === 0 ? (
             <p style={{ padding: "12px 14px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>
-              No fellows match &ldquo;{query}&rdquo;.
+              {t("No fellows match “{query}”.", { query })}
             </p>
           ) : filtered.map((f) => {
             const active = f.id === value;
@@ -337,7 +342,7 @@ function parseGeo(lat: string, lng: string, radius: string): { value: GeoValue }
   const radiusText = radius.trim();
 
   if ((latText === "") !== (lngText === "")) {
-    return { error: "Enter both latitude and longitude, or leave both blank." };
+    return { error: msg("Enter both latitude and longitude, or leave both blank.") };
   }
 
   let latitude: number | null = null;
@@ -346,10 +351,10 @@ function parseGeo(lat: string, lng: string, radius: string): { value: GeoValue }
     latitude = Number(latText);
     longitude = Number(lngText);
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-      return { error: "Latitude must be a number between -90 and 90." };
+      return { error: msg("Latitude must be a number between -90 and 90.") };
     }
     if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      return { error: "Longitude must be a number between -180 and 180." };
+      return { error: msg("Longitude must be a number between -180 and 180.") };
     }
   }
 
@@ -357,7 +362,7 @@ function parseGeo(lat: string, lng: string, radius: string): { value: GeoValue }
   if (radiusText !== "") {
     verification_radius_m = Number(radiusText);
     if (!Number.isInteger(verification_radius_m) || verification_radius_m < 25 || verification_radius_m > 5000) {
-      return { error: "Verification radius must be a whole number between 25 and 5000 metres." };
+      return { error: msg("Verification radius must be a whole number between 25 and 5000 metres.") };
     }
   }
 

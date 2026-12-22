@@ -1,4 +1,4 @@
-.question, .passageCard { background: #fff; color: #263c3b; font-family: Arial, Helvetica, sans-serif; font-size: 14px; border: 1px solid #d5dfdb; border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+.question, .passageCard { background: #fff; color: #263c3b; font-family: Arial, Helvetica, var(--font-devanagari), var(--font-tamil), sans-serif; font-size: 14px; border: 1px solid #d5dfdb; border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
 .question *, .passageCard * { box-sizing: border-box; }
 .header { padding: 13px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #dfe6e2; background: #f8faf9; }
 .header h3 { margin: 0; font-size: 14px; font-weight: 600; color: #034852; }
@@ -40,7 +40,7 @@
 .image { max-width: 100%; height: auto; display: block; margin: 14px 0; }
 .passageCard { padding: 20px 22px; }
 .passageCard h3 { font-size: 13px; font-weight: 600; margin: 0 0 14px; color: #034852; }
-.preview { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: #f2f5f3; color: #263c3b; font-family: Arial, Helvetica, sans-serif; }
+.preview { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: #f2f5f3; color: #263c3b; font-family: Arial, Helvetica, var(--font-devanagari), var(--font-tamil), sans-serif; }
 .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 13px 24px; color: #fff; background: #034852; font-size: 14px; }
 .previewLabel { color: #c8dcd5; font-size: 12px; margin-left: 12px; }
 .topbar > div { display: flex; gap: 8px; }

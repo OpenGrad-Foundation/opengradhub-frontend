@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { english, type Translate } from "@/lib/i18n/core";
 
 export const BRAND = { dark: "#034852", teal: "#006d6c", mid: "#209379", red: "#c53030" };
 
@@ -41,7 +42,7 @@ export function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function formatDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined, t: Translate = english): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString(t.dateLocale(undefined), { day: "numeric", month: "short", year: "numeric" });
 }

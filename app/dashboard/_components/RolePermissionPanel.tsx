@@ -10,6 +10,8 @@ import {
   type CatalogueModule,
 } from "@/app/dashboard/role-management/role-management.utils";
 import { clearUserCache } from "@/hooks/use-current-user";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 interface RolePermissionPanelProps {
   roleCode: string;
@@ -33,6 +35,7 @@ export function RolePermissionPanel({
   onSaved,
   onDeleted,
 }: RolePermissionPanelProps) {
+  const t = useT();
   const readOnly = roleCode === "SUPER_ADMIN" || !canManage;
   const deletable = canManage && !BUILTIN_ROLES.includes(roleCode as (typeof BUILTIN_ROLES)[number]);
 
@@ -111,7 +114,7 @@ export function RolePermissionPanel({
       setSaveOk(true);
       onSaved();
     } catch (e) {
-      setSaveErr(e instanceof Error ? e.message : "Save failed.");
+      setSaveErr(e instanceof Error ? e.message : msg("Save failed."));
     } finally {
       setSaving(false);
     }
@@ -124,7 +127,7 @@ export function RolePermissionPanel({
       await deleteRole(roleCode);
       onDeleted();
     } catch (e) {
-      setDeleteErr(e instanceof Error ? e.message : "Failed to delete role.");
+      setDeleteErr(e instanceof Error ? e.message : msg("Failed to delete role."));
       setConfirmDelete(false);
     } finally {
       setDeleting(false);
@@ -186,24 +189,24 @@ export function RolePermissionPanel({
         {/* Header */}
         <div className="rpp-header" style={{ padding: "24px 28px 16px", borderBottom: "1px solid rgba(3,72,82,0.08)", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexShrink: 0 }}>
           <div style={{ minWidth: 0 }}>
-            <p style={S.label}>Role Permissions</p>
+            <p style={S.label}>{t("Role Permissions")}</p>
             <h2 style={{ ...S.heading, fontSize: "20px", margin: "4px 0 2px" }}>{roleName}</h2>
             <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.5)", margin: 0 }}>{roleCode}</p>
             {readOnly && (
               <p style={{ fontSize: "12px", color: "#92400e", marginTop: "6px" }}>
                 {roleCode === "SUPER_ADMIN"
-                  ? "Super Admin has full access by default — permissions can't be edited."
-                  : "You don't have permission to edit roles."}
+                  ? t("Super Admin has full access by default — permissions can't be edited.")
+                  : t("You don't have permission to edit roles.")}
               </p>
             )}
           </div>
-          <button onClick={onClose} style={S.closeBtn} aria-label="Close panel">✕</button>
+          <button onClick={onClose} style={S.closeBtn} aria-label={t("Close panel")}>✕</button>
         </div>
 
         {/* Body */}
         <div className="rpp-body" style={{ display: "flex", flex: 1, minHeight: 0 }}>
           <div className="rpp-modules" style={{ width: "160px", borderRight: "1px solid rgba(3,72,82,0.08)", overflowY: "auto", flexShrink: 0, padding: "8px 0" }}>
-            <p className="rpp-modules-label" style={{ ...S.label, padding: "8px 16px 4px", fontSize: "9px" }}>Modules</p>
+            <p className="rpp-modules-label" style={{ ...S.label, padding: "8px 16px 4px", fontSize: "9px" }}>{t("Modules")}</p>
             {modules.map((mod) => {
               const active = selectedModule === mod.code;
               return (
@@ -228,7 +231,7 @@ export function RolePermissionPanel({
 
           <div className="rpp-content" style={{ flex: 1, overflowY: "auto", padding: "16px 24px" }}>
             {loading ? (
-              <p style={{ ...S.subtitle, margin: "24px 0 0" }}>Loading permissions…</p>
+              <p style={{ ...S.subtitle, margin: "24px 0 0" }}>{t("Loading permissions…")}</p>
             ) : (
               <>
                 <p style={{ ...S.heading, fontSize: "15px", marginBottom: "4px" }}>{selectedModuleName}</p>
@@ -238,7 +241,7 @@ export function RolePermissionPanel({
                     return (
                       <div key={perm.code} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 14px", borderRadius: "10px", background: "rgba(3,72,82,0.02)" }}>
                         <span style={{ fontSize: "13px", fontWeight: 600, color: "#034852", textTransform: "capitalize" }}>
-                          {actionOf(perm.code)}
+                          {t(actionOf(perm.code))}
                         </span>
                         {selectedModule === "scope" ? (
                           <input type="radio" name="role-scope" aria-label={perm.name} checked={on} disabled={readOnly} onChange={() => toggle(perm.code)} />
@@ -254,12 +257,12 @@ export function RolePermissionPanel({
 
         {/* Footer */}
         <div className="rpp-footer" style={{ padding: "14px 28px", borderTop: "1px solid rgba(3,72,82,0.08)", flexShrink: 0, display: "flex", flexDirection: "column", gap: "10px" }}>
-          {saveErr && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{saveErr}</p>}
-          {deleteErr && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{deleteErr}</p>}
-          {saveOk && !dirty && <p style={{ fontSize: "12px", color: "#0abe62", fontWeight: 600, margin: 0 }}>Saved. Affected users see changes on their next refresh.</p>}
+          {saveErr && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(saveErr)}</p>}
+          {deleteErr && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(deleteErr)}</p>}
+          {saveOk && !dirty && <p style={{ fontSize: "12px", color: "#0abe62", fontWeight: 600, margin: 0 }}>{t("Saved. Affected users see changes on their next refresh.")}</p>}
           {confirmDelete && (
             <div style={{ background: "rgba(229,62,62,0.08)", border: "1px solid rgba(229,62,62,0.3)", borderRadius: "10px", padding: "10px 14px", fontSize: "13px", color: "#c53030" }}>
-              Delete role <strong>{roleCode}</strong>? This can&apos;t be undone.
+              {t.rich("Delete role {role}? This can't be undone.", { role: <strong>{roleCode}</strong> })}
             </div>
           )}
           <div className="rpp-footer-row" style={{ display: "flex", gap: "10px", justifyContent: "space-between", alignItems: "center" }}>
@@ -267,18 +270,18 @@ export function RolePermissionPanel({
               {deletable && (
                 confirmDelete ? (
                   <button onClick={() => void handleDelete()} disabled={deleting} style={S.dangerBtn}>
-                    {deleting ? "Deleting…" : "Confirm delete"}
+                    {deleting ? t("Deleting…") : t("Confirm delete")}
                   </button>
                 ) : (
-                  <button onClick={() => setConfirmDelete(true)} style={S.ghostDanger}>Delete role</button>
+                  <button onClick={() => setConfirmDelete(true)} style={S.ghostDanger}>{t("Delete role")}</button>
                 )
               )}
             </div>
             <div style={{ display: "flex", gap: "10px" }}>
-              <button onClick={onClose} style={S.ghostBtn}>Close</button>
+              <button onClick={onClose} style={S.ghostBtn}>{t("Close")}</button>
               {!readOnly && (
                 <button onClick={() => void handleSave()} disabled={saving || !dirty} style={{ ...S.primaryBtn, opacity: saving || !dirty ? 0.5 : 1 }}>
-                  {saving ? "Saving…" : "Save"}
+                  {saving ? t("Saving…") : t("Save")}
                 </button>
               )}
             </div>

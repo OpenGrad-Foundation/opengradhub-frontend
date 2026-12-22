@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiError, getBulkParseJobStatus } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 const POLL_INTERVAL_MS = 1500;
 
@@ -24,6 +25,7 @@ export function useBulkSaveJob({
   cleanupUrl: string;
   onCompleted: () => void | Promise<void>;
 }): { jobId: string | null; status: string; expired: boolean } {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [jobId, setJobId] = useState<string | null>(searchParams.get("uploadJobId"));
@@ -38,6 +40,11 @@ export function useBulkSaveJob({
   useEffect(() => {
     onCompletedRef.current = onCompleted;
   }, [onCompleted]);
+  // Same for the translator: switching language must not restart the poll.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const finish = useCallback(() => {
     setJobId(null);
@@ -59,7 +66,7 @@ export function useBulkSaveJob({
             break;
           }
           if (job.status === "failed") {
-            alert("Quiz upload failed: " + (job.error || "Unknown error"));
+            alert(tRef.current("Quiz upload failed: {error}", { error: job.error || tRef.current("Unknown error") }));
             if (!cancelled) finish();
             break;
           }
@@ -86,5 +93,5 @@ export function useBulkSaveJob({
     };
   }, [jobId, finish]);
 
-  return { jobId, status, expired };
+  return { jobId, status: t(status), expired };
 }

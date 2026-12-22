@@ -1,4 +1,5 @@
 import type { ParsedBulkQuiz, ParsedQuestion, ParseDiagnostic } from "@/lib/api";
+import { english, type Translate } from "@/lib/i18n/core";
 
 /**
  * Source-level repairs: turn a diagnostic into an edit of the quiz TEXT.
@@ -19,30 +20,30 @@ export type SourceFixResult = {
 };
 
 /** Human label for the button; null = no safe automatic repair, only "go to line". */
-export function sourceFixLabel(diag: ParseDiagnostic): string | null {
+export function sourceFixLabel(diag: ParseDiagnostic, t: Translate = english): string | null {
   switch (diag.code) {
     case "UNKNOWN_TAG":
     case "UNKNOWN_BRACKET_LINE":
-      return diag.suggestedTag && diag.line ? `Rename to [${diag.suggestedTag}]` : null;
+      return diag.suggestedTag && diag.line ? t("Rename to [{tag}]", { tag: diag.suggestedTag }) : null;
     case "UNBRACKETED_TAG":
-      return diag.suggestedTag && diag.line ? `Bracket as [${diag.suggestedTag}]` : null;
+      return diag.suggestedTag && diag.line ? t("Bracket as [{tag}]", { tag: diag.suggestedTag }) : null;
     case "VALUE_TRIMMED":
-      return diag.line ? "Remove stray colon" : null;
+      return diag.line ? t("Remove stray colon") : null;
     case "MISSING_SUBJECT":
-      return "Add [SUBJECT] line";
+      return t("Add [SUBJECT] line");
     case "MISSING_TOPIC":
-      return "Add [TOPIC] line";
+      return t("Add [TOPIC] line");
     case "MISSING_DIFFICULTY":
-      return "Add [DIFFICULTY] line";
+      return t("Add [DIFFICULTY] line");
     case "MISSING_TITLE":
-      return "Add [TEST TITLE] line";
+      return t("Add [TEST TITLE] line");
     case "MISSING_DURATION":
-      return "Add [TEST DURATION] line";
+      return t("Add [TEST DURATION] line");
     case "TYPE_INFERRED":
-      return "Add [QUESTION TYPE] line";
+      return t("Add [QUESTION TYPE] line");
     case "DIFFICULTY_NONCANONICAL":
     case "DIFFICULTY_UNKNOWN":
-      return diag.fix?.value != null ? `Set to ${String(diag.fix.value)}` : null;
+      return diag.fix?.value != null ? t("Set to {value}", { value: String(diag.fix.value) }) : null;
     default:
       return null;
   }

@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/dashboard',
     name: 'OpenGrad',
     short_name: 'OpenGrad',
-    description: `OpenGrad LMS & ${TRACKER_NAME}`,
+    description: `OpenGrad LMS & ${TRACKER_NAME}`, // i18n-ignore
     start_url: '/dashboard',
     display: 'standalone',
     background_color: '#ffffff',

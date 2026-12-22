@@ -2,6 +2,7 @@
 
 import React from 'react';
 import EmptyState from './EmptyState';
+import { useT } from '@/lib/i18n';
 
 type ListCardProps = {
   title: string;
@@ -11,6 +12,7 @@ type ListCardProps = {
 };
 
 export default function ListCard({ title, emptyHelper, isLoading, children }: ListCardProps) {
+  const t = useT();
   const childArray = React.Children.toArray(children);
   const isEmpty = childArray.length === 0;
 
@@ -26,7 +28,7 @@ export default function ListCard({ title, emptyHelper, isLoading, children }: Li
           <div className="h-8 animate-pulse rounded bg-slate-100" />
         </div>
       ) : isEmpty ? (
-        <EmptyState helperText={emptyHelper ?? 'Nothing here yet'} />
+        <EmptyState helperText={emptyHelper ?? t('Nothing here yet')} />
       ) : (
         <div className="space-y-2">{children}</div>
       )}

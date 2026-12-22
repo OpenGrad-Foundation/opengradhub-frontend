@@ -16,14 +16,16 @@ import { Modal } from "@/components/Modal";
 import { useClassRoster, useMarkClassAttendance } from "@/lib/queries/attendance";
 import type { AttendanceStatus, RosterRow } from "@/lib/attendance-api";
 import { STATUS_LABEL as LABEL, chipStyle, MUTED } from "@/lib/attendance-status";
+import { useT } from "@/lib/i18n";
+import { english, msg, type Translate } from "@/lib/i18n/core";
 
 type Filter = "ALL" | "PRESENT" | "ABSENT" | "UNKNOWN";
 
 /** How this student's status was arrived at, in words a fellow would use. */
-function provenance(r: RosterRow): string {
-  if (r.source === "MANUAL" && r.marked_by_name) return `marked by ${r.marked_by_name}`;
-  if (r.source === "JOIN" && r.joined_at) return "joined the class";
-  if (r.source === "REGISTER") return "from the school register";
+function provenance(r: RosterRow, t: Translate = english): string {
+  if (r.source === "MANUAL" && r.marked_by_name) return t("marked by {name}", { name: r.marked_by_name });
+  if (r.source === "JOIN" && r.joined_at) return t("joined the class");
+  if (r.source === "REGISTER") return t("from the school register");
   return "";
 }
 
@@ -31,6 +33,7 @@ export function ClassRoster({ liveClassId, onClose }: {
   liveClassId: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const { data, isPending, error } = useClassRoster(liveClassId);
   const mark = useMarkClassAttendance();
   const [overrides, setOverrides] = useState<Record<string, "PRESENT" | "ABSENT">>({});
@@ -90,7 +93,7 @@ export function ClassRoster({ liveClassId, onClose }: {
   // one stray click off the panel should not silently discard it.
   function requestClose() {
     if (dirty.length > 0 && !window.confirm(
-      `Discard ${dirty.length} unsaved mark${dirty.length === 1 ? "" : "s"}?`,
+      t.n(dirty.length, "Discard {count} unsaved mark?", "Discard {count} unsaved marks?"),
     )) return;
     onClose();
   }
@@ -105,23 +108,23 @@ export function ClassRoster({ liveClassId, onClose }: {
       });
       onClose();
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Could not save attendance.");
+      setSaveError(e instanceof Error ? e.message : msg("Could not save attendance."));
     }
   }
 
   const sourceLine =
     data?.class.attendance_mode === "ONLINE"
       ? canMark
-        ? "Marked by joining the class · tap a row to correct it"
-        : "Marked by joining the class"
-      : data?.note ?? "";
+        ? t("Marked by joining the class · tap a row to correct it")
+        : t("Marked by joining the class")
+      : data?.note ? t(data.note) : "";
 
   return (
     <Modal
       onClose={requestClose}
       title={
         <>
-          <p style={S.label}>Attendance</p>
+          <p style={S.label}>{t("Attendance")}</p>
           <h2 style={{ ...S.heading, fontSize: "18px", margin: "4px 0 0" }}>{data?.class.title ?? "…"}</h2>
           <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)", margin: "4px 0 0" }}>
             {/* Denominator is what was actually RECORDED. Falling back to the
@@ -129,12 +132,12 @@ export function ClassRoster({ liveClassId, onClose }: {
                 and an empty `rows` while the fetch is still in flight is not
                 evidence of anything, so it gets no verdict at all. */}
             {isPending
-              ? "Loading…"
+              ? t("Loading…")
               : error
-                ? "Couldn't load this roster"
+                ? t("Couldn't load this roster")
                 : marked === 0
-                  ? `Nothing recorded yet · ${rows.length} student${rows.length === 1 ? "" : "s"}`
-                  : `${present}/${marked} present`}
+                  ? t.n(rows.length, "Nothing recorded yet · {count} student", "Nothing recorded yet · {count} students")
+                  : t("{present}/{marked} present", { present, marked })}
           </p>
           {sourceLine && (
             <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)", margin: "4px 0 0" }}>{sourceLine}</p>
@@ -146,23 +149,23 @@ export function ClassRoster({ liveClassId, onClose }: {
           <div style={{ display: "flex", gap: "6px", marginBottom: "10px", flexWrap: "wrap" }}>
             {(["ALL", "PRESENT", "ABSENT", ...(hasUnknown ? (["UNKNOWN"] as const) : [])] as Filter[]).map((f) => (
               <button key={f} onClick={() => setFilter(f)} style={{ ...S.filterBtn, ...(filter === f ? S.filterOn : {}) }}>
-                {f === "ALL" ? "All" : LABEL[f as AttendanceStatus]}
+                {f === "ALL" ? t("All") : t(LABEL[f as AttendanceStatus])}
               </button>
             ))}
           </div>
         )}
 
         {isPending ? (
-          <p style={S.muted}>Loading roster…</p>
+          <p style={S.muted}>{t("Loading roster…")}</p>
         ) : error ? (
-          <p style={{ color: "#c62828", fontSize: "14px" }}>{(error as Error).message}</p>
+          <p style={{ color: "#c62828", fontSize: "14px" }}>{t((error as Error).message)}</p>
         ) : rows.length === 0 ? (
-          <p style={S.muted}>No students in your scope for this class.</p>
+          <p style={S.muted}>{t("No students in your scope for this class.")}</p>
         ) : (
           <div style={{ maxHeight: "50vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
             {shown.map((r) => {
               const st = effective(r);
-              const why = provenance(r);
+              const why = provenance(r, t);
               const changed = isDirty(r);
               const body = (
                 <>
@@ -176,10 +179,10 @@ export function ClassRoster({ liveClassId, onClose }: {
                       reviewable before Save rather than only afterwards. */}
                   {changed && (
                     <span style={S.wasChip}>
-                      was {LABEL[r.status].toLowerCase()}
+                      {t("was {status}", { status: t(LABEL[r.status]).toLowerCase() })}
                     </span>
                   )}
-                  <span style={{ ...S.chip, ...chipStyle(st) }}>{LABEL[st]}</span>
+                  <span style={{ ...S.chip, ...chipStyle(st) }}>{t(LABEL[st])}</span>
                 </>
               );
 
@@ -192,7 +195,7 @@ export function ClassRoster({ liveClassId, onClose }: {
                   key={r.student_id}
                   onClick={() => cycle(r)}
                   disabled={mark.isPending}
-                  aria-label={`${r.name} — ${LABEL[st]}. Change.`}
+                  aria-label={t("{name} — {status}. Change.", { name: r.name, status: t(LABEL[st]) })}
                   data-roster-row
                   style={{ ...S.row, cursor: "pointer" }}
                 >
@@ -205,17 +208,17 @@ export function ClassRoster({ liveClassId, onClose }: {
           </div>
         )}
 
-        {saveError && <p role="alert" style={{ color: "#c62828", fontSize: "13px", marginTop: "10px" }}>{saveError}</p>}
+        {saveError && <p role="alert" style={{ color: "#c62828", fontSize: "13px", marginTop: "10px" }}>{t(saveError)}</p>}
 
         {canMark && (
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
-            <button onClick={requestClose} style={S.secondaryBtn}>Cancel</button>
+            <button onClick={requestClose} style={S.secondaryBtn}>{t("Cancel")}</button>
             <button
               onClick={() => void save()}
               disabled={mark.isPending || dirty.length === 0}
               style={{ ...S.primaryBtn, opacity: mark.isPending || dirty.length === 0 ? 0.6 : 1 }}
             >
-              {mark.isPending ? "Saving…" : `Save${dirty.length ? ` (${dirty.length})` : ""}`}
+              {mark.isPending ? t("Saving…") : dirty.length ? t("Save ({count})", { count: dirty.length }) : t("Save")}
             </button>
           </div>
         )}

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 export type PickerSchool = { id: string; name: string };
 export type PickerBatch = { id: string; name: string; schoolId: string | null; memberCount: number };
@@ -29,6 +30,7 @@ export function SchoolBatchPicker({
   value: SchoolBatchPick;
   onChange: (next: SchoolBatchPick) => void;
 }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [bq, setBq] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -127,9 +129,9 @@ export function SchoolBatchPicker({
     emit(s, b);
   }
 
-  const summary = !value.schoolIds.length && !value.batchIds.length ? "all"
-    : [value.schoolIds.length && `${value.schoolIds.length} school${value.schoolIds.length === 1 ? "" : "s"}`,
-       value.batchIds.length && `${value.batchIds.length} batch${value.batchIds.length === 1 ? "" : "es"}`].filter(Boolean).join(", ");
+  const summary = !value.schoolIds.length && !value.batchIds.length ? t("all")
+    : [value.schoolIds.length && t.n(value.schoolIds.length, "{count} school", "{count} schools"),
+       value.batchIds.length && t.n(value.batchIds.length, "{count} batch", "{count} batches")].filter(Boolean).join(", ");
   const toggleBtn = (on: boolean) =>
     "rounded-md border px-2.5 py-1 text-xs font-medium " + (on ? "border-teal-600 bg-teal-600 text-white" : "border-teal-300 bg-teal-50 text-teal-700 hover:bg-teal-100");
   const searchCls = "h-8 min-w-0 flex-1 rounded-md border border-gray-300 px-2 text-sm outline-none focus:border-teal-500";
@@ -138,26 +140,26 @@ export function SchoolBatchPicker({
     <div className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-1">
         <legend className="text-sm font-medium text-gray-700">
-          Schools <span className="font-normal text-gray-500">({summary})</span>
+          {t("Schools")} <span className="font-normal text-gray-500">({summary})</span>
         </legend>
         <p className="text-xs text-gray-500">
           {showBatches
-            ? "Tick a school for all its students, or open ▾ beside it to pick some of its batches. Leave empty for everyone you reach."
-            : "Leave empty for every school you reach."}
+            ? t("Tick a school for all its students, or open ▾ beside it to pick some of its batches. Leave empty for everyone you reach.")
+            : t("Leave empty for every school you reach.")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search schools" aria-label="Search schools" className={searchCls} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search schools")} aria-label={t("Search schools")} className={searchCls} />
           {shownSchools.length > 0 && (
             <button type="button" onClick={toggleAllShown} aria-pressed={allShownPicked} className={toggleBtn(allShownPicked)}>
-              {allShownPicked ? "Deselect" : "Select"} all {shownSchools.length} schools
+              {t(allShownPicked ? "Deselect all {count} schools" : "Select all {count} schools", { count: shownSchools.length })}
             </button>
           )}
           {(value.schoolIds.length > 0 || value.batchIds.length > 0) && (
-            <button type="button" onClick={() => emit(new Set(), new Set())} className="text-xs font-medium text-gray-500 hover:text-gray-800">Clear</button>
+            <button type="button" onClick={() => emit(new Set(), new Set())} className="text-xs font-medium text-gray-500 hover:text-gray-800">{t("Clear")}</button>
           )}
         </div>
         {shownSchools.length === 0 ? (
-          <p className="px-2 py-1 text-xs text-gray-400">{schools.length ? "No school matches." : "None available."}</p>
+          <p className="px-2 py-1 text-xs text-gray-400">{schools.length ? t("No school matches.") : t("None available.")}</p>
         ) : (
           <div className="grid max-h-60 items-start gap-1 overflow-auto sm:grid-cols-2">
             {shownSchools.map((s) => {
@@ -184,8 +186,8 @@ export function SchoolBatchPicker({
                         type="button"
                         onClick={() => toggleOpen(s.id)}
                         aria-expanded={isOpen}
-                        aria-label={`Batches of ${s.name}`}
-                        title={isOpen ? "Hide batches" : "Show batches"}
+                        aria-label={t("Batches of {name}", { name: s.name })}
+                        title={isOpen ? t("Hide batches") : t("Show batches")}
                         className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[11px] text-gray-500 hover:bg-gray-100 hover:text-gray-800"
                       >
                         <ChevronDown className={"h-3.5 w-3.5 transition-transform " + (isOpen ? "rotate-180" : "")} aria-hidden="true" />
@@ -199,7 +201,7 @@ export function SchoolBatchPicker({
                         <label key={b.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-50">
                           <input type="checkbox" aria-label={b.name} checked={batchChecked(b)} onChange={() => toggleBatch(b)} />
                           <span className="text-gray-800">{b.name}</span>
-                          <span className="text-xs text-gray-400">{b.memberCount} students</span>
+                          <span className="text-xs text-gray-400">{t("{count} students", { count: b.memberCount })}</span>
                         </label>
                       ))}
                     </div>
@@ -213,7 +215,7 @@ export function SchoolBatchPicker({
 
       {showBatches && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="sr-only">Batches</legend>
+          <legend className="sr-only">{t("Batches")}</legend>
           <button
             type="button"
             onClick={() => setBatchesOpen((o) => !o)}
@@ -221,43 +223,43 @@ export function SchoolBatchPicker({
             className="flex items-center gap-1.5 self-start rounded text-sm font-medium text-gray-700 hover:text-gray-950"
           >
             <ChevronDown className={"h-4 w-4 transition-transform " + (batchesOpen ? "" : "-rotate-90")} aria-hidden="true" />
-            Batches <span className="font-normal text-gray-500">({value.batchIds.length ? `${value.batchIds.length} selected` : "all"})</span>
+            {t("Batches")} <span className="font-normal text-gray-500">({value.batchIds.length ? t("{count} selected", { count: value.batchIds.length }) : t("all")})</span>
           </button>
           <p className="text-xs text-gray-500">
-            {touched.size ? "Batches of the schools above, plus batches that span schools." : "Every batch you reach. Tick schools above to narrow this list."}
+            {touched.size ? t("Batches of the schools above, plus batches that span schools.") : t("Every batch you reach. Tick schools above to narrow this list.")}
           </p>
           {batchesOpen && (<>
           <div className="flex flex-wrap items-center gap-2">
-            <input value={bq} onChange={(e) => setBq(e.target.value)} placeholder="Search batches" aria-label="Search batches" className={searchCls} />
+            <input value={bq} onChange={(e) => setBq(e.target.value)} placeholder={t("Search batches")} aria-label={t("Search batches")} className={searchCls} />
             {shownBatches.length > 0 && (
               <button type="button" onClick={toggleAllBatches} aria-pressed={allBatchesShownPicked} className={toggleBtn(allBatchesShownPicked)}>
-                {allBatchesShownPicked ? "Deselect" : "Select"} all {shownBatches.length} batches
+                {t(allBatchesShownPicked ? "Deselect all {count} batches" : "Select all {count} batches", { count: shownBatches.length })}
               </button>
             )}
             <label className="flex items-center gap-1.5 text-xs text-gray-600">
-              <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} /> Group by school
+              <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} /> {t("Group by school")}
             </label>
           </div>
           {shownBatches.length === 0 ? (
-            <p className="px-2 py-1 text-xs text-gray-400">{batches.length ? "No batch matches." : "None available."}</p>
+            <p className="px-2 py-1 text-xs text-gray-400">{batches.length ? t("No batch matches.") : t("None available.")}</p>
           ) : grouped ? (
             <div className="flex max-h-72 flex-col gap-1 overflow-auto">
               {groups.map(([key, list]) => {
-                const label = key === LOOSE ? "Across schools" : schoolName.get(key) ?? "School";
+                const label = key === LOOSE ? t("Across schools") : schoolName.get(key) ?? t("School");
                 const n = list.filter(batchChecked).length;
                 const isCollapsed = !expanded.has(key) && !bq.trim();
                 return (
                   <div key={key} className="rounded-md border border-gray-100">
                     <div className="flex items-center gap-1 bg-gray-50/70 px-2 py-1.5 text-sm">
                       <button type="button" onClick={() => toggleExpanded(key)} aria-expanded={!isCollapsed}
-                        aria-label={`${isCollapsed ? "Show" : "Hide"} batches of ${label}`}
+                        aria-label={t(isCollapsed ? "Show batches of {name}" : "Hide batches of {name}", { name: label })}
                         className="rounded p-0.5 text-gray-500 hover:bg-gray-100">
                         <ChevronDown className={"h-3.5 w-3.5 transition-transform " + (isCollapsed ? "-rotate-90" : "")} aria-hidden="true" />
                       </button>
                       <label className="flex min-w-0 flex-1 items-center gap-2">
                         <input
                           type="checkbox"
-                          aria-label={`All batches of ${label}`}
+                          aria-label={t("All batches of {name}", { name: label })}
                           checked={n === list.length}
                           ref={(el) => { if (el) el.indeterminate = n > 0 && n < list.length; }}
                           onChange={() => setBatches(list, n !== list.length)}
@@ -272,7 +274,7 @@ export function SchoolBatchPicker({
                           <label key={b.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-50">
                             <input type="checkbox" aria-label={b.name} checked={batchChecked(b)} onChange={() => toggleBatch(b)} />
                             <span className="text-gray-900">{b.name}</span>
-                            <span className="text-xs text-gray-400">{b.memberCount} students</span>
+                            <span className="text-xs text-gray-400">{t("{count} students", { count: b.memberCount })}</span>
                           </label>
                         ))}
                       </div>
@@ -288,7 +290,7 @@ export function SchoolBatchPicker({
                   <input type="checkbox" aria-label={b.name} checked={batchChecked(b)} onChange={() => toggleBatch(b)} />
                   <span className="text-gray-900">{b.name}</span>
                   <span className="text-xs text-gray-400">
-                    {isLoose(b) ? "across schools" : schoolName.get(b.schoolId as string)} · {b.memberCount} students
+                    {isLoose(b) ? t("across schools") : schoolName.get(b.schoolId as string)} · {t("{count} students", { count: b.memberCount })}
                   </span>
                 </label>
               ))}

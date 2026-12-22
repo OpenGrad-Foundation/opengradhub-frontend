@@ -16,6 +16,8 @@ import { SchoolMultiPicker } from "@/components/SchoolMultiPicker";
 import { fetchTargetableSchools } from "@/lib/api";
 import type { RoleCode } from "@/lib/moduleAccess";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Type → colour mapping ──────────────────────────────────────
 
@@ -33,6 +35,7 @@ export default function ResourcesPage() {
 }
 
 function ResourcesPageContent() {
+  const t = useT();
   const params = useSearchParams();
   const focus = params.get("focus");
   const { data, isLoading: userLoading } = useCurrentUser();
@@ -56,7 +59,13 @@ function ResourcesPageContent() {
   return (
     <div>
       <BackLink fallback="/dashboard" />
-      {focus && <p style={{ marginBlock: 12 }}>Selected resource · <Link href="/dashboard/resources">Show all resources</Link></p>}
+      {focus && (
+        <p style={{ marginBlock: 12 }}>
+          {t.rich("Selected resource · {link}", {
+            link: <Link key="link" href="/dashboard/resources">{t("Show all resources")}</Link>,
+          })}
+        </p>
+      )}
       {/* ── Header ──────────────────────────────────────────── */}
       <div
         style={{
@@ -68,7 +77,7 @@ function ResourcesPageContent() {
       >
         <div>
           <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>
-            Resources
+            {t("Resources")}
           </h1>
         </div>
 
@@ -91,7 +100,7 @@ function ResourcesPageContent() {
                 "0 8px 16px rgba(10,190,98,0.2)";
             }}
           >
-            {showForm ? "✕ Cancel" : "+ Add Resource"}
+            {showForm ? t("✕ Cancel") : t("+ Add Resource")}
           </button>
         )}
       </div>
@@ -122,19 +131,19 @@ function ResourcesPageContent() {
         <LoadingState />
       ) : error ? (
         <div style={glassCard}>
-          <p style={labelStyle}>Error</p>
-          <p style={{ ...titleStyle, marginTop: "8px" }}>{error}</p>
+          <p style={labelStyle}>{t("Error")}</p>
+          <p style={{ ...titleStyle, marginTop: "8px" }}>{t(error)}</p>
         </div>
       ) : resources.length === 0 ? (
         <div style={glassCard}>
-          <p style={labelStyle}>No Resources</p>
+          <p style={labelStyle}>{t("No Resources")}</p>
           <p style={{ ...titleStyle, marginTop: "8px" }}>
-            No study materials available yet.
+            {t("No study materials available yet.")}
           </p>
           <p style={{ ...subtitleStyle, marginTop: "8px" }}>
             {canCreate
-              ? 'Click "Add Resource" to upload one.'
-              : "Check back soon — new materials are being added."}
+              ? t('Click "Add Resource" to upload one.')
+              : t("Check back soon — new materials are being added.")}
           </p>
         </div>
       ) : (
@@ -170,6 +179,7 @@ function ResourceCard({
   resource: Resource;
   onEdit: (resource: Resource) => void;
 }) {
+  const t = useT();
   const [hovered, setHovered] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Two independent gates, ANDed — the same split the server applies. The
@@ -227,7 +237,7 @@ function ResourceCard({
           }}
         >
           <span>{typeInfo.icon}</span>
-          {resource.type ?? "FILE"}
+          {t(resource.type ?? "FILE")}
         </span>
 
         {/* Programme badge */}
@@ -323,7 +333,7 @@ function ResourceCard({
               "0 4px 12px rgba(10,190,98,0.2)";
           }}
         >
-          Open
+          {t("Open")}
           <span style={{ fontSize: "14px" }}>↗</span>
         </a>
 
@@ -350,7 +360,7 @@ function ResourceCard({
             onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(3,72,82,0.12)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(3,72,82,0.06)"; }}
           >
-            ✏️ Edit
+            {t("✏️ Edit")}
           </button>
         )}
 
@@ -377,14 +387,14 @@ function ResourceCard({
             onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(220,38,38,0.12)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(220,38,38,0.06)"; }}
           >
-            🗑 Delete
+            {t("🗑 Delete")}
           </button>
         )}
 
         {canDelete && confirmDelete && (
           <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
             <span style={{ fontSize: "11px", color: "#dc2626", fontWeight: 600 }}>
-              Delete?
+              {t("Delete?")}
             </span>
             <button
               id={`confirm-delete-resource-${resource.id}`}
@@ -403,7 +413,7 @@ function ResourceCard({
                 opacity: deleting ? 0.6 : 1,
               }}
             >
-              {deleting ? "…" : "Yes"}
+              {deleting ? "…" : t("Yes")}
             </button>
             <button
               onClick={() => setConfirmDelete(false)}
@@ -419,7 +429,7 @@ function ResourceCard({
                 cursor: "pointer",
               }}
             >
-              No
+              {t("No")}
             </button>
           </div>
         )}
@@ -439,6 +449,7 @@ function CreateResourceForm({
   roleCode: string;
   onCreated: () => void;
 }) {
+  const t = useT();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
@@ -472,7 +483,7 @@ function CreateResourceForm({
       onCreated();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to create resource."
+        err instanceof Error ? err.message : msg("Failed to create resource.")
       );
     } finally {
       setSubmitting(false);
@@ -490,7 +501,7 @@ function CreateResourceForm({
         transform: "translateY(12px)",
       }}
     >
-      <p style={labelStyle}>Add New Resource</p>
+      <p style={labelStyle}>{t("Add New Resource")}</p>
 
       <form onSubmit={handleSubmit} style={{ marginTop: "16px" }}>
         <ResourceFormFields
@@ -505,7 +516,7 @@ function CreateResourceForm({
 
         {error && (
           <p style={{ marginTop: "12px", fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>
-            {error}
+            {t(error)}
           </p>
         )}
 
@@ -520,7 +531,7 @@ function CreateResourceForm({
             cursor: submitting || !title.trim() || !url.trim() ? "not-allowed" : "pointer",
           }}
         >
-          {submitting ? "Adding…" : "Add Resource"}
+          {submitting ? t("Adding…") : t("Add Resource")}
         </button>
       </form>
     </div>
@@ -538,6 +549,7 @@ function EditResourceForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [title, setTitle] = useState(resource.title);
   const [description, setDescription] = useState(resource.description ?? "");
   const [url, setUrl] = useState(resource.url);
@@ -567,7 +579,7 @@ function EditResourceForm({
       });
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update resource.");
+      setError(err instanceof Error ? err.message : msg("Failed to update resource."));
     }
   }
 
@@ -583,7 +595,7 @@ function EditResourceForm({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <p style={labelStyle}>Edit Resource</p>
+        <p style={labelStyle}>{t("Edit Resource")}</p>
         <button
           onClick={onCancel}
           style={{
@@ -594,7 +606,7 @@ function EditResourceForm({
             color: "rgba(3,72,82,0.5)",
             lineHeight: 1,
           }}
-          aria-label="Cancel edit"
+          aria-label={t("Cancel edit")}
         >
           ✕
         </button>
@@ -613,7 +625,7 @@ function EditResourceForm({
 
         {error && (
           <p style={{ marginTop: "12px", fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>
-            {error}
+            {t(error)}
           </p>
         )}
 
@@ -628,7 +640,7 @@ function EditResourceForm({
               cursor: isPending || !title.trim() || !url.trim() ? "not-allowed" : "pointer",
             }}
           >
-            {isPending ? "Saving…" : "Save Changes"}
+            {isPending ? t("Saving…") : t("Save Changes")}
           </button>
           <button
             type="button"
@@ -645,7 +657,7 @@ function EditResourceForm({
               cursor: "pointer",
             }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       </form>
@@ -672,6 +684,7 @@ function ResourceFormFields({
   batchIds: string[]; setBatchIds: (v: string[]) => void;
   schoolIds: string[]; setSchoolIds: (v: string[]) => void;
 }) {
+  const t = useT();
   // Same key and staleTime as every other school picker on the dashboard, so
   // opening this form reuses whatever the attendance or batch screens fetched.
   // A DIFFERENT key from the plain ["og","schools","options"] listing used by
@@ -688,12 +701,12 @@ function ResourceFormFields({
     <div style={{ display: "grid", gap: "16px" }}>
       {/* Title */}
       <div>
-        <label style={formLabelStyle}>Title *</label>
+        <label style={formLabelStyle}>{t("Title *")}</label>
         <input
           id="resource-title-input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. UPSC Prelims Notes"
+          placeholder={t("e.g. UPSC Prelims Notes")}
           required
           style={formInputStyle}
         />
@@ -701,7 +714,7 @@ function ResourceFormFields({
 
       {/* URL */}
       <div>
-        <label style={formLabelStyle}>URL *</label>
+        <label style={formLabelStyle}>{t("URL *")}</label>
         <input
           id="resource-url-input"
           value={url}
@@ -714,12 +727,12 @@ function ResourceFormFields({
 
       {/* Description */}
       <div>
-        <label style={formLabelStyle}>Description</label>
+        <label style={formLabelStyle}>{t("Description")}</label>
         <textarea
           id="resource-desc-input"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Brief description..."
+          placeholder={t("Brief description...")}
           rows={2}
           style={{ ...formInputStyle, resize: "vertical" as const }}
         />
@@ -728,31 +741,32 @@ function ResourceFormFields({
       {/* Row: Type / Programme */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
         <div>
-          <label style={formLabelStyle}>Type</label>
+          <label style={formLabelStyle}>{t("Type")}</label>
           <select
             id="resource-type-select"
             value={type}
             onChange={(e) => setType(e.target.value)}
             style={formInputStyle}
           >
+            {/* i18n-ignore: file format name */}
             <option value="PDF">PDF</option>
-            <option value="VIDEO">Video</option>
-            <option value="LINK">Link</option>
-            <option value="DOC">Document</option>
+            <option value="VIDEO">{t("Video")}</option>
+            <option value="LINK">{t("Link")}</option>
+            <option value="DOC">{t("Document")}</option>
           </select>
         </div>
 
         <div>
-          <label style={formLabelStyle}>Programme</label>
+          <label style={formLabelStyle}>{t("Programme")}</label>
           <select
             id="resource-programme-select"
             value={programmeType}
             onChange={(e) => setProgrammeType(e.target.value)}
             style={formInputStyle}
           >
-            <option value="ALL">All programmes</option>
+            <option value="ALL">{t("All programmes")}</option>
             {PROGRAMME_KINDS.map((k) => (
-              <option key={k.value} value={k.value}>{k.label}</option>
+              <option key={k.value} value={k.value}>{t(k.label)}</option>
             ))}
           </select>
         </div>
@@ -762,19 +776,19 @@ function ResourceFormFields({
           narrows the audience, naming neither leaves it at everyone the
           programme filter above already allows. */}
       <div>
-        <label style={formLabelStyle}>Target Batches (optional — empty = everyone)</label>
+        <label style={formLabelStyle}>{t("Target Batches (optional — empty = everyone)")}</label>
         <BatchMultiPicker value={batchIds} onChange={setBatchIds} inputStyle={formInputStyle} />
       </div>
 
       <div>
-        <label style={formLabelStyle}>Target Schools (optional — reaches every student there)</label>
+        <label style={formLabelStyle}>{t("Target Schools (optional — reaches every student there)")}</label>
         {schoolsFailed ? (
           // GET /schools is gated by `user_management.create` OR `schools.view`,
           // neither of which is the permission that got the caller onto this
           // form. A role can legitimately hold one and not the other, so say so
           // rather than render an empty box that reads as broken.
           <p style={{ margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.55)" }}>
-            Your role cannot browse the school list — target batches instead.
+            {t("Your role cannot browse the school list — target batches instead.")}
           </p>
         ) : (
           <SchoolMultiPicker
@@ -787,9 +801,7 @@ function ResourceFormFields({
         )}
         {schoolIds.length > 0 && (
           <p style={{ margin: "6px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-            A school-targeted resource cannot be handed to a programme to manage — a school
-            hosts programmes rather than belonging to one, so no programme can be said to
-            bound who this reaches. Target batches instead if you need that.
+            {t("A school-targeted resource cannot be handed to a programme to manage — a school hosts programmes rather than belonging to one, so no programme can be said to bound who this reaches. Target batches instead if you need that.")}
           </p>
         )}
       </div>
@@ -800,6 +812,7 @@ function ResourceFormFields({
 // ── Shared sub-components ──────────────────────────────────────
 
 function LoadingState() {
+  const t = useT();
   return (
     <div
       style={{
@@ -810,7 +823,7 @@ function LoadingState() {
       }}
     >
       <div style={glassCard}>
-        <p style={labelStyle}>Loading</p>
+        <p style={labelStyle}>{t("Loading")}</p>
         <p
           style={{
             marginTop: "12px",
@@ -819,10 +832,10 @@ function LoadingState() {
             color: "#034852",
           }}
         >
-          Fetching resources
+          {t("Fetching resources")}
         </p>
         <p style={{ ...subtitleStyle, marginTop: "8px" }}>
-          Loading study materials&hellip;
+          {t("Loading study materials…")}
         </p>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import { msg } from "@/lib/i18n/core";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
 
@@ -21,14 +22,14 @@ export type PermissionCatalogue = {
 
 export async function fetchCatalogue(): Promise<PermissionCatalogue> {
   const res = await apiFetch(`${API_BASE}/permissions/catalogue`);
-  if (!res.ok) throw new Error("Failed to load permission catalogue.");
+  if (!res.ok) throw new Error(msg("Failed to load permission catalogue."));
   return res.json() as Promise<PermissionCatalogue>;
 }
 
 /** Default permission codes granted to a role (the `role_permissions` rows). */
 export async function fetchRoleDefaults(roleCode: string): Promise<string[]> {
   const res = await apiFetch(`${API_BASE}/permissions/roles/${encodeURIComponent(roleCode)}`);
-  if (!res.ok) throw new Error("Failed to load role defaults.");
+  if (!res.ok) throw new Error(msg("Failed to load role defaults."));
   return res.json() as Promise<string[]>;
 }
 
@@ -55,13 +56,13 @@ export async function patchRole(userId: string, role: string): Promise<void> {
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? "Failed to update role.");
+    throw new Error(body?.message ?? msg("Failed to update role."));
   }
 }
 
 export async function fetchOverrides(userId: string): Promise<Override[]> {
   const res = await apiFetch(`${API_BASE}/users/${userId}/overrides`);
-  if (!res.ok) throw new Error("Failed to fetch overrides.");
+  if (!res.ok) throw new Error(msg("Failed to fetch overrides."));
   return res.json() as Promise<Override[]>;
 }
 
@@ -76,7 +77,7 @@ export type EffectivePermissions = {
 
 export async function fetchEffectivePermissions(userId: string): Promise<EffectivePermissions> {
   const res = await apiFetch(`${API_BASE}/users/${userId}/effective`);
-  if (!res.ok) throw new Error("Failed to fetch effective permissions.");
+  if (!res.ok) throw new Error(msg("Failed to fetch effective permissions."));
   return res.json() as Promise<EffectivePermissions>;
 }
 
@@ -97,7 +98,7 @@ export async function addOverride(
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? "Failed to add override.");
+    throw new Error(body?.message ?? msg("Failed to add override."));
   }
   return res.json() as Promise<Override[]>;
 }
@@ -108,7 +109,7 @@ export async function deleteOverride(userId: string, permissionId: string): Prom
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? "Failed to delete override.");
+    throw new Error(body?.message ?? msg("Failed to delete override."));
   }
   return res.json() as Promise<{ deleted: true; scope_reset: boolean }>;
 }
@@ -128,7 +129,7 @@ export const BUILTIN_ROLES = [
 
 export async function fetchRoles(): Promise<Array<{ code: string; name: string }>> {
   const res = await apiFetch(`${API_BASE}/permissions/roles`);
-  if (!res.ok) throw new Error("Failed to load roles.");
+  if (!res.ok) throw new Error(msg("Failed to load roles."));
   return res.json() as Promise<Array<{ code: string; name: string }>>;
 }
 
@@ -144,7 +145,7 @@ export async function putRoleDefaults(
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? "Failed to update role permissions.");
+    throw new Error(body?.message ?? msg("Failed to update role permissions."));
   }
   return res.json() as Promise<string[]>;
 }
@@ -161,7 +162,7 @@ export async function createRole(input: {
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? "Failed to create role.");
+    throw new Error(body?.message ?? msg("Failed to create role."));
   }
   return res.json() as Promise<{ code: string; name: string }>;
 }
@@ -172,6 +173,6 @@ export async function deleteRole(roleCode: string): Promise<void> {
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? "Failed to delete role.");
+    throw new Error(body?.message ?? msg("Failed to delete role."));
   }
 }

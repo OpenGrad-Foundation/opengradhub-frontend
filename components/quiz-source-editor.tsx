@@ -5,6 +5,7 @@ import type { ParsedBulkQuiz, ParsedQuestion, ParseDiagnostic } from "@/lib/api"
 import { countBySeverity, diagsForQuestion } from "@/lib/quiz-import-diagnostics";
 import { applySourceFix, diagnosticJumpLine, sourceFixLabel } from "@/lib/quiz-source-fixes";
 import { QuizIssueTree } from "@/components/quiz-issue-tree";
+import { useT } from "@/lib/i18n";
 
 /**
  * Full-screen repair workbench for a bulk-imported quiz's SOURCE — the
@@ -81,6 +82,7 @@ export function QuizSourceEditor({
   onContinue: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [text, setText] = useState(source);
   const [find, setFind] = useState("");
   const [replace, setReplace] = useState("");
@@ -105,10 +107,10 @@ export function QuizSourceEditor({
   sourceRef.current = source;
   useEffect(() => {
     if (text === sourceRef.current) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (!parsingRef.current && text !== sourceRef.current) onReparse(text);
     }, AUTO_REPARSE_MS);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
     // onReparse is stable enough for this purpose; re-arming per text change is the point.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
@@ -160,7 +162,7 @@ export function QuizSourceEditor({
 
   function replaceAll() {
     if (!find) return;
-    setText((t) => t.split(find).join(replace));
+    setText((prev) => prev.split(find).join(replace));
   }
 
   function downloadSource() {
@@ -175,21 +177,25 @@ export function QuizSourceEditor({
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
+  const counts = t("{errors} · {warnings}", {
+    errors: t.n(errors, "{count} error", "{count} errors"),
+    warnings: t.n(warnings, "{count} warning", "{count} warnings"),
+  });
   const status = parsing
-    ? "Reparsing…"
+    ? t("Reparsing…")
     : dirty
-      ? "Edited — reparse pending"
+      ? t("Edited — reparse pending")
       : quiz
-        ? `${errors} error${errors !== 1 ? "s" : ""} · ${warnings} warning${warnings !== 1 ? "s" : ""}`
-        : "Not parsed yet";
+        ? counts
+        : t("Not parsed yet");
 
   return (
     <div
       role="dialog"
-      aria-label="Fix the quiz source"
+      aria-label={t("Fix the quiz source")}
       style={{
         position: "fixed", inset: 0, zIndex: 300, background: "#f0f2f5",
-        display: "flex", flexDirection: "column", fontFamily: "'Inter', sans-serif", color: "#034852",
+        display: "flex", flexDirection: "column", fontFamily: "'Inter', var(--font-devanagari), var(--font-tamil), sans-serif", color: "#034852",
       }}
     >
       {/* Header */}
@@ -199,7 +205,7 @@ export function QuizSourceEditor({
           padding: "12px 18px", background: "#fff", borderBottom: "1px solid rgba(3,72,82,0.10)", flexShrink: 0,
         }}
       >
-        <div style={{ fontWeight: 800, fontSize: "18px" }}>Fix the source</div>
+        <div style={{ fontWeight: 800, fontSize: "18px" }}>{t("Fix the source")}</div>
         <div
           style={{
             fontSize: "12px", fontWeight: 700, padding: "4px 10px", borderRadius: "100px",
@@ -211,27 +217,27 @@ export function QuizSourceEditor({
           {status}
         </div>
         <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-          Edits reparse automatically. Click an issue to jump; <strong>Fix</strong> edits the text for you.
+          {t.rich("Edits reparse automatically. Click an issue to jump; {fix} edits the text for you.", { fix: <strong>{t("Fix")}</strong> })}
         </span>
         <div style={{ marginLeft: "auto", display: "flex", gap: "8px", alignItems: "center" }}>
-          <button type="button" style={S.btn} onClick={onCancel} disabled={parsing}>← Cancel</button>
-          <button type="button" style={S.btn} onClick={downloadSource}>↓ Download</button>
+          <button type="button" style={S.btn} onClick={onCancel} disabled={parsing}>{t("← Cancel")}</button>
+          <button type="button" style={S.btn} onClick={downloadSource}>{t("↓ Download")}</button>
           <button
             type="button"
             style={{ ...S.btn, opacity: parsing ? 0.6 : 1 }}
             onClick={() => onReparse(text)}
             disabled={parsing}
           >
-            Reparse ↻
+            {t("Reparse ↻")}
           </button>
           <button
             type="button"
             style={{ ...S.primaryBtn, opacity: parsing || dirty || !quiz ? 0.55 : 1 }}
             onClick={onContinue}
             disabled={parsing || dirty || !quiz}
-            title={dirty ? "Wait for the reparse (or press Reparse)" : !quiz ? "Fix the parse error first" : undefined}
+            title={dirty ? t("Wait for the reparse (or press Reparse)") : !quiz ? t("Fix the parse error first") : undefined}
           >
-            Continue to preview →
+            {t("Continue to preview →")}
           </button>
         </div>
       </div>
@@ -246,9 +252,9 @@ export function QuizSourceEditor({
         {/* Left: source */}
         <div style={S.card}>
           <div style={S.cardHead}>
-            Source
+            {t("Source")}
             <span style={{ fontWeight: 500, textTransform: "none", letterSpacing: 0, color: "rgba(3,72,82,0.45)" }}>
-              {lineCount} lines{activeLine ? ` · line ${activeLine}` : ""}
+              {t("{count} lines", { count: lineCount })}{activeLine ? ` · ${t("line {n}", { n: activeLine })}` : ""}
             </span>
           </div>
           <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
@@ -290,7 +296,7 @@ export function QuizSourceEditor({
                 setActiveLine(text.slice(0, pos).split("\n").length);
               }}
               spellCheck={false}
-              aria-label="Quiz source"
+              aria-label={t("Quiz source")}
               style={{
                 flex: 1, minWidth: 0, border: "none", outline: "none", resize: "none",
                 padding: "12px 14px", fontFamily: MONO, fontSize: "13px", lineHeight: `${LINE_H}px`,
@@ -299,9 +305,9 @@ export function QuizSourceEditor({
             />
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center", padding: "10px 12px", borderTop: "1px solid rgba(3,72,82,0.08)", flexShrink: 0 }}>
-            <input style={S.smallInput} placeholder="Find…" value={find} onChange={(e) => setFind(e.target.value)} aria-label="Find text" />
-            <input style={S.smallInput} placeholder="Replace with…" value={replace} onChange={(e) => setReplace(e.target.value)} aria-label="Replace with" />
-            <button type="button" style={S.miniBtn} onClick={replaceAll} disabled={!find}>Replace all</button>
+            <input style={S.smallInput} placeholder={t("Find…")} value={find} onChange={(e) => setFind(e.target.value)} aria-label={t("Find text")} />
+            <input style={S.smallInput} placeholder={t("Replace with…")} value={replace} onChange={(e) => setReplace(e.target.value)} aria-label={t("Replace with")} />
+            <button type="button" style={S.miniBtn} onClick={replaceAll} disabled={!find}>{t("Replace all")}</button>
           </div>
         </div>
 
@@ -315,24 +321,24 @@ export function QuizSourceEditor({
               aria-expanded={!issuesFolded}
             >
               <span aria-hidden style={{ fontSize: "10px", display: "inline-block", transform: issuesFolded ? "none" : "rotate(90deg)", transition: "transform 120ms" }}>▶</span>
-              Issues
+              {t("Issues")}
               <span style={{ fontWeight: 500, textTransform: "none", letterSpacing: 0, color: "rgba(3,72,82,0.45)" }}>
-                {listed.length === 0 && !error ? "none" : `${errors} error${errors !== 1 ? "s" : ""} · ${warnings} warning${warnings !== 1 ? "s" : ""}`}
+                {listed.length === 0 && !error ? t("none") : counts}
               </span>
               <span style={{ marginLeft: "auto", fontWeight: 500, textTransform: "none", letterSpacing: 0, color: "rgba(3,72,82,0.4)" }}>
-                {issuesFolded ? "show" : "hide"}
+                {issuesFolded ? t("show") : t("hide")}
               </span>
             </div>
             {!issuesFolded && (
               <div style={{ overflowY: "auto", minHeight: 0 }}>
                 {error && (
                   <div style={{ margin: "10px 12px", padding: "10px 12px", borderRadius: "10px", background: "rgba(229,62,62,0.08)", border: "1px solid rgba(229,62,62,0.25)", color: "#c53030", fontSize: "12px", fontWeight: 600 }}>
-                    ⛔ {error}
+                    ⛔ {t(error)}
                   </div>
                 )}
                 {listed.length === 0 && !error ? (
                   <div style={{ padding: "16px 14px", fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-                    No issues. Continue to the preview to review tags and save.
+                    {t("No issues. Continue to the preview to review tags and save.")}
                   </div>
                 ) : (
                   <QuizIssueTree
@@ -343,7 +349,7 @@ export function QuizSourceEditor({
                     onItemClick={jumpTo}
                     onGroupClick={(g) => { if (g.line) focusLine(g.line); }}
                     itemAction={(d) => {
-                      const label = sourceFixLabel(d);
+                      const label = sourceFixLabel(d, t);
                       return label ? { label, onClick: () => fix(d) } : null;
                     }}
                   />
@@ -354,9 +360,9 @@ export function QuizSourceEditor({
 
           <div style={{ ...S.card, flex: 1 }}>
             <div style={S.cardHead}>
-              Quiz preview
+              {t("Quiz preview")}
               <span style={{ fontWeight: 500, textTransform: "none", letterSpacing: 0, color: "rgba(3,72,82,0.45)" }}>
-                as it will be saved · click a question to jump
+                {t("as it will be saved · click a question to jump")}
               </span>
             </div>
             <div style={{ overflowY: "auto", minHeight: 0, padding: "12px" }}>
@@ -388,6 +394,7 @@ const TYPE_COLORS: Record<string, { bg: string; color: string }> = {
 };
 
 function Chip({ label, value }: { label: string; value?: string | number | null }) {
+  const t = useT();
   const missing = value == null || value === "";
   return (
     <span
@@ -398,7 +405,7 @@ function Chip({ label, value }: { label: string; value?: string | number | null 
         background: missing ? "rgba(229,62,62,0.04)" : "rgba(3,72,82,0.03)",
       }}
     >
-      {missing ? `no ${label}` : `${label}: ${value}`}
+      {missing ? t("no {label}", { label }) : t("{label}: {value}", { label, value: String(value) })}
     </span>
   );
 }
@@ -408,6 +415,7 @@ function OutlineQuestion({
 }: {
   q: ParsedQuestion; issues: { errors: number; warnings: number }; onJump: (line: number) => void; nested?: boolean;
 }) {
+  const t = useT();
   const tc = TYPE_COLORS[q.question_type] ?? { bg: "rgba(0,0,0,0.06)", color: "#444" };
   const text = stripHtml(q.content);
   return (
@@ -421,7 +429,7 @@ function OutlineQuestion({
     >
       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "6px" }}>
         <span style={{ fontWeight: 800, fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>
-          {q.question_type === "GROUP" ? "GROUP" : `Q.${q.number ?? "?"}`}
+          {q.question_type === "GROUP" ? t("GROUP") : t("Q.{n}", { n: q.number ?? "?" })}
         </span>
         <span style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", padding: "2px 8px", borderRadius: "100px", background: tc.bg, color: tc.color }}>
           {q.question_type}
@@ -432,32 +440,32 @@ function OutlineQuestion({
         {q.line && <span style={{ marginLeft: "auto", fontSize: "10px", color: "rgba(3,72,82,0.35)", fontFamily: MONO }}>L{q.line}</span>}
       </div>
       <div style={{ fontSize: "13px", lineHeight: 1.45, color: text ? "#034852" : "#c53030", fontStyle: text ? undefined : "italic" }}>
-        {text || "(no question text)"}
+        {text || t("(no question text)")}
       </div>
       {q.options.length > 0 && (
         <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "2px" }}>
           {q.options.map((o, i) => (
             <li key={i} style={{ fontSize: "12px", display: "flex", gap: "6px", color: o.is_correct ? "#0f6b58" : "rgba(3,72,82,0.7)", fontWeight: o.is_correct ? 700 : 400 }}>
               <span style={{ width: "14px", flexShrink: 0 }}>{o.is_correct ? "✓" : "○"}</span>
-              <span>{stripHtml(o.text) || "(empty option)"}</span>
+              <span>{stripHtml(o.text) || t("(empty option)")}</span>
             </li>
           ))}
         </ul>
       )}
       {(q.question_type === "NUMERICAL" || q.question_type === "FILL") && (
         <div style={{ fontSize: "12px", marginTop: "6px", color: q.correct_answer ? "#0f6b58" : "#c53030", fontWeight: 600 }}>
-          Answer: {q.correct_answer || "(missing)"}{q.tolerance ? ` ± ${q.tolerance}` : ""}
+          {t("Answer: {answer}", { answer: q.correct_answer || t("(missing)") })}{q.tolerance ? ` ± ${q.tolerance}` : ""}
         </div>
       )}
       {q.question_type !== "GROUP" && (
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "8px" }}>
-          <Chip label="subject" value={q.subject} />
-          <Chip label="topic" value={q.topic} />
-          <Chip label="difficulty" value={q.difficulty} />
-          {q.tag && <Chip label="tag" value={q.tag} />}
+          <Chip label={t("subject")} value={q.subject} />
+          <Chip label={t("topic")} value={q.topic} />
+          <Chip label={t("difficulty")} value={q.difficulty} />
+          {q.tag && <Chip label={t("tag")} value={q.tag} />}
           {imageCount(q) > 0 && (
             <span style={{ fontSize: "10px", fontWeight: 600, padding: "1px 8px", borderRadius: "100px", border: "1px solid rgba(3,72,82,0.15)", color: "rgba(3,72,82,0.7)" }}>
-              🖼 {imageCount(q)} image{imageCount(q) !== 1 ? "s" : ""}
+              {t.n(imageCount(q), "🖼 {count} image", "🖼 {count} images")}
             </span>
           )}
         </div>
@@ -465,14 +473,14 @@ function OutlineQuestion({
       {q.question_type === "GROUP" && (
         <div style={{ marginTop: "8px", paddingLeft: "10px", borderLeft: "3px solid rgba(3,72,82,0.12)" }}>
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
-            <Chip label="subject" value={q.subject} />
-            <Chip label="topic" value={q.topic} />
+            <Chip label={t("subject")} value={q.subject} />
+            <Chip label={t("topic")} value={q.topic} />
           </div>
           {(q.children ?? []).map((c, i) => (
             <OutlineQuestion key={i} q={c} issues={{ errors: 0, warnings: 0 }} onJump={onJump} nested />
           ))}
           {(q.children ?? []).length === 0 && (
-            <div style={{ fontSize: "12px", color: "#c53030", fontStyle: "italic" }}>(no child questions)</div>
+            <div style={{ fontSize: "12px", color: "#c53030", fontStyle: "italic" }}>{t("(no child questions)")}</div>
           )}
         </div>
       )}
@@ -483,10 +491,11 @@ function OutlineQuestion({
 function QuizOutline({
   quiz, diagnostics, onJump,
 }: { quiz: ParsedBulkQuiz | null; diagnostics: ParseDiagnostic[]; onJump: (line: number) => void }) {
+  const t = useT();
   if (!quiz) {
     return (
       <div style={{ fontSize: "13px", color: "rgba(3,72,82,0.55)", padding: "8px" }}>
-        Nothing parsed yet — fix the error on the left and the outline will appear here.
+        {t("Nothing parsed yet — fix the error on the left and the outline will appear here.")}
       </div>
     );
   }
@@ -495,11 +504,11 @@ function QuizOutline({
     <div>
       <div style={{ marginBottom: "12px" }}>
         <div style={{ fontWeight: 800, fontSize: "15px", color: quiz.title ? "#034852" : "#c53030" }}>
-          {quiz.title || "(no title — add [TEST TITLE])"}
+          {quiz.title || t("(no title — add [TEST TITLE])")}
         </div>
         <div style={{ fontSize: "11px", color: "rgba(3,72,82,0.55)", marginTop: "2px" }}>
-          {quiz.sections.length} section{quiz.sections.length !== 1 ? "s" : ""} · {total} question{total !== 1 ? "s" : ""}
-          {quiz.duration_minutes != null ? ` · ${quiz.duration_minutes} min` : " · no duration"}
+          {t.n(quiz.sections.length, "{count} section", "{count} sections")} · {t.n(total, "{count} question", "{count} questions")}
+          {quiz.duration_minutes != null ? ` · ${t("{n} min", { n: quiz.duration_minutes })}` : ` · ${t("no duration")}`}
         </div>
       </div>
       {quiz.sections.map((sec, si) => (
@@ -512,11 +521,11 @@ function QuizOutline({
               display: "flex", justifyContent: "space-between",
             }}
           >
-            <span>{sec.title} · {sec.questions.length} Q</span>
+            <span>{t("{title} · {n} Q", { title: sec.title, n: sec.questions.length })}</span>
             {sec.line && <span style={{ fontFamily: MONO, fontWeight: 400 }}>L{sec.line}</span>}
           </div>
           {sec.questions.length === 0 && (
-            <div style={{ fontSize: "12px", color: "#c53030", fontStyle: "italic", marginBottom: "8px" }}>(empty section)</div>
+            <div style={{ fontSize: "12px", color: "#c53030", fontStyle: "italic", marginBottom: "8px" }}>{t("(empty section)")}</div>
           )}
           {sec.questions.map((q, qi) => (
             <OutlineQuestion

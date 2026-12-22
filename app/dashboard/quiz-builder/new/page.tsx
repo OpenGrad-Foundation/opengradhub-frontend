@@ -7,9 +7,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import { createQuiz, getProgrammes, type Programme } from "@/lib/api";
 
 export default function NewQuizPage() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const moduleId  = params.get("module_id")  ?? "";
@@ -73,15 +76,15 @@ export default function NewQuizPage() {
   if (!has(PERM.test_bank.create)) {
     return (
       <div style={glassCard}>
-        <p style={label}>Access Denied</p>
-        <p style={{ ...heading, marginTop: "12px" }}>You don&apos;t have permission to create quizzes.</p>
+        <p style={label}>{t("Access Denied")}</p>
+        <p style={{ ...heading, marginTop: "12px" }}>{t("You don't have permission to create quizzes.")}</p>
       </div>
     );
   }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) { setError("Title is required."); return; }
+    if (!title.trim()) { setError(msg("Title is required.")); return; }
     setSubmitting(true);
     setError(null);
     try {
@@ -109,7 +112,7 @@ export default function NewQuizPage() {
       const target = `/dashboard/quiz-builder/${quiz.id}${courseId ? `?course_id=${courseId}` : ""}`;
       router.replace(target);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create quiz.");
+      setError(err instanceof Error ? err.message : msg("Failed to create quiz."));
       setSubmitting(false);
     }
   }
@@ -119,10 +122,10 @@ export default function NewQuizPage() {
       {/* Header */}
       <div style={{ marginBottom: "28px" }}>
         <a href={backHref} style={bulkBtn}>
-          <ArrowLeft size={16} aria-hidden="true" />Back
+          <ArrowLeft size={16} aria-hidden="true" />{t("Back")}
         </a>
-        <p style={{ ...label, marginTop: "16px" }}>{quizType === "MODULE_TEST" ? "Module quiz" : "Global quiz"}</p>
-        <h1 style={{ ...heading, fontSize: "24px", margin: "4px 0 0" }}>New quiz</h1>
+        <p style={{ ...label, marginTop: "16px" }}>{t(quizType === "MODULE_TEST" ? "Module quiz" : "Global quiz")}</p>
+        <h1 style={{ ...heading, fontSize: "24px", margin: "4px 0 0" }}>{t("New quiz")}</h1>
 
         {/* The other way in: skip the form and let a markdown/PDF file define
             the whole quiz, questions included. Points at bulkImportHref — same
@@ -131,11 +134,11 @@ export default function NewQuizPage() {
         <div style={uploadCallout}>
           <div>
             <p style={{ margin: 0, fontWeight: 700, fontSize: "14px", color: "#034852" }}>
-              Already have the quiz in a file?
+              {t("Already have the quiz in a file?")}
             </p>
           </div>
           <Link href={bulkImportHref} style={uploadCalloutBtn}>
-            ⬆ Upload Entire Quiz
+            {t("⬆ Upload Entire Quiz")}
           </Link>
         </div>
 
@@ -146,11 +149,11 @@ export default function NewQuizPage() {
           <div style={uploadCallout}>
             <div>
               <p style={{ margin: 0, fontWeight: 700, fontSize: "14px", color: "#034852" }}>
-                Already exists in another programme?
+                {t("Already exists in another programme?")}
               </p>
             </div>
             <Link href="/dashboard/quiz-builder/duplicate" style={uploadCalloutBtn}>
-              Duplicate a quiz →
+              {t("Duplicate a quiz →")}
             </Link>
           </div>
         )}
@@ -158,76 +161,76 @@ export default function NewQuizPage() {
 
       <form onSubmit={(e) => void handleCreate(e)}>
         <div style={{ ...glassCard, display: "flex", flexDirection: "column", gap: "18px" }}>
-          <Field label="Quiz Title *">
-            <input value={title} onChange={e => setTitle(e.target.value)} style={input} placeholder="e.g. Chapter 3 Revision Quiz" required />
+          <Field label={t("Quiz Title *")}>
+            <input value={title} onChange={e => setTitle(e.target.value)} style={input} placeholder={t("e.g. Chapter 3 Revision Quiz")} required />
           </Field>
 
           {/* A quiz belongs to one programme. Module quizzes are absent from
               this branch on purpose — theirs is their course's, and offering a
               second answer here would invite the two to disagree. */}
           {quizType === "GLOBAL_TEST" && programmes.length > 1 && (
-            <Field label="Programme *">
+            <Field label={t("Programme *")}>
               <select value={programmeId} onChange={e => setProgrammeId(e.target.value)} style={input} required>
-                <option value="">Select a programme…</option>
+                <option value="">{t("Select a programme…")}</option>
                 {programmes.map(p => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
               <p style={{ margin: "6px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-                Only this programme will see and use the quiz. Others can duplicate it into their own.
+                {t("Only this programme will see and use the quiz. Others can duplicate it into their own.")}
               </p>
             </Field>
           )}
           {quizType === "GLOBAL_TEST" && programmes.length === 1 && (
-            <Field label="Programme">
+            <Field label={t("Programme")}>
               <p style={{ margin: 0, fontSize: "14px", color: "#034852", fontWeight: 600 }}>
                 {programmes[0].name}
               </p>
               <p style={{ margin: "6px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-                Only this programme will see and use the quiz.
+                {t("Only this programme will see and use the quiz.")}
               </p>
             </Field>
           )}
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-            <Field label="Duration (minutes, 0 = untimed)">
+            <Field label={t("Duration (minutes, 0 = untimed)")}>
               <input type="number" min="0" value={duration} onChange={e => setDuration(e.target.value)} style={input} placeholder="0" />
             </Field>
-            <Field label="Max Attempts (0 = unlimited)">
+            <Field label={t("Max Attempts (0 = unlimited)")}>
               <input type="number" min="0" value={maxAttempts} onChange={e => setMaxAttempts(e.target.value)} style={input} placeholder="0" />
             </Field>
           </div>
 
-          <Field label="Pass Threshold (%)">
-            <input type="number" min="0" max="100" value={passThreshold} onChange={e => setPassThreshold(e.target.value)} style={input} placeholder="e.g. 60" />
+          <Field label={t("Pass Threshold (%)")}>
+            <input type="number" min="0" max="100" value={passThreshold} onChange={e => setPassThreshold(e.target.value)} style={input} placeholder={t("e.g. 60")} />
           </Field>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <Toggle value={shuffle} onChange={setShuffle} label="Shuffle Questions" description="Randomise question order for each attempt" />
-            <Toggle value={showAnswers} onChange={setShowAnswers} label="Show Answers After Submission" description="Students can review correct answers after submitting" />
-            <Toggle value={isSectioned} onChange={setIsSectioned} label="Section-wise quiz" description="Group questions into named sections (Aptitude, Logical, Math, etc.)" />
+            <Toggle value={shuffle} onChange={setShuffle} label={t("Shuffle Questions")} description={t("Randomise question order for each attempt")} />
+            <Toggle value={showAnswers} onChange={setShowAnswers} label={t("Show Answers After Submission")} description={t("Students can review correct answers after submitting")} />
+            <Toggle value={isSectioned} onChange={setIsSectioned} label={t("Section-wise quiz")} description={t("Group questions into named sections (Aptitude, Logical, Math, etc.)")} />
             {isSectioned && (
-              <Toggle value={sequentialSections} onChange={setSequentialSections} label="Sequential sections" description="Students complete sections in order with their own timers; no going back." />
+              <Toggle value={sequentialSections} onChange={setSequentialSections} label={t("Sequential sections")} description={t("Students complete sections in order with their own timers; no going back.")} />
             )}
-            <Toggle value={firstAttemptCounts} onChange={setFirstAttemptCounts} label="First attempt counts" description="Subsequent retakes allowed but don't change the grade." />
-            <Toggle value={requireFullscreen} onChange={setRequireFullscreen} label="Require fullscreen during attempt" description="Desktop only — students on mobile blocked from starting." />
-            <Toggle value={negativeMarking} onChange={setNegativeMarking} label="Negative marking" description="Deduct marks for wrong answers; blanks are never penalized." />
+            <Toggle value={firstAttemptCounts} onChange={setFirstAttemptCounts} label={t("First attempt counts")} description={t("Subsequent retakes allowed but don't change the grade.")} />
+            <Toggle value={requireFullscreen} onChange={setRequireFullscreen} label={t("Require fullscreen during attempt")} description={t("Desktop only — students on mobile blocked from starting.")} />
+            <Toggle value={negativeMarking} onChange={setNegativeMarking} label={t("Negative marking")} description={t("Deduct marks for wrong answers; blanks are never penalized.")} />
             {negativeMarking && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-                <Field label="Marks per correct answer">
+                <Field label={t("Marks per correct answer")}>
                   <input type="text" inputMode="decimal" value={correctMarks} onChange={e => setCorrectMarks(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} style={input} placeholder="4" />
                 </Field>
-                <Field label="Penalty per wrong answer">
+                <Field label={t("Penalty per wrong answer")}>
                   <input type="text" inputMode="decimal" value={wrongMarks} onChange={e => setWrongMarks(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} style={input} placeholder="1" />
                 </Field>
               </div>
             )}
           </div>
 
-          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{error}</p>}
+          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(error)}</p>}
 
           <button type="submit" disabled={submitting} style={{ ...primaryBtn, opacity: submitting ? 0.6 : 1 }}>
-            {submitting ? "Creating…" : "Create Quiz & Add Questions →"}
+            {submitting ? t("Creating…") : t("Create Quiz & Add Questions →")}
           </button>
         </div>
       </form>
