@@ -357,5 +357,8 @@
   "{count} rows saved.": "{count} வரிசைகள் சேமிக்கப்பட்டன.",
   "{count} could not be saved.": "{count} சேமிக்க முடியவில்லை.",
   "These rows were left unchanged. Everything else has already been saved.": "இந்த வரிசைகள் மாற்றமின்றி விடப்பட்டன. மற்ற அனைத்தும் ஏற்கனவே சேமிக்கப்பட்டுவிட்டன.",
-  "row {n}": "வரிசை {n}"
+  "row {n}": "வரிசை {n}",
+  "{count} student in the picked batches will not get this task": "தேர்ந்தெடுத்த பேட்ச்களில் {count} மாணவருக்கு இந்தப் பணி கிடைக்காது",
+  "{count} students in the picked batches will not get this task": "தேர்ந்தெடுத்த பேட்ச்களில் {count} மாணவர்களுக்கு இந்தப் பணி கிடைக்காது",
+  "They have no {inCharge}, so no zonal manager or in-charge can see them. Open the batch and use “Fill from their schools” first:": "அவர்களுக்கு {inCharge} இல்லை, எனவே எந்த மண்டல மேலாளரும் பொறுப்பாளரும் அவர்களைப் பார்க்க முடியாது. முதலில் பேட்சைத் திறந்து “அவர்களின் பள்ளியிலிருந்து நிரப்பு” என்பதைப் பயன்படுத்தவும்:"
 }

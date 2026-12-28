@@ -357,5 +357,8 @@
   "{count} rows saved.": "{count} पंक्तियाँ सहेजी गईं।",
   "{count} could not be saved.": "{count} सहेजी नहीं जा सकीं।",
   "These rows were left unchanged. Everything else has already been saved.": "ये पंक्तियाँ जैसी थीं वैसी ही रहीं। बाकी सब पहले ही सहेजा जा चुका है।",
-  "row {n}": "पंक्ति {n}"
+  "row {n}": "पंक्ति {n}",
+  "{count} student in the picked batches will not get this task": "चुने गए बैच में {count} विद्यार्थी को यह कार्य नहीं मिलेगा",
+  "{count} students in the picked batches will not get this task": "चुने गए बैच में {count} विद्यार्थियों को यह कार्य नहीं मिलेगा",
+  "They have no {inCharge}, so no zonal manager or in-charge can see them. Open the batch and use “Fill from their schools” first:": "उनका कोई {inCharge} नहीं है, इसलिए कोई ज़ोनल मैनेजर या प्रभारी उन्हें नहीं देख सकता। पहले बैच खोलें और “उनके स्कूल से भरें” का उपयोग करें:"
 }

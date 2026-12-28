@@ -14,6 +14,7 @@ import {
   type RollResolution,
   removeBatchMember,
   setBatchMembersFellow,
+  fillBatchMembersFellowFromSchool,
   getFellows,
   type FellowOption,
   addCourseToBatch,
@@ -45,7 +46,7 @@ import { useBatch } from "@/lib/queries/batches";
 import { Tabs, type TabDef } from "@/app/dashboard/_components/Tabs";
 import { BatchForm } from "../BatchForm";
 import { useT } from "@/lib/i18n";
-import { msg } from "@/lib/i18n/core";
+import { msg, type Message } from "@/lib/i18n/core";
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
@@ -150,6 +151,7 @@ export default function BatchDetailPage() {
           <MemberTable
             batchId={batchId}
             members={batch.members}
+            unreachedCount={batch.members_without_in_charge ?? 0}
             canRemove={canEnrol && !archived}
             onChanged={() => { void refetch(); }}
             setGlobalError={setGlobalError}
@@ -382,10 +384,12 @@ export default function BatchDetailPage() {
 // ── Member table ──────────────────────────────────────────────────────────────
 
 function MemberTable({
-  batchId, members, canRemove, onChanged, setGlobalError,
+  batchId, members, unreachedCount, canRemove, onChanged, setGlobalError,
 }: {
   batchId: string;
   members: BatchDetail["members"];
+  /** Members no Zonal Manager reaches (no in-charge in any batch of the programme). */
+  unreachedCount: number;
   canRemove: boolean;
   onChanged: () => void;
   setGlobalError: (e: string | null) => void;
@@ -397,6 +401,30 @@ function MemberTable({
   const [fellows, setFellows] = useState<FellowOption[]>([]);
   const [fellowChoice, setFellowChoice] = useState<string>("");
   const [assigning, setAssigning] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const [fillNotice, setFillNotice] = useState<Message | null>(null);
+
+  async function fillFromSchools() {
+    setFilling(true);
+    setGlobalError(null);
+    setFillNotice(null);
+    try {
+      const r = await fillBatchMembersFellowFromSchool(batchId);
+      invalidate('batches', 'enrolment');
+      onChanged();
+      if (r.still_missing === 0) {
+        setFillNotice([msg("School in-charges filled: {updated}."), { updated: r.updated }]);
+      } else {
+        setFillNotice([msg("School in-charges filled: {updated}. Still missing: {missing} ({noSchool} with no school on their profile, {noInCharge} in a school with no in-charge). Pick them below and use Assign."), {
+          updated: r.updated, missing: r.still_missing, noSchool: r.no_school, noInCharge: r.school_without_in_charge,
+        }]);
+      }
+    } catch (e) {
+      setGlobalError(e instanceof Error ? e.message : t("Failed to set batch {inCharge}.", { inCharge: t(IN_CHARGE_LOWER) }));
+    } finally {
+      setFilling(false);
+    }
+  }
 
   useEffect(() => {
     if (!canRemove) return;
@@ -476,6 +504,33 @@ function MemberTable({
   }
   return (
     <>
+      {unreachedCount > 0 && (
+        <div role="status" style={inChargeBanner}>
+          <div style={{ flex: 1, minWidth: "240px" }}>
+            <p style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#7a4b00" }}>
+              {t.n(unreachedCount, "{count} student is not visible to any Zonal Manager", "{count} students are not visible to any Zonal Manager")}
+            </p>
+            <p style={{ margin: "4px 0 0", fontSize: "13px", color: "rgba(122,75,0,0.85)", lineHeight: 1.5 }}>
+              {t("They have no {inCharge} in this programme, so student tasks given to school in-charges or zonal managers skip them.", { inCharge: t(IN_CHARGE_LOWER) })}
+            </p>
+          </div>
+          {canRemove && (
+            <button
+              onClick={() => void fillFromSchools()}
+              disabled={filling}
+              style={{ ...primaryBtn, padding: "8px 16px", whiteSpace: "nowrap", opacity: filling ? 0.6 : 1 }}
+            >
+              {filling ? t("Filling…") : t("Fill from their schools")}
+            </button>
+          )}
+        </div>
+      )}
+      {fillNotice && (
+        <div role="status" style={{ ...inChargeBanner, background: "rgba(10,190,98,0.07)", borderColor: "rgba(10,190,98,0.3)" }}>
+          <p style={{ margin: 0, flex: 1, fontSize: "13px", color: "#034852", lineHeight: 1.5 }}>{t(...fillNotice)}</p>
+          <button onClick={() => setFillNotice(null)} aria-label={t("Dismiss")} style={{ border: "none", background: "transparent", color: "#034852", cursor: "pointer", fontSize: "16px" }}>×</button>
+        </div>
+      )}
       {canRemove && (
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "10px", minHeight: "32px" }}>
           <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.6)", fontWeight: 600 }}>
@@ -535,7 +590,7 @@ function MemberTable({
                   />
                 </th>
               )}
-              {["Name", "Roll Number", "Email", IN_CHARGE, "Joined"].map((h) => (
+              {["Name", "Roll Number", "School", IN_CHARGE, "Email", "Joined"].map((h) => (
                 <th key={h} style={{ padding: "11px 16px", textAlign: "left", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#209379" }}>{t(h)}</th>
               ))}
             </tr>
@@ -558,8 +613,11 @@ function MemberTable({
                   )}
                   <td style={tdSt}><strong style={{ color: "#034852" }}>{m.name}</strong></td>
                   <td style={tdSt}>{m.roll_number ?? "—"}</td>
+                  <td style={tdSt}>{m.school_name ?? "—"}</td>
+                  <td style={tdSt}>
+                    {m.fellow_name ?? <span style={notSetPill}>{t("Not set")}</span>}
+                  </td>
                   <td style={tdSt}>{m.email || "—"}</td>
-                  <td style={tdSt}>{m.fellow_name ?? "—"}</td>
                   <td style={tdSt}>{new Date(m.enrolled_at).toLocaleDateString(t.dateLocale())}</td>
                 </tr>
               );
@@ -1799,6 +1857,17 @@ const inputSt: React.CSSProperties = {
   borderRadius: "10px", color: "#034852",
   fontFamily: "var(--font-body)", fontSize: "14px",
   outline: "none", boxSizing: "border-box",
+};
+
+const inChargeBanner: React.CSSProperties = {
+  display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 16px",
+  padding: "14px 16px", marginBottom: "12px", borderRadius: "12px",
+  background: "rgba(245,166,35,0.09)", border: "1px solid rgba(245,166,35,0.35)",
+};
+
+const notSetPill: React.CSSProperties = {
+  display: "inline-block", padding: "2px 8px", borderRadius: "999px",
+  background: "rgba(245,166,35,0.14)", color: "#8a5a00", fontSize: "11px", fontWeight: 700,
 };
 
 const tdSt: React.CSSProperties = {
