@@ -24,6 +24,7 @@ import { useProfilePaths } from "@/lib/queries/tracker";
 import { useBatches } from "@/lib/queries/batches";
 import { AudiencePicker } from "./audience-picker";
 import { SchoolBatchPicker, type SchoolBatchPick } from "./school-batch-picker";
+import Link from "next/link";
 import { IN_CHARGE_LOWER, IN_CHARGE_LOWER_PLURAL, IN_CHARGE_PLURAL } from "@/lib/labels";
 import { useT } from "@/lib/i18n";
 import { msg } from "@/lib/i18n/core";
@@ -208,6 +209,14 @@ export function TrackerBuilder({
     picked.forEach((b) => { if (b.schoolId) out.add(b.schoolId); });
     return independent ? [] : [...out];
   }, [schoolIds, batchIds, batchOpts]);
+  // Students in the picked batches with no school in-charge are in no staff member's
+  // reach, so a student task assigned to staff silently skips them. Say so up front.
+  const unreached = useMemo(() => {
+    if (targetType !== "student") return [];
+    return (allBatches ?? [])
+      .filter((b) => batchIds.includes(b.id) && (b.members_without_in_charge ?? 0) > 0)
+      .map((b) => ({ id: b.id, name: b.name, count: b.members_without_in_charge ?? 0 }));
+  }, [allBatches, batchIds, targetType]);
 
   const submittingRef = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -451,6 +460,26 @@ export function TrackerBuilder({
             value={{ schoolIds, batchIds }}
             onChange={onPick}
           />
+        )}
+        {unreached.length > 0 && (
+          <div role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-semibold">
+              {t.n(unreached.reduce((n, b) => n + b.count, 0),
+                "{count} student in the picked batches will not get this task",
+                "{count} students in the picked batches will not get this task")}
+            </p>
+            <p className="mt-1 text-xs">
+              {t("They have no {inCharge}, so no zonal manager or in-charge can see them. Open the batch and use “Fill from their schools” first:", { inCharge: t(IN_CHARGE_LOWER) })}
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {unreached.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/dashboard/batches/${b.id}`} className="font-medium underline">{b.name}</Link>
+                  {" "}({b.count})
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 

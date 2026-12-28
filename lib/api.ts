@@ -4683,6 +4683,12 @@ export type Batch = {
   course_count: number;
   bundle_count: number;
   test_count: number;
+  /**
+   * Members with no school in-charge in any batch of this programme: no Zonal
+   * Manager or in-charge reaches them, so staff-assigned student tasks skip them.
+   * Optional until every backend serves it.
+   */
+  members_without_in_charge?: number;
 };
 
 export type BatchMember = {
@@ -4693,6 +4699,9 @@ export type BatchMember = {
   enrolled_at: string;
   fellow_id: string | null;
   fellow_name: string | null;
+  /** The student's own school. Optional until every backend serves it. */
+  school_id?: string | null;
+  school_name?: string | null;
 };
 
 export type BatchCourseEntry = {
@@ -4870,6 +4879,21 @@ export async function setBatchMembersFellow(
     throw new ApiError(err?.message ?? msg("Failed to set batch school in-charge."), r);
   }
   return (await r.json()) as { updated: number; reassigned: number };
+}
+
+/** Give every member with no school in-charge their own school's in-charge. Never replaces a chosen one. */
+export async function fillBatchMembersFellowFromSchool(
+  batchId: string,
+): Promise<{ updated: number; still_missing: number; no_school: number; school_without_in_charge: number }> {
+  const r = await apiFetch(`${API_BASE_URL}/batches/${batchId}/members/fellow/from-school`, {
+    method: "POST",
+    cache: "no-store",
+  });
+  if (!r.ok) {
+    const err = (await r.json().catch(() => null)) as { message?: string } | null;
+    throw new ApiError(err?.message ?? msg("Failed to set batch school in-charge."), r);
+  }
+  return (await r.json()) as { updated: number; still_missing: number; no_school: number; school_without_in_charge: number };
 }
 
 export async function addCourseToBatch(

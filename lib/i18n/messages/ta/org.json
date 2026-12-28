@@ -433,5 +433,12 @@
   "quizzes": "வினாடி வினாக்கள்",
   "Create a new batch for {schoolName}": "{schoolName} பள்ளிக்குப் புதிய பேட்சை உருவாக்கு",
   "action::Done": "முடிந்தது",
-  "status::Duplicate": "இருமுறை உள்ளது"
+  "status::Duplicate": "இருமுறை உள்ளது",
+  "School in-charges filled: {updated}.": "பள்ளிப் பொறுப்பாளர் நிரப்பப்பட்டது: {updated}.",
+  "School in-charges filled: {updated}. Still missing: {missing} ({noSchool} with no school on their profile, {noInCharge} in a school with no in-charge). Pick them below and use Assign.": "பள்ளிப் பொறுப்பாளர் நிரப்பப்பட்டது: {updated}. இன்னும் இல்லாதவை: {missing} ({noSchool} பேரின் சுயவிவரத்தில் பள்ளி இல்லை, {noInCharge} பேர் பொறுப்பாளர் இல்லாத பள்ளியில் உள்ளனர்). கீழே அவர்களைத் தேர்ந்தெடுத்து ஒதுக்கவும்.",
+  "{count} student is not visible to any Zonal Manager": "{count} மாணவர் எந்த மண்டல மேலாளருக்கும் தெரியவில்லை",
+  "{count} students are not visible to any Zonal Manager": "{count} மாணவர்கள் எந்த மண்டல மேலாளருக்கும் தெரியவில்லை",
+  "They have no {inCharge} in this programme, so student tasks given to school in-charges or zonal managers skip them.": "இந்தத் திட்டத்தில் அவர்களுக்கு {inCharge} இல்லை, எனவே பள்ளிப் பொறுப்பாளர்கள் அல்லது மண்டல மேலாளர்களுக்குக் கொடுக்கப்படும் மாணவர் பணிகள் அவர்களைச் சேராது.",
+  "Filling…": "நிரப்புகிறது…",
+  "Fill from their schools": "அவர்களின் பள்ளியிலிருந்து நிரப்பு"
 }

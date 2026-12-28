@@ -433,5 +433,12 @@
   "quizzes": "क्विज़",
   "Create a new batch for {schoolName}": "{schoolName} के लिए नया बैच बनाएँ",
   "action::Done": "हो गया",
-  "status::Duplicate": "डुप्लिकेट"
+  "status::Duplicate": "डुप्लिकेट",
+  "School in-charges filled: {updated}.": "स्कूल प्रभारी भरे गए: {updated}।",
+  "School in-charges filled: {updated}. Still missing: {missing} ({noSchool} with no school on their profile, {noInCharge} in a school with no in-charge). Pick them below and use Assign.": "स्कूल प्रभारी भरे गए: {updated}। अभी भी बाकी: {missing} ({noSchool} की प्रोफ़ाइल में कोई स्कूल नहीं है, {noInCharge} ऐसे स्कूल में हैं जिसका कोई प्रभारी नहीं है)। नीचे उन्हें चुनें और असाइन करें।",
+  "{count} student is not visible to any Zonal Manager": "{count} विद्यार्थी किसी भी ज़ोनल मैनेजर को नहीं दिखता",
+  "{count} students are not visible to any Zonal Manager": "{count} विद्यार्थी किसी भी ज़ोनल मैनेजर को नहीं दिखते",
+  "They have no {inCharge} in this programme, so student tasks given to school in-charges or zonal managers skip them.": "इस कार्यक्रम में उनका कोई {inCharge} नहीं है, इसलिए स्कूल प्रभारियों या ज़ोनल मैनेजरों को दिए गए विद्यार्थी कार्य उन तक नहीं पहुँचते।",
+  "Filling…": "भरा जा रहा है…",
+  "Fill from their schools": "उनके स्कूल से भरें"
 }
