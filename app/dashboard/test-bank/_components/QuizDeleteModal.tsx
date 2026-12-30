@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, Trash2 } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 interface UniqueQuestion {
   id: string;
@@ -17,6 +18,7 @@ interface QuizDeleteModalProps {
 }
 
 export function QuizDeleteModal({ quizTitle, uniqueQuestions, onConfirm, onClose }: QuizDeleteModalProps) {
+  const t = useT();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -64,7 +66,7 @@ export function QuizDeleteModal({ quizTitle, uniqueQuestions, onConfirm, onClose
         <div style={{ padding: "24px", borderBottom: "1px solid rgba(3,72,82,0.06)", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
             <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.28em", color: "#e53e3e", margin: 0 }}>
-              Delete Quiz
+              {t("Delete Quiz")}
             </p>
             <h2 style={{ fontFamily: "var(--font-heading)", fontSize: "22px", fontWeight: 700, color: "#034852", margin: "4px 0 0 0" }}>
               {quizTitle}
@@ -78,8 +80,9 @@ export function QuizDeleteModal({ quizTitle, uniqueQuestions, onConfirm, onClose
         {/* Body */}
         <div style={{ padding: "24px", overflowY: "auto", flex: 1 }}>
           <p style={{ color: "rgba(3,72,82,0.7)", fontSize: "15px", lineHeight: 1.5, margin: "0 0 16px 0" }}>
-            This quiz contains <strong>{uniqueQuestions.length} question(s)</strong> that are not used in any other quiz. 
-            Would you like to permanently delete them (and their images) as well to keep your Test Bank clean?
+            {t.rich("This quiz contains {questions} that are not used in any other quiz. Would you like to permanently delete them (and their images) as well to keep your Test Bank clean?", {
+              questions: <strong>{t("{count} question(s)", { count: uniqueQuestions.length })}</strong>,
+            })}
           </p>
 
           <div style={{ background: "rgba(3,72,82,0.02)", border: "1px solid rgba(3,72,82,0.06)", borderRadius: "12px", overflow: "hidden" }}>
@@ -93,7 +96,7 @@ export function QuizDeleteModal({ quizTitle, uniqueQuestions, onConfirm, onClose
                 }}
                 style={{ width: "16px", height: "16px", accentColor: "#e53e3e", cursor: "pointer" }}
               />
-              <span style={{ fontSize: "13px", fontWeight: 600, color: "rgba(3,72,82,0.8)" }}>Select All Unique Questions</span>
+              <span style={{ fontSize: "13px", fontWeight: 600, color: "rgba(3,72,82,0.8)" }}>{t("Select All Unique Questions")}</span>
             </div>
             
             <div style={{ maxHeight: "300px", overflowY: "auto" }}>
@@ -110,7 +113,7 @@ export function QuizDeleteModal({ quizTitle, uniqueQuestions, onConfirm, onClose
                       {q.question_type}
                     </span>
                     <span style={{ fontSize: "14px", color: "#034852" }}>
-                      {stripHtml(q.content_html).substring(0, 100) || "No text content"}...
+                      {stripHtml(q.content_html).substring(0, 100) || t("No text content")}...
                     </span>
                   </div>
                 </div>
@@ -126,7 +129,7 @@ export function QuizDeleteModal({ quizTitle, uniqueQuestions, onConfirm, onClose
             disabled={isDeleting}
             style={{ padding: "10px 20px", border: "1.5px solid rgba(3,72,82,0.2)", borderRadius: "10px", background: "transparent", color: "#034852", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "14px", cursor: "pointer" }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button 
             onClick={handleConfirm}
@@ -134,7 +137,7 @@ export function QuizDeleteModal({ quizTitle, uniqueQuestions, onConfirm, onClose
             style={{ padding: "10px 20px", border: "none", borderRadius: "10px", background: "#e53e3e", color: "#ffffff", fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "14px", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", opacity: isDeleting ? 0.7 : 1 }}
           >
             <Trash2 size={16} />
-            {isDeleting ? "Deleting..." : `Delete Quiz + ${selectedIds.size} Question(s)`}
+            {isDeleting ? t("Deleting...") : t("Delete Quiz + {count} Question(s)", { count: selectedIds.size })}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { API_BASE_URL, apiFetch, ApiError, type Course, type ModuleWithProgress } from './api';
+import { english, type Translate } from './i18n/core';
 
 export type DuplicateKind = 'courses' | 'quizzes';
 export type DuplicateSource = { id: string; title: string; description?: string | null; owner_programme_name?: string | null };
@@ -66,11 +67,11 @@ export type CourseViewMaterial = {
  * Progress is absent by construction. This is material, not anyone's course, so
  * every completion flag is false and nothing is ever locked.
  */
-export function materialToCourseView(node: MaterialNode): CourseViewMaterial {
+export function materialToCourseView(node: MaterialNode, t: Translate = english): CourseViewMaterial {
   const source = (node.course ?? {}) as Record<string, unknown>;
   const course = {
     id: String(source.id ?? ''),
-    title: String(source.title ?? 'Untitled course'),
+    title: String(source.title ?? t('Untitled course')),
     description: (source.description as string | null) ?? null,
     programme_type: String(source.programme_type ?? ''),
     cover_image_url: (source.cover_image_url as string | null) ?? null,

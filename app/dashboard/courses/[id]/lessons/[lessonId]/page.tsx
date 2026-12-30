@@ -27,6 +27,7 @@ import {
 import { qk } from "@/lib/queries/keys";
 import { getBackHref, withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
+import { useT } from "@/lib/i18n";
 
 import {
   ensureYouTubeIframeApi,
@@ -38,6 +39,7 @@ const YT_PLAYER_DIV_ID = "yt-player-root";
 // ── Page ───────────────────────────────────────────────────────
 
 export default function LessonPage() {
+  const t = useT();
   const { id: courseId, lessonId } = useParams<{ id: string; lessonId: string }>();
   const { data: userData, isLoading: userLoading } = useCurrentUser();
   const queryClient = useQueryClient();
@@ -140,7 +142,7 @@ export default function LessonPage() {
         setAttemptsByQuiz(map);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load lesson.");
+          setError(e instanceof Error ? e.message : "Failed to load lesson."); // i18n-ignore: translated where shown
         }
       } finally {
         if (!cancelled) {
@@ -442,10 +444,10 @@ export default function LessonPage() {
   if (error || !lesson) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Error</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>{error ?? "Lesson not found."}</p>
+        <p style={S.label}>{t("Error")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t(error ?? "Lesson not found.")}</p>
         <BackLink fallback={`/dashboard/courses/${courseId}`} style={{ ...S.btn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>
-          ← Back to Course
+          {t("← Back to Course")}
         </BackLink>
       </div>
     );
@@ -474,7 +476,7 @@ export default function LessonPage() {
     <div>
       {/* ── Breadcrumb ─────────────────────────────────── */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginBottom: "20px", fontSize: "13px" }}>
-        <Link href="/dashboard/courses" style={{ color: "#209379", textDecoration: "none", fontWeight: 600 }}>{isPreview ? "Courses" : "My Courses"}</Link>
+        <Link href="/dashboard/courses" style={{ color: "#209379", textDecoration: "none", fontWeight: 600 }}>{isPreview ? t("Courses") : t("My Courses")}</Link>
         <span style={{ color: "rgba(3,72,82,0.3)" }}>›</span>
         <BackLink fallback={`/dashboard/courses/${courseId}`} style={{ color: "#209379", textDecoration: "none", fontWeight: 600 }}>{lesson.course_title}</BackLink>
         <span style={{ color: "rgba(3,72,82,0.3)" }}>›</span>
@@ -486,7 +488,7 @@ export default function LessonPage() {
 
         {/* ── Mobile: Header (Top) | Desktop: Sidebar (Top Right) ───────────────── */}
         <div className="lg:col-start-2 lg:row-start-1" style={glassCard}>
-          <p style={S.sectionLabel}>Module</p>
+          <p style={S.sectionLabel}>{t("Module")}</p>
           <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)", margin: "4px 0 14px" }}>{lesson.module_name}</p>
 
           <p style={{ ...S.heading, fontSize: "18px", margin: "0 0 10px", lineHeight: 1.3 }}>{lesson.title}</p>
@@ -494,7 +496,7 @@ export default function LessonPage() {
           {lesson.duration_minutes && (
             <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "rgba(3,72,82,0.55)" }}>
               <span>⏱</span>
-              <span>{lesson.duration_minutes} min</span>
+              <span>{t("{n} min", { n: lesson.duration_minutes })}</span>
             </div>
           )}
         </div>
@@ -509,6 +511,7 @@ export default function LessonPage() {
               which React's vDOM never sees. Rebuilding the div manually avoids
               the black screen / unresponsive player regression. */}
           <div style={{ position: "relative", paddingTop: "56.25%", borderRadius: "16px", overflow: "hidden", background: "#000", boxShadow: "0 16px 40px rgba(0,0,0,0.2)" }}>
+            {/* i18n-ignore: CSS */}
             <style>{`
               #yt-player-wrapper,
               #yt-player-root,
@@ -534,7 +537,7 @@ export default function LessonPage() {
               fontSize: "13px", color: "#c53030", fontWeight: 500, textAlign: "center",
               display: "flex", flexDirection: "column", gap: "6px",
             }}>
-              <span>This class is not available right now.</span>
+              <span>{t("This class is not available right now.")}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -554,7 +557,7 @@ export default function LessonPage() {
                   textDecoration: "underline", padding: 0,
                 }}
               >
-                Report?
+                {t("Report?")}
               </button>
             </div>
           )}
@@ -570,14 +573,14 @@ export default function LessonPage() {
               }} />
             </div>
             <span style={{ fontSize: "11px", fontWeight: 700, color: isUnlocked ? "#0abe62" : "rgba(3,72,82,0.45)", whiteSpace: "nowrap" }}>
-              {isUnlocked ? "✓ Complete" : `${watchedPct}% watched`}
+              {isUnlocked ? t("✓ Complete") : t("{percent}% watched", { percent: watchedPct })}
             </span>
           </div>
 
           {/* ── Notes ──────────────────────────────────── */}
           {lesson.notes_html && (
             <div style={{ ...glassCard, marginTop: "20px" }}>
-              <p style={{ ...S.sectionLabel, marginBottom: "14px" }}>Notes & Explanation</p>
+              <p style={{ ...S.sectionLabel, marginBottom: "14px" }}>{t("Notes & Explanation")}</p>
               <div
                 style={{ fontSize: "15px", color: "#034852", lineHeight: 1.8 }}
                 // notes_html is sanitised at write time (manager input via admin form)
@@ -595,10 +598,10 @@ export default function LessonPage() {
               milestone yet, so the Next Lesson CTA below is the real action. */}
           {lesson.module_quiz_ids.length > 0 && !quizBlockedByOtherLessons && (
             <div style={glassCard}>
-              <p style={S.sectionLabel}>{lesson.module_quiz_ids.length > 1 ? "Module Quizzes" : "Module Quiz"}</p>
+              <p style={S.sectionLabel}>{lesson.module_quiz_ids.length > 1 ? t("Module Quizzes") : t("Module Quiz")}</p>
               {isPreview ? (
                 <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.5)", marginTop: "10px" }}>
-                  {lesson.module_quiz_ids.length} module quiz{lesson.module_quiz_ids.length !== 1 ? "zes" : ""} attached. Quiz-taking is available to students only.
+                  {t.n(lesson.module_quiz_ids.length, "{count} module quiz attached. Quiz-taking is available to students only.", "{count} module quizzes attached. Quiz-taking is available to students only.")}
                 </p>
               ) : isUnlocked ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginTop: "10px" }}>
@@ -610,15 +613,15 @@ export default function LessonPage() {
                           href={withFrom(`/dashboard/quiz/${quizId}`, currentUrl)}
                           style={{ ...S.btn, display: "block", textAlign: "center", textDecoration: "none" }}
                         >
-                          {lesson.module_quiz_ids.length > 1 ? `Take Module Quiz ${qi + 1} →` : "Take Module Quiz →"}
+                          {lesson.module_quiz_ids.length > 1 ? t("Take Module Quiz {n} →", { n: qi + 1 }) : t("Take Module Quiz →")}
                         </Link>
                         {attempts.length > 0 && (
                           <div style={{ marginTop: "14px" }}>
-                            <p style={{ ...S.sectionLabel, marginBottom: "8px" }}>Previous Scores</p>
+                            <p style={{ ...S.sectionLabel, marginBottom: "8px" }}>{t("Previous Scores")}</p>
                             {attempts.slice(0, 5).map((a) => (
                               <div key={a.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid rgba(3,72,82,0.06)", fontSize: "12px" }}>
                                 <span style={{ color: "rgba(3,72,82,0.55)" }}>
-                                  Attempt {a.attempt_number}
+                                  {t("Attempt {n}", { n: a.attempt_number })}
                                 </span>
                                 <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                                   {a.is_complete ? (
@@ -631,11 +634,11 @@ export default function LessonPage() {
                                         background: a.passed ? "rgba(10,190,98,0.12)" : "rgba(220,38,38,0.1)",
                                         color: a.passed ? "#0abe62" : "#dc2626",
                                       }}>
-                                        {a.passed ? "Pass" : "Fail"}
+                                        {a.passed ? t("Pass") : t("Fail")}
                                       </span>
                                     </>
                                   ) : (
-                                    <span style={{ color: "rgba(3,72,82,0.4)" }}>In progress</span>
+                                    <span style={{ color: "rgba(3,72,82,0.4)" }}>{t("In progress")}</span>
                                   )}
                                 </div>
                               </div>
@@ -653,7 +656,7 @@ export default function LessonPage() {
                     background: "rgba(3,72,82,0.04)", border: "1px solid rgba(3,72,82,0.08)",
                     fontSize: "13px", color: "rgba(3,72,82,0.5)", textAlign: "center",
                   }}>
-                    🔒 Watch 80% of this lesson to unlock the quiz
+                    {t("🔒 Watch 80% of this lesson to unlock the quiz")}
                   </div>
                 </div>
               )}
@@ -667,7 +670,7 @@ export default function LessonPage() {
                 href={carryFrom(`/dashboard/courses/${courseId}/lessons/${lesson.prev_lesson_id}`)}
                 style={{ ...S.outlineBtn, display: "block", textAlign: "center", textDecoration: "none" }}
               >
-                ← Previous Lesson
+                {t("← Previous Lesson")}
               </Link>
             )}
             {lesson.next_lesson_id && (
@@ -679,15 +682,15 @@ export default function LessonPage() {
                   cursor: "not-allowed",
                 }}>
                   {crossModuleBlocked
-                    ? "🔒 Complete this module's lessons & quiz to start the next module"
-                    : "🔒 Watch 80% to unlock Next Lesson"}
+                    ? t("🔒 Complete this module's lessons & quiz to start the next module")
+                    : t("🔒 Watch 80% to unlock Next Lesson")}
                 </div>
               ) : (
                 <Link
                   href={carryFrom(`/dashboard/courses/${courseId}/lessons/${lesson.next_lesson_id}`)}
                   style={{ ...S.btn, display: "block", textAlign: "center", textDecoration: "none" }}
                 >
-                  {lesson.next_in_new_module ? "Next Module →" : "Next Lesson →"}
+                  {lesson.next_in_new_module ? t("Next Module →") : t("Next Lesson →")}
                 </Link>
               )
             )}
@@ -695,7 +698,7 @@ export default function LessonPage() {
               href={getBackHref(from, `/dashboard/courses/${courseId}`)}
               style={{ textAlign: "center", fontSize: "12px", color: "#209379", textDecoration: "none", fontWeight: 600, padding: "6px 0" }}
             >
-              ↑ Back to Course Overview
+              {t("↑ Back to Course Overview")}
             </Link>
           </div>
         </div>
@@ -707,11 +710,12 @@ export default function LessonPage() {
 // ── Helpers ────────────────────────────────────────────────────
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "50vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>Fetching lesson…</p>
+        <p style={S.label}>{t("Loading")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("Fetching lesson…")}</p>
       </div>
     </div>
   );

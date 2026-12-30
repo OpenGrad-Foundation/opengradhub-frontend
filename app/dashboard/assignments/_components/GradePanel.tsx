@@ -4,17 +4,20 @@ import { useEffect, useState } from "react";
 import { getSubmissionDownloadUrl, patchSubmission, type Submission } from "@/lib/api";
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import { getZipEntries, type ZipEntry } from "@/lib/unzip";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export function StatusBadge({ status }: { status: string }) {
+  const t = useT();
   const map: Record<string, { bg: string; color: string; label: string }> = {
-    NOT_STARTED: { bg: "rgba(3,72,82,0.07)",    color: "rgba(3,72,82,0.5)",  label: "Not Started" },
-    SUBMITTED:   { bg: "rgba(10,190,98,0.1)",   color: "#0abe62",            label: "Submitted" },
-    LATE:        { bg: "rgba(255,222,0,0.2)",   color: "#956f00",            label: "Late" },
-    GRADING:     { bg: "rgba(100,149,237,0.15)", color: "#4169e1",           label: "Under Review" },
-    GRADED:      { bg: "rgba(10,190,98,0.12)",  color: "#0abe62",            label: "Graded" },
+    NOT_STARTED: { bg: "rgba(3,72,82,0.07)",    color: "rgba(3,72,82,0.5)",  label: msg("Not Started") },
+    SUBMITTED:   { bg: "rgba(10,190,98,0.1)",   color: "#0abe62",            label: msg("Submitted") },
+    LATE:        { bg: "rgba(255,222,0,0.2)",   color: "#956f00",            label: msg("Late") },
+    GRADING:     { bg: "rgba(100,149,237,0.15)", color: "#4169e1",           label: msg("Under Review") },
+    GRADED:      { bg: "rgba(10,190,98,0.12)",  color: "#0abe62",            label: msg("Graded") },
   };
   const { bg, color, label } = map[status] ?? map.NOT_STARTED;
-  return <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", background: bg, color }}>{label}</span>;
+  return <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", background: bg, color }}>{t(label)}</span>;
 }
 
 export function GradePanel({
@@ -30,6 +33,7 @@ export function GradePanel({
   onSaved: () => Promise<void>;
   onClose: () => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [sub, setSub]           = useState(initialSub);
   const [score, setScore]       = useState(initialSub.score?.toString() ?? "");
@@ -47,9 +51,9 @@ export function GradePanel({
   }, [sub.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSave() {
-    if (!score.trim()) { setSaveErr("Score is required."); return; }
+    if (!score.trim()) { setSaveErr(msg("Score is required.")); return; }
     const numScore = Number(score);
-    if (isNaN(numScore)) { setSaveErr("Score must be a number."); return; }
+    if (isNaN(numScore)) { setSaveErr(msg("Score must be a number.")); return; }
     setSaving(true);
     setSaveErr(null);
     try {
@@ -65,7 +69,7 @@ export function GradePanel({
       setTimeout(() => setSaved(false), 2500);
       await onSaved();
     } catch (e) {
-      setSaveErr(e instanceof Error ? e.message : "Save failed.");
+      setSaveErr(e instanceof Error ? e.message : msg("Save failed."));
     } finally {
       setSaving(false);
     }
@@ -75,8 +79,8 @@ export function GradePanel({
     <div style={glassCard}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
         <div>
-          <p style={S.label}>Grading</p>
-          <h3 style={{ ...S.heading, fontSize: "16px", margin: "4px 0 2px" }}>{sub.student_name ?? "Student"}</h3>
+          <p style={S.label}>{t("Grading")}</p>
+          <h3 style={{ ...S.heading, fontSize: "16px", margin: "4px 0 2px" }}>{sub.student_name ?? t("Student")}</h3>
           <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.45)", margin: 0 }}>{sub.student_roll}</p>
         </div>
         <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "18px", color: "rgba(3,72,82,0.35)", cursor: "pointer" }}>✕</button>
@@ -84,12 +88,12 @@ export function GradePanel({
 
       <div style={{ display: "flex", gap: "6px", marginBottom: "14px", flexWrap: "wrap" }}>
         <StatusBadge status={sub.status} />
-        {sub.is_late && <span style={{ display: "inline-block", padding: "3px 8px", borderRadius: "100px", fontSize: "9px", fontWeight: 700, background: "rgba(220,38,38,0.1)", color: "#dc2626" }}>LATE</span>}
+        {sub.is_late && <span style={{ display: "inline-block", padding: "3px 8px", borderRadius: "100px", fontSize: "9px", fontWeight: 700, background: "rgba(220,38,38,0.1)", color: "#dc2626" }}>{t("LATE")}</span>}
       </div>
 
       {sub.response_text && (
         <div style={{ marginBottom: "14px" }}>
-          <p style={{ ...sectionLabel, marginBottom: "8px" }}>Response</p>
+          <p style={{ ...sectionLabel, marginBottom: "8px" }}>{t("Response")}</p>
           <div style={{ background: "rgba(3,72,82,0.03)", border: "1px solid rgba(3,72,82,0.08)", borderRadius: "10px", padding: "12px 14px", fontSize: "13px", color: "#034852", lineHeight: 1.7, maxHeight: "180px", overflowY: "auto", wordBreak: "break-word" }}>
             {linkify(sub.response_text)}
           </div>
@@ -98,6 +102,7 @@ export function GradePanel({
 
       {sub.link_url && (
         <div style={{ marginBottom: "14px" }}>
+          {/* i18n-ignore: brand name */}
           <p style={{ ...sectionLabel, marginBottom: "8px" }}>Google Drive</p>
           <a
             href={sub.link_url}
@@ -110,41 +115,41 @@ export function GradePanel({
               fontSize: "13px", fontWeight: 700, color: "#209379", textDecoration: "none",
             }}
           >
-            🔗 Open Drive link ↗
+            {t("🔗 Open Drive link ↗")}
           </a>
         </div>
       )}
 
       {sub.file_urls.length > 0 && (
         <div style={{ marginBottom: "14px" }}>
-          <p style={{ ...sectionLabel, marginBottom: "8px" }}>Files</p>
+          <p style={{ ...sectionLabel, marginBottom: "8px" }}>{t("Files")}</p>
           <GradeSubmissionFiles fileKeys={sub.file_urls} />
         </div>
       )}
 
       {!sub.response_text && !sub.link_url && sub.file_urls.length === 0 && (
-        <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.4)", fontStyle: "italic", marginBottom: "14px" }}>No response submitted yet.</p>
+        <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.4)", fontStyle: "italic", marginBottom: "14px" }}>{t("No response submitted yet.")}</p>
       )}
 
       <div style={{ height: "1px", background: "rgba(3,72,82,0.08)", margin: "14px 0" }} />
 
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         <div>
-          <p style={{ ...sectionLabel, marginBottom: "6px" }}>Score *</p>
-          <input type="number" step="0.5" min="0" value={score} onChange={e => setScore(e.target.value)} style={{ ...S.input, width: "120px" }} placeholder="e.g. 85" />
+          <p style={{ ...sectionLabel, marginBottom: "6px" }}>{t("Score *")}</p>
+          <input type="number" step="0.5" min="0" value={score} onChange={e => setScore(e.target.value)} style={{ ...S.input, width: "120px" }} placeholder={t("e.g. 85")} />
         </div>
         <div>
-          <p style={{ ...sectionLabel, marginBottom: "6px" }}>Feedback</p>
-          <textarea value={feedback} onChange={e => setFeedback(e.target.value)} rows={4} placeholder="Optional feedback for the student…" style={{ ...S.input, resize: "vertical", lineHeight: 1.6 }} />
+          <p style={{ ...sectionLabel, marginBottom: "6px" }}>{t("Feedback")}</p>
+          <textarea value={feedback} onChange={e => setFeedback(e.target.value)} rows={4} placeholder={t("Optional feedback for the student…")} style={{ ...S.input, resize: "vertical", lineHeight: 1.6 }} />
         </div>
 
-        {saveErr && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{saveErr}</p>}
+        {saveErr && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(saveErr)}</p>}
 
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <button onClick={() => void handleSave()} disabled={saving} style={{ ...S.primaryBtn, flex: 1, opacity: saving ? 0.6 : 1 }}>
-            {saving ? "Saving…" : "Save Grade"}
+            {saving ? t("Saving…") : t("Save Grade")}
           </button>
-          {saved && <span style={{ fontSize: "12px", color: "#0abe62", fontWeight: 700 }}>✓ Saved</span>}
+          {saved && <span style={{ fontSize: "12px", color: "#0abe62", fontWeight: 700 }}>{t("✓ Saved")}</span>}
         </div>
       </div>
     </div>
@@ -152,6 +157,7 @@ export function GradePanel({
 }
 
 function GradeSubmissionFiles({ fileKeys }: { fileKeys: string[] }) {
+  const t = useT();
   const [entries, setEntries] = useState<ZipEntry[] | null>(null);
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -167,15 +173,15 @@ function GradeSubmissionFiles({ fileKeys }: { fileKeys: string[] }) {
         );
         setEntries(nested.flat());
       } catch {
-        setLoadError("Could not load submission files.");
+        setLoadError(msg("Could not load submission files."));
       } finally {
         setLoadingFiles(false);
       }
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loadingFiles) return <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)", margin: 0 }}>Loading files…</p>;
-  if (loadError) return <p style={{ fontSize: "12px", color: "#e53e3e", margin: 0 }}>{loadError}</p>;
+  if (loadingFiles) return <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)", margin: 0 }}>{t("Loading files…")}</p>;
+  if (loadError) return <p style={{ fontSize: "12px", color: "#e53e3e", margin: 0 }}>{t(loadError)}</p>;
   if (!entries || entries.length === 0) return null;
 
   return (
@@ -186,6 +192,7 @@ function GradeSubmissionFiles({ fileKeys }: { fileKeys: string[] }) {
 }
 
 function GradeFileCard({ entry }: { entry: ZipEntry }) {
+  const t = useT();
   const [opening, setOpening] = useState(false);
 
   async function handleOpen() {
@@ -208,7 +215,7 @@ function GradeFileCard({ entry }: { entry: ZipEntry }) {
         disabled={opening}
         style={{ flexShrink: 0, padding: "4px 10px", border: "1px solid rgba(32,147,121,0.35)", borderRadius: "6px", background: opening ? "rgba(32,147,121,0.06)" : "rgba(32,147,121,0.1)", color: "#209379", fontSize: "11px", fontWeight: 700, cursor: opening ? "wait" : "pointer", whiteSpace: "nowrap" }}
       >
-        {opening ? "Opening…" : "Open"}
+        {opening ? t("Opening…") : t("Open")}
       </button>
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 import { ZONE_LOWER } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 /**
  * School confirmations: a per-class public link a school opens to say "our
@@ -38,6 +40,8 @@ const SECONDARY_BTN =
   "rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium " +
   "text-[var(--dark-teal)] hover:bg-[var(--color-mint-soft)]";
 
+const VIEW_LABEL = { all: msg("All"), upcoming: msg("Upcoming"), past: msg("Past") } as const;
+
 function publicUrl(token: string): string {
   return `${window.location.origin}/a/${token}`;
 }
@@ -57,6 +61,7 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
   scheduledAt: string;
   canManage: boolean;
 }) {
+  const t = useT();
   const { has } = usePermissions();
   const canChooseSchools = has(PERM.schools.view) || has(PERM.user_management.create);
   const { data: links, isLoading } = useClassLinks(classId);
@@ -79,26 +84,26 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
   // else linked that school between renders.
   const linkedIds = useMemo(() => (links ?? []).map((l) => l.school_id), [links]);
 
-  if (isLoading) return <p className="p-3 text-sm text-slate-500">Loading links…</p>;
+  if (isLoading) return <p className="p-3 text-sm text-slate-500">{t("Loading links…")}</p>;
 
   return (
     <div className="border-t border-slate-100 bg-slate-50/60 p-3 space-y-2">
       {(links ?? []).length === 0 && (
-        <p className="text-sm text-slate-500">No schools linked to this class yet.</p>
+        <p className="text-sm text-slate-500">{t("No schools linked to this class yet.")}</p>
       )}
       {(links ?? []).map((link) => (
         <div key={link.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2">
           <span className="font-medium text-sm text-[var(--dark-teal)]">{link.school_name}</span>
           {link.origin === "MANUAL" && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">MANUAL</span>
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">{t("MANUAL")}</span>
           )}
           {link.attended_at ? (
             <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
-              Marked ✓ {link.attended_via === "STAFF" ? "(staff)" : "(link)"}
+              {link.attended_via === "STAFF" ? t("Marked ✓ (staff)") : t("Marked ✓ (link)")}
             </span>
           ) : (
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
-              Not marked
+              {t("Not marked")}
             </span>
           )}
           <span className="flex-1" />
@@ -108,16 +113,17 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
             rel="noopener noreferrer"
             className="inline-flex min-h-[44px] items-center rounded-lg bg-green-700 px-3 text-sm font-semibold text-white hover:bg-green-800"
           >
+            {/* i18n-ignore: brand name */}
             WhatsApp
           </a>
           <button
             onClick={() => {
               void navigator.clipboard.writeText(publicUrl(link.token));
-              toast.success("Link copied");
+              toast.success(t("Link copied"));
             }}
             className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            Copy link
+            {t("Copy link")}
           </button>
           {canManage && (
             <>
@@ -126,45 +132,45 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
                   // Unmarking discards a confirmation the school actually made;
                   // marking present only adds one.
                   if (link.attended_at && !window.confirm(
-                    "Unmark this school? Its recorded confirmation for this class will be cleared.",
+                    t("Unmark this school? Its recorded confirmation for this class will be cleared."),
                   )) return;
                   override.mutate(
                     { linkId: link.id, attended: !link.attended_at },
-                    { onError: (e) => toast.error(e.message) },
+                    { onError: (e) => toast.error(t(e.message)) },
                   );
                 }}
                 className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
-                {link.attended_at ? "Unmark" : "Mark present"}
+                {link.attended_at ? t("Unmark") : t("Mark present")}
               </button>
               <button
                 onClick={() => {
                   // The old link has already been sent to a school. Rotating
                   // the token stops it working, and nothing can undo that.
                   if (!window.confirm(
-                    "Regenerate this link?\n\nThe link already shared with the school will stop working and cannot be restored.",
+                    t("Regenerate this link?\n\nThe link already shared with the school will stop working and cannot be restored."),
                   )) return;
                   regenerate.mutate(link.id, {
-                    onSuccess: () => toast.success("Token regenerated — old link is dead"),
-                    onError: (e) => toast.error(e.message),
+                    onSuccess: () => toast.success(t("Token regenerated — old link is dead")),
+                    onError: (e) => toast.error(t(e.message)),
                   });
                 }}
-                title="Rotate the public token (use if the link leaked)"
+                title={t("Rotate the public token (use if the link leaked)")}
                 className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
-                Regenerate
+                {t("Regenerate")}
               </button>
               <button
                 onClick={() => {
-                  if (!window.confirm("Remove this school's link? Its confirmation for this class goes with it.")) return;
+                  if (!window.confirm(t("Remove this school's link? Its confirmation for this class goes with it."))) return;
                   removeLink.mutate(link.id, {
-                    onSuccess: () => toast.success("Link removed"),
-                    onError: (e) => toast.error(e.message),
+                    onSuccess: () => toast.success(t("Link removed")),
+                    onError: (e) => toast.error(t(e.message)),
                   });
                 }}
                 className="min-h-[44px] rounded-lg border border-red-200 px-3 text-sm font-medium text-[#c62828] hover:bg-red-50"
               >
-                Remove
+                {t("Remove")}
               </button>
             </>
           )}
@@ -173,10 +179,9 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
 
       {canManage && (
         <div className="pt-1 space-y-2">
-          {!canChooseSchools ? <p className="text-sm text-slate-500">View Schools permission is required to add a school.</p> : schoolsFailed ? (
+          {!canChooseSchools ? <p className="text-sm text-slate-500">{t("View Schools permission is required to add a school.")}</p> : schoolsFailed ? (
             <p className="text-sm text-red-600">
-              Can&apos;t load the school list — your role may not have permission to view schools.
-              Ask an admin.
+              {t("Can't load the school list — your role may not have permission to view schools. Ask an admin.")}
             </p>
           ) : (
             <SchoolMultiPicker
@@ -185,7 +190,7 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
               onChange={setAddingIds}
               disabledIds={linkedIds}
               isLoading={schoolsLoading}
-              placeholder={`Add schools — search by name, code or ${ZONE_LOWER}…`}
+              placeholder={t("Add schools — search by name, code or {zone}…", { zone: t(ZONE_LOWER) })}
             />
           )}
           <div className="flex flex-wrap items-center gap-2">
@@ -197,34 +202,34 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
                   {
                     onSuccess: ({ linked, failed }) => {
                       if (failed.length === 0) {
-                        toast.success(`Added ${linked} school${linked === 1 ? "" : "s"}`);
+                        toast.success(t.n(linked, "Added {count} school", "Added {count} schools"));
                         setAddingIds([]);
                       } else {
-                        toast.error(`${linked} added, ${failed.length} failed — ${failed[0].message}`);
+                        toast.error(t("{added} added, {failed} failed — {message}", { added: linked, failed: failed.length, message: t(failed[0].message) }));
                         // Keep only what still needs attention selected.
                         setAddingIds(failed.map((f) => f.id));
                       }
                     },
-                    onError: (e) => toast.error(e.message),
+                    onError: (e) => toast.error(t(e.message)),
                   },
                 )
               }
               className={PRIMARY_BTN}
             >
-              {addSchools.isPending ? "Adding…" : `Add${addingIds.length ? ` (${addingIds.length})` : ""}`}
+              {addSchools.isPending ? t("Adding…") : `${t("Add")}${addingIds.length ? ` (${addingIds.length})` : ""}`}
             </button>
             <span className="flex-1" />
             <button
               disabled={generate.isPending}
               onClick={() =>
                 generate.mutate(classId, {
-                  onSuccess: (r) => toast.success(`Re-synced: +${r.added} / −${r.removed}`),
-                  onError: (e) => toast.error(e.message),
+                  onSuccess: (r) => toast.success(t("Re-synced: +{added} / −{removed}", { added: r.added, removed: r.removed })),
+                  onError: (e) => toast.error(t(e.message)),
                 })
               }
               className={SECONDARY_BTN}
             >
-              Re-sync from targeting
+              {t("Re-sync from targeting")}
             </button>
           </div>
         </div>
@@ -239,6 +244,7 @@ function ClassLinksPanel({ classId, classTitle, scheduledAt, canManage }: {
  * request — the school set for each class is what is loaded lazily, per row.
  */
 function AudienceFilter({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useT();
   const { has } = usePermissions();
   const canViewCourses = has(PERM.courses.view);
   const canViewBatches = has(PERM.batches.view);
@@ -257,24 +263,25 @@ function AudienceFilter({ value, onChange }: { value: string; onChange: (v: stri
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      aria-label="Audience"
+      aria-label={t("Audience")}
       className="min-h-[44px] rounded-lg border border-[var(--color-border)] px-3 text-sm text-[var(--dark-teal)] min-w-[200px]"
     >
-      <option value="">All audiences</option>
-      <optgroup label="Courses">
+      <option value="">{t("All audiences")}</option>
+      <optgroup label={t("Courses")}>
         {(canViewCourses ? courses : []).map((c) => <option key={c.id} value={`course:${c.id}`}>{c.title}</option>)}
       </optgroup>
-      <optgroup label="Batches">
+      <optgroup label={t("Batches")}>
         {(canViewBatches ? batches.data ?? [] : []).map((b) => <option key={b.id} value={`batch:${b.id}`}>{b.name}</option>)}
       </optgroup>
-      <optgroup label="Programmes">
-        {PROGRAMME_KINDS.map((k) => <option key={k.value} value={`programme:${k.value}`}>{k.label}</option>)}
+      <optgroup label={t("Programmes")}>
+        {PROGRAMME_KINDS.map((k) => <option key={k.value} value={`programme:${k.value}`}>{t(k.label)}</option>)}
       </optgroup>
     </select>
   );
 }
 
 export function SchoolConfirmationsTab({ canManage }: { canManage: boolean }) {
+  const t = useT();
   const { data: classes, isLoading, error, refetch } = useLiveClasses();
   const [openId, setOpenId] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -289,8 +296,8 @@ export function SchoolConfirmationsTab({ canManage }: { canManage: boolean }) {
   // left open for long stretches.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
   }, []);
 
   const sorted = useMemo(() => {
@@ -325,20 +332,20 @@ export function SchoolConfirmationsTab({ canManage }: { canManage: boolean }) {
     });
   }, [classes, now, q, view, audience]);
 
-  if (isLoading) return <p className="text-slate-500">Loading live classes…</p>;
+  if (isLoading) return <p className="text-slate-500">{t("Loading live classes…")}</p>;
 
   // Swallowing this rendered "No live classes yet" — a failure dressed as a
   // fact, with nothing for the user to do about it.
   if (error) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
-        <p className="text-sm font-semibold text-[#c62828]">Couldn&apos;t load live classes.</p>
+        <p className="text-sm font-semibold text-[#c62828]">{t("Couldn't load live classes.")}</p>
         <button
           type="button"
           onClick={() => void refetch()}
           className="mt-3 min-h-[44px] rounded-lg border border-[var(--color-border)] px-4 text-sm font-semibold text-[var(--dark-teal)]"
         >
-          Retry
+          {t("Retry")}
         </button>
       </div>
     );
@@ -349,8 +356,7 @@ export function SchoolConfirmationsTab({ canManage }: { canManage: boolean }) {
   return (
     <div className="space-y-2">
       <p className="text-sm text-slate-500">
-        A whole-school confirmation for a live class. This does not mark individual
-        students — their attendance is in <b>Records</b>.
+        {t.rich("A whole-school confirmation for a live class. This does not mark individual students — their attendance is in {records}.", { records: <b>{t("Records")}</b> })}
       </p>
 
       <div className="flex flex-wrap items-center gap-2 pb-1">
@@ -358,11 +364,11 @@ export function SchoolConfirmationsTab({ canManage }: { canManage: boolean }) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search class titles…"
-          aria-label="Search class titles"
+          placeholder={t("Search class titles…")}
+          aria-label={t("Search class titles")}
           className="min-h-[44px] rounded-lg border border-[var(--color-border)] px-3 text-sm text-[var(--dark-teal)] min-w-[200px]"
         />
-        <div className="flex gap-1" role="group" aria-label="Time filter">
+        <div className="flex gap-1" role="group" aria-label={t("Time filter")}>
           {(["all", "upcoming", "past"] as const).map((v) => (
             <button
               key={v}
@@ -376,19 +382,19 @@ export function SchoolConfirmationsTab({ canManage }: { canManage: boolean }) {
                   : "border border-[var(--color-border)] text-[var(--dark-teal)]")
               }
             >
-              {v}
+              {t(VIEW_LABEL[v])}
             </button>
           ))}
         </div>
         <AudienceFilter value={audience} onChange={setAudience} />
         {sorted.length !== total && (
-          <span className="text-xs text-slate-500">{sorted.length} of {total}</span>
+          <span className="text-xs text-slate-500">{t("{shown} of {total}", { shown: sorted.length, total })}</span>
         )}
       </div>
 
       {sorted.length === 0 && (
         <p className="text-slate-500">
-          {total === 0 ? "No live classes yet." : "No classes match these filters."}
+          {total === 0 ? t("No live classes yet.") : t("No classes match these filters.")}
         </p>
       )}
 
@@ -402,7 +408,7 @@ export function SchoolConfirmationsTab({ canManage }: { canManage: boolean }) {
               {cls.title}
             </span>
             <span className="text-sm text-slate-500">
-              {new Date(cls.scheduled_at).toLocaleString(undefined, {
+              {new Date(cls.scheduled_at).toLocaleString(t.dateLocale(undefined), {
                 dateStyle: "medium",
                 timeStyle: "short",
               })}

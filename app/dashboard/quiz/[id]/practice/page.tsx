@@ -26,6 +26,8 @@ import {
 } from "@/lib/practiceStore";
 import { gradePractice, type GradableQuestion, type PracticeVerdict } from "@/lib/practiceGrader";
 import { MathContent } from "@/app/dashboard/_components/MathContent";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 
 // ── Type mapper ───────────────────────────────────────────────────────────────
 // QuizAttemptQuestion (from @/lib/api) is what <QuestionView/> expects:
@@ -154,6 +156,7 @@ export default function PracticePage() {
   const router = useRouter();
   const from = useSearchParams().get("from");
   const quizId = params?.id ?? "";
+  const t = useT();
 
   const [state, setState] = useState<PageState>({ kind: "loading" });
   const [answers, setAnswers] = useState<PracticeAnswers>({});
@@ -201,7 +204,7 @@ export default function PracticePage() {
             ? e.message
             : e instanceof Error
               ? e.message
-              : "Failed to load practice.";
+              : msg("Failed to load practice.");
         setState({ kind: "error", message });
       }
     })();
@@ -259,7 +262,7 @@ export default function PracticePage() {
         <div style={pageInner}>
           <div style={{ ...glassCard, textAlign: "center" }}>
             <p style={{ color: "var(--color-text-muted)", fontSize: "14px", margin: 0 }}>
-              Loading practice…
+              {t("Loading practice…")}
             </p>
           </div>
         </div>
@@ -278,15 +281,15 @@ export default function PracticePage() {
               border: "1px solid rgba(184,50,50,0.2)",
             }}
           >
-            <h1 style={heading}>Practice is not available for this quiz</h1>
+            <h1 style={heading}>{t("Practice is not available for this quiz")}</h1>
             <p style={{ fontSize: "15px", color: "var(--color-text-muted)", margin: "12px 0 24px", lineHeight: 1.6 }}>
-              {state.message}
+              {t(state.message)}
             </p>
             <Link
               href={getBackHref(from, "/dashboard/assessments")}
               style={{ ...secondaryBtn, textDecoration: "none" }}
             >
-              <ArrowLeft size={16} aria-hidden="true" />Back to quizzes
+              <ArrowLeft size={16} aria-hidden="true" />{t("Back to quizzes")}
             </Link>
           </div>
         </div>
@@ -312,13 +315,13 @@ export default function PracticePage() {
         >
           <Info size={16} aria-hidden="true" style={{ color: "#92590a", flexShrink: 0 }} />
           <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#92590a" }}>
-            Practice run — not recorded.
+            {t("Practice run — not recorded.")}
           </p>
         </div>
 
         {/* Header card */}
         <div style={{ ...glassCard, marginBottom: "20px" }}>
-          <p style={eyebrow}>Practice mode</p>
+          <p style={eyebrow}>{t("Practice mode")}</p>
           <h1 style={heading}>{state.payload.quiz_title}</h1>
           <p
             style={{
@@ -328,8 +331,7 @@ export default function PracticePage() {
               lineHeight: 1.6,
             }}
           >
-            Take your time. No timer, no fullscreen. Your answers stay on this device
-            until you submit, and even then nothing is sent to the server.
+            {t("Take your time. No timer, no fullscreen. Your answers stay on this device until you submit, and even then nothing is sent to the server.")}
           </p>
         </div>
 
@@ -369,6 +371,7 @@ function AnsweringView({
   onSubmit: () => void;
   onBack: () => void;
 }) {
+  const t = useT();
   return (
     <>
       {payload.questions.map((q, i) => (
@@ -381,7 +384,7 @@ function AnsweringView({
               margin: "0 0 14px",
             }}
           >
-            Question {i + 1} of {payload.questions.length}
+            {t("Question {n} of {total}", { n: i + 1, total: payload.questions.length })}
           </p>
           <QuestionView q={toQuizQuestion(q)} answers={answers} setAnswer={setAnswer} />
         </div>
@@ -398,10 +401,10 @@ function AnsweringView({
         }}
       >
         <button onClick={onBack} style={secondaryBtn}>
-          <ArrowLeft size={16} aria-hidden="true" />Back to quizzes
+          <ArrowLeft size={16} aria-hidden="true" />{t("Back to quizzes")}
         </button>
         <button onClick={onSubmit} style={primaryBtn}>
-          Submit practice <ArrowRight size={16} aria-hidden="true" />
+          {t("Submit practice")} <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>
     </>
@@ -429,6 +432,7 @@ function ResultsView({
   onPracticeAgain: () => void;
   onBack: () => void;
 }) {
+  const t = useT();
   const graded = useMemo<GradedRow[]>(() => {
     const leaves = leafQuestions(payload.questions);
     return leaves.map((q, i) => {
@@ -451,7 +455,7 @@ function ResultsView({
     <>
       {/* Score summary */}
       <div style={{ ...glassCard, marginBottom: "20px", textAlign: "center" }}>
-        <p style={eyebrow}>Practice result</p>
+        <p style={eyebrow}>{t("Practice result")}</p>
         <div
           style={{
             display: "flex",
@@ -465,13 +469,12 @@ function ResultsView({
             {pct}%
           </span>
           <span style={{ fontSize: "16px", fontWeight: 700, color: "var(--color-text-muted)" }}>
-            {totalAwarded} / {totalMax} marks
+            {t("{awarded} / {max} marks", { awarded: totalAwarded, max: totalMax })}
           </span>
         </div>
         {needsSelfCheck && (
           <p style={{ fontSize: "13px", color: "var(--color-text-muted)", margin: "10px 0 0" }}>
-            Short-answer questions are marked &ldquo;self-check&rdquo; — review the
-            explanation below and judge for yourself.
+            {t("Short-answer questions are marked \u201cself-check\u201d \u2014 review the explanation below and judge for yourself.")}
           </p>
         )}
       </div>
@@ -498,10 +501,10 @@ function ResultsView({
         }}
       >
         <button onClick={onBack} style={secondaryBtn}>
-          <ArrowLeft size={16} aria-hidden="true" />Back to quizzes
+          <ArrowLeft size={16} aria-hidden="true" />{t("Back to quizzes")}
         </button>
         <button onClick={onPracticeAgain} style={primaryBtn}>
-          <RotateCcw size={16} aria-hidden="true" />Practice again
+          <RotateCcw size={16} aria-hidden="true" />{t("Practice again")}
         </button>
       </div>
     </>
@@ -519,6 +522,7 @@ function ResultQuestionCard({
   totalParents: number;
   answers: AnswerMap;
 }) {
+  const t = useT();
   const isGroup = question.question_type === "GROUP";
 
   return (
@@ -531,7 +535,7 @@ function ResultQuestionCard({
           margin: "0 0 14px",
         }}
       >
-        Question {parentIndex} of {totalParents}
+        {t("Question {n} of {total}", { n: parentIndex, total: totalParents })}
       </p>
 
       <MathContent
@@ -554,7 +558,7 @@ function ResultQuestionCard({
                   margin: "0 0 8px",
                 }}
               >
-                Part {ci + 1}
+                {t("Part {n}", { n: ci + 1 })}
               </p>
               <LeafResult question={child} answers={answers} />
             </div>
@@ -574,26 +578,27 @@ function LeafResult({
   question: PracticePayloadQuestion;
   answers: AnswerMap;
 }) {
+  const t = useT();
   const studentAnswer = answers[question.snapshot_id] ?? null;
   const verdict = gradePractice(toGradable(question), studentAnswer);
 
   // ── Verdict pill ──
   let pillBg = "var(--color-surface-sunken)";
   let pillFg = "var(--color-text)";
-  let pillLabel = "Self-check";
+  let pillLabel = t("Self-check");
   if (verdict.is_correct === true) {
     pillBg = "rgba(10,190,98,0.12)";
     pillFg = "#08784a";
-    pillLabel = "Correct";
+    pillLabel = t("verdict::Correct");
   } else if (verdict.is_correct === false) {
     pillBg = "rgba(184,50,50,0.1)";
     pillFg = "#b83232";
-    pillLabel = "Incorrect";
+    pillLabel = t("Incorrect");
   }
 
   // ── Student answer display ──
   const studentAnswerText = formatStudentAnswer(question, studentAnswer);
-  const correctAnswerText = formatCorrectAnswer(question);
+  const correctAnswerText = formatCorrectAnswer(question, t);
 
   return (
     <div>
@@ -612,7 +617,7 @@ function LeafResult({
           {pillLabel}
         </span>
         <span style={{ fontSize: "12px", color: "var(--color-text-muted)", fontWeight: 600 }}>
-          {verdict.marks_awarded} / {verdict.max_marks} marks
+          {t("{awarded} / {max} marks", { awarded: verdict.marks_awarded, max: verdict.max_marks })}
         </span>
       </div>
 
@@ -628,14 +633,14 @@ function LeafResult({
         }}
       >
         <p style={{ margin: 0, fontSize: "13px", color: "var(--color-text-muted)" }}>
-          <strong style={{ fontWeight: 700, color: "var(--color-text)" }}>Your answer:</strong>{" "}
+          <strong style={{ fontWeight: 700, color: "var(--color-text)" }}>{t("Your answer:")}</strong>{" "}
           <span style={{ color: studentAnswer ? "var(--color-text)" : "var(--color-text-muted)" }}>
-            {studentAnswer ? <MathContent inline html={studentAnswerText} /> : "(no answer)"}
+            {studentAnswer ? <MathContent inline html={studentAnswerText} /> : t("(no answer)")}
           </span>
         </p>
         {correctAnswerText !== null && (
           <p style={{ margin: 0, fontSize: "13px", color: "var(--color-text-muted)" }}>
-            <strong style={{ fontWeight: 700, color: "var(--color-text)" }}>Correct answer:</strong>{" "}
+            <strong style={{ fontWeight: 700, color: "var(--color-text)" }}>{t("Correct answer:")}</strong>{" "}
             <span style={{ color: "#08784a", fontWeight: 600 }}>
               <MathContent inline html={correctAnswerText} />
             </span>
@@ -660,7 +665,7 @@ function LeafResult({
               color: "var(--color-text-muted)",
             }}
           >
-            Explanation
+            {t("Explanation")}
           </p>
           <MathContent
             html={question.explanation_html}
@@ -683,7 +688,7 @@ function formatStudentAnswer(q: PracticePayloadQuestion, ans: string | null): st
   return ans;
 }
 
-function formatCorrectAnswer(q: PracticePayloadQuestion): string | null {
+function formatCorrectAnswer(q: PracticePayloadQuestion, t: Translate): string | null {
   if (q.question_type === "MCQ") {
     const match = q.options.find((o) => o.is_correct);
     return match ? match.option_text : null;
@@ -695,7 +700,7 @@ function formatCorrectAnswer(q: PracticePayloadQuestion): string | null {
       : q.correct_answer;
   }
   if (q.question_type === "ESSAY") {
-    return "Subject to manual evaluation based on grading criteria.";
+    return t("Subject to manual evaluation based on grading criteria.");
   }
   // FILL / SHORT_ANSWER — no single canonical answer; explanation does the work.
   return null;

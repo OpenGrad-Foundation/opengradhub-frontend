@@ -18,14 +18,16 @@ import { useInvalidate } from "@/lib/mutations/invalidation";
 import { notificationRoute } from "@/lib/notification-routes";
 import { ComposeMessageModal } from "@/components/ComposeMessageModal";
 import WidgetError from "@/components/dashboard/primitives/WidgetError";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 type Filter = "all" | "unread" | "notifications" | "announcements";
 
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: "all",           label: "All" },
-  { value: "unread",        label: "Unread" },
-  { value: "notifications", label: "Notifications" },
-  { value: "announcements", label: "Announcements" },
+  { value: "all",           label: msg("All") },
+  { value: "unread",        label: msg("Unread") },
+  { value: "notifications", label: msg("Notifications") },
+  { value: "announcements", label: msg("Announcements") },
 ];
 
 // Rendering the whole feed at once froze the page for users with a large
@@ -33,6 +35,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 const PAGE_SIZE = 50;
 
 export default function InboxPage() {
+  const t = useT();
   const router = useRouter();
   const { data, isLoading: userLoading } = useCurrentUser();
   const roleCode    = data?.role?.code  ?? "";
@@ -96,27 +99,27 @@ export default function InboxPage() {
   });
   const visible = filtered.slice(0, visibleCount);
 
-  if (userLoading) return <LoadingState message="Loading your inbox…" />;
+  if (userLoading) return <LoadingState message={t("Loading your inbox…")} />;
 
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       {/* ── Header ─────────────────────────────────────────────── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8">
         <div>
-          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>Inbox</h1>
+          <h1 style={{ ...S.heading, fontSize: "28px", margin: "4px 0 0" }}>{t("Inbox")}</h1>
           <div style={{ display: "flex", gap: "12px", marginTop: "10px" }}>
             {hasUnread && (
               <button style={S.textButton} onClick={() => void handleMarkAllRead()}>
-                ✓ Mark all read
+                {t("✓ Mark all read")}
               </button>
             )}
             {hasReadNotifications && (
               <button
                 style={S.textButton}
                 onClick={() => clearRead.mutate()}
-                title="Dismiss all read notifications"
+                title={t("Dismiss all read notifications")}
               >
-                ✕ Clear read
+                {t("✕ Clear read")}
               </button>
             )}
             {hasAnything && (
@@ -124,9 +127,9 @@ export default function InboxPage() {
                 style={{ ...S.textButton, color: "#e53e3e" }}
                 onClick={() => void handleClearAll()}
                 disabled={clearAll.isPending}
-                title="Dismiss every notification, read or unread"
+                title={t("Dismiss every notification, read or unread")}
               >
-                {clearAll.isPending ? "Clearing…" : "✕ Clear all"}
+                {clearAll.isPending ? t("Clearing…") : t("✕ Clear all")}
               </button>
             )}
           </div>
@@ -144,7 +147,7 @@ export default function InboxPage() {
               e.currentTarget.style.boxShadow  = "0 8px 16px rgba(10,190,98,0.2)";
             }}
           >
-            + Compose
+            {t("+ Compose")}
           </button>
         )}
       </div>
@@ -173,7 +176,7 @@ export default function InboxPage() {
                 color:       active ? "#0a944e" : "#034852",
               }}
             >
-              {label}
+              {t(label)}
             </button>
           );
         })}
@@ -181,19 +184,19 @@ export default function InboxPage() {
 
       {/* ── Feed ───────────────────────────────────────────────── */}
       {feed.isError ? (
-        <WidgetError message="Couldn't load your inbox." onRetry={feed.refetch} retryAt={feed.retryAt} isFetching={feed.isFetching} />
+        <WidgetError message={t("Couldn't load your inbox.")} onRetry={feed.refetch} retryAt={feed.retryAt} isFetching={feed.isFetching} />
       ) : isLoading ? (
-        <LoadingState message="Fetching messages…" />
+        <LoadingState message={t("Fetching messages…")} />
       ) : filtered.length === 0 ? (
         <div style={{ ...S.glassCard, textAlign: "center", padding: "48px 32px" }}>
           <p style={{ fontSize: "32px", marginBottom: "8px" }}>📬</p>
           <p style={{ ...S.heading, fontSize: "18px", margin: 0 }}>
-            {filter === "all" ? "All caught up" : `No ${filter}`}
+            {filter === "all" ? t("All caught up") : filter === "unread" ? t("No unread") : filter === "notifications" ? t("No notifications") : t("No announcements")}
           </p>
           <p style={{ ...S.subtitle, marginTop: "8px" }}>
             {filter === "all"
-              ? "You have no messages yet."
-              : `No ${filter} to show.`}
+              ? t("You have no messages yet.")
+              : filter === "unread" ? t("No unread to show.") : filter === "notifications" ? t("No notifications to show.") : t("No announcements to show.")}
           </p>
         </div>
       ) : (
@@ -203,10 +206,10 @@ export default function InboxPage() {
             const isUnread = !item.is_read;
             const hasRoute = item.source === "notification" && !!notificationRoute(item.type, item.link);
             const isClickable = isUnread || hasRoute;
-            const dateStr  = new Date(item.created_at).toLocaleDateString([], {
+            const dateStr  = new Date(item.created_at).toLocaleDateString(t.dateLocale(), {
               month: "short", day: "numeric",
             });
-            const timeStr  = new Date(item.created_at).toLocaleTimeString([], {
+            const timeStr  = new Date(item.created_at).toLocaleTimeString(t.dateLocale(), {
               hour: "2-digit", minute: "2-digit",
             });
 
@@ -259,7 +262,7 @@ export default function InboxPage() {
                       : "1px solid rgba(3,72,82,0.12)",
                   }}
                 >
-                  {isAnn ? "Announcement" : "Notification"}
+                  {isAnn ? t("Announcement") : t("Notification")}
                 </span>
 
                 {/* Content */}
@@ -313,8 +316,8 @@ export default function InboxPage() {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
-                      title={item.is_read ? "Mark as unread" : "Mark as read"}
-                      aria-label={item.is_read ? "Mark as unread" : "Mark as read"}
+                      title={item.is_read ? t("Mark as unread") : t("Mark as read")}
+                      aria-label={item.is_read ? t("Mark as unread") : t("Mark as read")}
                       onClick={() =>
                         markNotifRead.mutate({ id: item.id, read: !item.is_read })
                       }
@@ -323,8 +326,8 @@ export default function InboxPage() {
                       {item.is_read ? "↩" : "✓"}
                     </button>
                     <button
-                      title="Dismiss"
-                      aria-label="Dismiss notification"
+                      title={t("Dismiss")}
+                      aria-label={t("Dismiss notification")}
                       onClick={() => archiveNotif.mutate(item.id)}
                       style={S.iconButton}
                     >
@@ -341,7 +344,7 @@ export default function InboxPage() {
                 style={S.textButton}
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
               >
-                Load more ({filtered.length - visibleCount} remaining)
+                {t("Load more ({count} remaining)", { count: filtered.length - visibleCount })}
               </button>
             </div>
           )}
@@ -359,10 +362,11 @@ export default function InboxPage() {
 // ── Loading skeleton ────────────────────────────────────────────
 
 function LoadingState({ message }: { message: string }) {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...S.glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
+        <p style={S.label}>{t("Loading")}</p>
         <p style={{ marginTop: "12px", fontSize: "22px", fontWeight: 700, color: "#034852" }}>
           {message}
         </p>

@@ -6,6 +6,8 @@ import { ArrowLeft, Medal } from "lucide-react";
 import { getBackHref } from "@/lib/nav";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { getQuizLeaderboard, type QuizLeaderboard } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 const page: React.CSSProperties  = { maxWidth: "760px", margin: "0 auto", padding: "32px 16px", color: "var(--color-text)" };
 const card: React.CSSProperties  = { background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "12px", padding: "clamp(16px, 4vw, 24px)", marginBottom: "20px" };
@@ -21,6 +23,7 @@ export default function LeaderboardPage() {
   const router = useRouter();
   const from = useSearchParams().get("from");
   const { data: userData } = useCurrentUser();
+  const t = useT();
 
   const [board, setBoard]   = useState<QuizLeaderboard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +32,7 @@ export default function LeaderboardPage() {
   useEffect(() => {
     getQuizLeaderboard(quizId)
       .then(setBoard)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load leaderboard."))
+      .catch((e) => setError(e instanceof Error ? e.message : msg("Failed to load leaderboard.")))
       .finally(() => setLoading(false));
   }, [quizId]);
 
@@ -37,15 +40,15 @@ export default function LeaderboardPage() {
 
   if (loading) return (
     <div style={{ ...page, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-      <p style={{ color: "var(--color-text-muted)", fontSize: "14px" }}>Loading leaderboard…</p>
+      <p style={{ color: "var(--color-text-muted)", fontSize: "14px" }}>{t("Loading leaderboard…")}</p>
     </div>
   );
 
   if (error) return (
     <div style={page}>
       <div style={card}>
-        <p style={{ color: "#b83232", fontSize: "15px", fontWeight: 600 }}>{error}</p>
-        <button onClick={() => router.push(getBackHref(from, `/dashboard/quiz/${quizId}`))} style={{ ...secondaryBtn, marginTop: "16px" }}>Go back</button>
+        <p style={{ color: "#b83232", fontSize: "15px", fontWeight: 600 }}>{t(error)}</p>
+        <button onClick={() => router.push(getBackHref(from, `/dashboard/quiz/${quizId}`))} style={{ ...secondaryBtn, marginTop: "16px" }}>{t("Go back")}</button>
       </div>
     </div>
   );
@@ -58,24 +61,24 @@ export default function LeaderboardPage() {
         onClick={() => router.push(getBackHref(from, `/dashboard/quiz/${quizId}`))}
         style={{ ...secondaryBtn, marginBottom: "20px" }}
       >
-        <ArrowLeft size={16} aria-hidden="true" />Back to Quiz
+        <ArrowLeft size={16} aria-hidden="true" />{t("Back to Quiz")}
       </button>
 
       <div style={card}>
-        <p style={label}>Leaderboard</p>
+        <p style={label}>{t("Leaderboard")}</p>
         <p style={{ fontSize: "24px", fontWeight: 700, color: "var(--color-text)", margin: "8px 0 0" }}>
-          PG Programme Rankings
+          {t("PG Programme Rankings")}
         </p>
         {board.viewer_rank != null && (
           <p style={{ fontSize: "14px", color: "var(--color-text-muted)", margin: "6px 0 0" }}>
-            Your rank: <strong style={{ color: "var(--color-text)" }}>#{board.viewer_rank}</strong> of {board.rankings.length}
+            {t.rich("Your rank: {rank} of {total}", { rank: <strong style={{ color: "var(--color-text)" }}>#{board.viewer_rank}</strong>, total: board.rankings.length })}
           </p>
         )}
       </div>
 
       {board.rankings.length === 0 ? (
         <div style={{ ...card, textAlign: "center", padding: "48px" }}>
-          <p style={{ color: "var(--color-text-muted)", fontSize: "14px" }}>No completed attempts yet.</p>
+          <p style={{ color: "var(--color-text-muted)", fontSize: "14px" }}>{t("No completed attempts yet.")}</p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -102,10 +105,10 @@ export default function LeaderboardPage() {
                 {/* Name */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{ margin: 0, fontSize: "15px", fontWeight: isMe ? 800 : 600, color: "var(--color-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {entry.name}{isMe && <span style={{ fontSize: "12px", color: "#08784a", marginLeft: "8px", fontWeight: 600, padding: "2px 6px", borderRadius: "6px", background: "rgba(10,190,98,0.1)" }}>You</span>}
+                    {entry.name}{isMe && <span style={{ fontSize: "12px", color: "#08784a", marginLeft: "8px", fontWeight: 600, padding: "2px 6px", borderRadius: "6px", background: "rgba(10,190,98,0.1)" }}>{t("You")}</span>}
                   </p>
                   <p style={{ margin: "2px 0 0", fontSize: "11px", color: "var(--color-text-muted)" }}>
-                    {entry.correct_count} correct
+                    {t("{count} correct", { count: entry.correct_count })}
                   </p>
                 </div>
 
@@ -125,7 +128,7 @@ export default function LeaderboardPage() {
         onClick={() => router.push("/dashboard/assessments")}
         style={{ ...secondaryBtn, marginTop: "24px" }}
       >
-        Back to Quizzes
+        {t("Back to Quizzes")}
       </button>
     </div>
   );

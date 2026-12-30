@@ -8,6 +8,8 @@ import {
   type TrackerStudentDetail,
   type TrackerStudentFieldDef,
 } from "@/lib/tracker-api";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 type FieldValues = Record<string, unknown>;
 
@@ -30,6 +32,7 @@ export function StudentDetailsForm({
   onClose: () => void;
   onSaved?: () => void;
 }) {
+  const t = useT();
   const { data, isLoading, error } = useStudentDetails(studentId);
   const save = useSaveStudentDetails(studentId);
 
@@ -76,9 +79,9 @@ export function StudentDetailsForm({
     } catch (err) {
       if (err instanceof StudentDetailsValidationError) {
         setFieldErrors(err.fieldErrors);
-        setFormError("Some fields need attention.");
+        setFormError(msg("Some fields need attention."));
       } else {
-        setFormError(err instanceof Error ? err.message : "Could not save student details.");
+        setFormError(err instanceof Error ? err.message : msg("Could not save student details."));
       }
     }
   }
@@ -89,14 +92,14 @@ export function StudentDetailsForm({
         className="flex h-full w-full max-w-md flex-col bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Student details"
+        aria-label={t("Student details")}
       >
         <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-gray-950">Student details</h3>
+            <h3 className="text-base font-semibold text-gray-950">{t("Student details")}</h3>
             {studentName && <p className="truncate text-xs text-gray-500">{studentName}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-gray-400 hover:text-gray-700">
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded p-1 text-gray-400 hover:text-gray-700">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
@@ -106,10 +109,10 @@ export function StudentDetailsForm({
             <Loader2 className="h-5 w-5 animate-spin text-teal-600" aria-hidden="true" />
           </div>
         ) : error ? (
-          <p className="p-4 text-sm text-red-700">{error instanceof Error ? error.message : "Failed to load details."}</p>
+          <p className="p-4 text-sm text-red-700">{error instanceof Error ? t(error.message) : t("Failed to load details.")}</p>
         ) : activeDetails.length === 0 ? (
           <p className="p-4 text-sm text-gray-500">
-            No additional detail fields have been set up yet. A Program Manager can add them from the tracker.
+            {t("No additional detail fields have been set up yet. A Program Manager can add them from the tracker.")}
           </p>
         ) : (
           <>
@@ -128,11 +131,11 @@ export function StudentDetailsForm({
             </div>
             <div className="border-t border-gray-100 p-3">
               {formError && (
-                <p className="mb-2 rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{formError}</p>
+                <p className="mb-2 rounded-md border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{t(formError)}</p>
               )}
               {saved && !formError && (
                 <p className="mb-2 inline-flex items-center gap-1.5 rounded-md border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Saved.
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> {t("Saved.")}
                 </p>
               )}
               {!readOnly && <button
@@ -142,7 +145,7 @@ export function StudentDetailsForm({
                 className="inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
               >
                 {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-                Save details
+                {t("Save details")}
               </button>}
             </div>
           </>
@@ -163,6 +166,7 @@ function FieldInput({
   error?: string;
   onChange: (v: unknown) => void;
 }) {
+  const t = useT();
   const inputClass =
     "h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
   const errorClass = error ? " border-red-300 focus:border-red-500 focus:ring-red-100" : "";
@@ -173,7 +177,7 @@ function FieldInput({
         return (
           <label className="inline-flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-            Yes
+            {t("Yes")}
           </label>
         );
       case "number":
@@ -252,7 +256,7 @@ function FieldInput({
         {field.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
       </label>
       {control()}
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <p className="text-xs text-red-700">{t(error)}</p>}
     </div>
   );
 }

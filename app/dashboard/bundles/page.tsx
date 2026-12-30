@@ -8,8 +8,10 @@ import { type Bundle } from "@/lib/api";
 import { useBundles } from "@/lib/queries/bundles";
 import { withFrom } from "@/lib/nav";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
+import { useT } from "@/lib/i18n";
 
 export default function BundlesPage() {
+  const t = useT();
   const { isLoading } = useCurrentUser();
   const canCreate = usePermission(PERM.bundles.create);
 
@@ -23,11 +25,11 @@ export default function BundlesPage() {
       {/* ── Header ─────────────────────────────────────────────── */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "32px", gap: "16px" }}>
         <div>
-          <h1 style={{ ...heading, fontSize: "28px", margin: "4px 0 0" }}>Bundles</h1>
+          <h1 style={{ ...heading, fontSize: "28px", margin: "4px 0 0" }}>{t("Bundles")}</h1>
         </div>
         {canCreate && (
           <Link href="/dashboard/bundles/new" style={primaryBtn}>
-            + New Bundle
+            {t("+ New Bundle")}
           </Link>
         )}
       </div>
@@ -37,16 +39,16 @@ export default function BundlesPage() {
         <LoadingCard />
       ) : error ? (
         <div style={{ ...glassCard, background: "rgba(229,62,62,0.06)", borderColor: "rgba(229,62,62,0.2)" }}>
-          <p style={{ color: "#c53030", fontWeight: 600 }}>{error}</p>
+          <p style={{ color: "#c53030", fontWeight: 600 }}>{t(error)}</p>
         </div>
       ) : bundles.length === 0 ? (
         <div style={{ ...glassCard, textAlign: "center", padding: "48px 32px" }}>
           <p style={{ fontSize: "36px", marginBottom: "12px" }}>📦</p>
-          <p style={label}>No bundles yet</p>
-          <p style={{ ...sub, marginTop: "8px" }}>Create your first bundle to start grouping courses.</p>
+          <p style={label}>{t("No bundles yet")}</p>
+          <p style={{ ...sub, marginTop: "8px" }}>{t("Create your first bundle to start grouping courses.")}</p>
           {canCreate && (
             <Link href="/dashboard/bundles/new" style={{ ...primaryBtn, marginTop: "20px", display: "inline-block" }}>
-              + Create Bundle
+              {t("+ Create Bundle")}
             </Link>
           )}
         </div>
@@ -60,6 +62,7 @@ export default function BundlesPage() {
 }
 
 function BundleCard({ bundle }: { bundle: Bundle }) {
+  const t = useT();
   const currentUrl = useCurrentUrl();
   return (
     <Link href={withFrom(`/dashboard/bundles/${bundle.id}`, currentUrl)} style={{ textDecoration: "none" }}>
@@ -92,19 +95,19 @@ function BundleCard({ bundle }: { bundle: Bundle }) {
         )}
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <Chip icon="📚" value={bundle.course_count} label="course" />
-          <Chip icon="👤" value={bundle.student_count} label="student" />
+          <Chip icon="📚" text={t.n(bundle.course_count, "{count} course", "{count} courses")} />
+          <Chip icon="👤" text={t.n(bundle.student_count, "{count} student", "{count} students")} />
         </div>
 
         <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.35)", margin: "14px 0 0" }}>
-          Created {new Date(bundle.created_at).toLocaleDateString()}
+          {t("Created {date}", { date: new Date(bundle.created_at).toLocaleDateString(t.dateLocale()) })}
         </p>
       </div>
     </Link>
   );
 }
 
-function Chip({ icon, value, label }: { icon: string; value: number; label: string }) {
+function Chip({ icon, text }: { icon: string; text: string }) {
   return (
     <span style={{
       display: "inline-flex", alignItems: "center", gap: "5px",
@@ -112,16 +115,17 @@ function Chip({ icon, value, label }: { icon: string; value: number; label: stri
       background: "rgba(3,72,82,0.06)", fontSize: "12px",
       fontWeight: 600, color: "#034852",
     }}>
-      {icon} {value} {label}{value !== 1 ? "s" : ""}
+      {icon} {text}
     </span>
   );
 }
 
 function LoadingCard() {
+  const t = useT();
   return (
     <div style={{ ...glassCard, textAlign: "center" }}>
-      <p style={label}>Loading</p>
-      <p style={{ ...heading, marginTop: "12px", fontSize: "18px" }}>Fetching bundles…</p>
+      <p style={label}>{t("Loading")}</p>
+      <p style={{ ...heading, marginTop: "12px", fontSize: "18px" }}>{t("Fetching bundles…")}</p>
     </div>
   );
 }

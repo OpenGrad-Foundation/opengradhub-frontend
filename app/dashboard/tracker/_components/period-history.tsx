@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Check, ChevronDown, Loader2, TriangleAlert } from "lucide-react";
 import { useRecordPeriodHistory } from "@/lib/queries/tracker";
 import type { TrackerPeriodHistoryEntry } from "@/lib/tracker-api";
+import { useT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n/core";
 
 /**
  * Earlier occurrences of a recurring task, under the current one.
@@ -31,6 +33,7 @@ export function PeriodHistory({
    */
   studentId?: string;
 }) {
+  const t = useT();
   // Cursors the user has explicitly asked for; each renders one more page.
   const [cursors, setCursors] = useState<string[]>([]);
 
@@ -40,15 +43,15 @@ export function PeriodHistory({
   return (
     <div className="mt-3 border-t border-gray-100 pt-3">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-        Earlier periods
+        {t("Earlier periods")}
       </p>
 
       {first.isLoading ? (
         <p className="flex items-center gap-2 text-xs text-gray-500">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Loading…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> {t("Loading…")}
         </p>
       ) : !first.data || first.data.entries.length === 0 ? (
-        <p className="text-xs text-gray-400">No earlier occurrences yet.</p>
+        <p className="text-xs text-gray-400">{t("No earlier occurrences yet.")}</p>
       ) : (
         <ol className="flex flex-col gap-1.5">
           {first.data.entries.map((e) => (
@@ -75,11 +78,12 @@ export function PeriodHistory({
 function MorePage({ recordId, before, studentId }: {
   recordId: string; before: string; studentId?: string;
 }) {
+  const t = useT();
   const { data, isLoading } = useRecordPeriodHistory(recordId, true, before, undefined, studentId);
   if (isLoading) {
     return (
       <li className="flex items-center gap-2 text-xs text-gray-500">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Loading…
+        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> {t("Loading…")}
       </li>
     );
   }
@@ -109,6 +113,7 @@ function LoadMore({
   firstCursor: string | null;
   onLoad: (cursor: string) => void;
 }) {
+  const t = useT();
   const lastCursor = cursors.length ? cursors[cursors.length - 1] : null;
   const tail = useRecordPeriodHistory(
     recordId, Boolean(lastCursor), lastCursor ?? undefined, undefined, studentId,
@@ -121,16 +126,17 @@ function LoadMore({
       onClick={() => onLoad(next)}
       className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
     >
-      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> Show earlier periods
+      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> {t("Show earlier periods")}
     </button>
   );
 }
 
 function PeriodRow({ entry }: { entry: TrackerPeriodHistoryEntry }) {
+  const t = useT();
   const done = entry.lifecycle === "done";
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-gray-100 bg-white px-2.5 py-1.5">
-      <span className="text-xs font-medium text-gray-800">{formatPeriod(entry.period_key)}</span>
+      <span className="text-xs font-medium text-gray-800">{formatPeriod(entry.period_key, t)}</span>
 
       <span
         className={
@@ -140,24 +146,24 @@ function PeriodRow({ entry }: { entry: TrackerPeriodHistoryEntry }) {
       >
         {done ? (
           <>
-            <Check className="h-3 w-3" aria-hidden="true" /> Done
+            <Check className="h-3 w-3" aria-hidden="true" /> {t("Done")}
           </>
         ) : (
           <>
-            <TriangleAlert className="h-3 w-3" aria-hidden="true" /> Missed
+            <TriangleAlert className="h-3 w-3" aria-hidden="true" /> {t("Missed")}
           </>
         )}
       </span>
 
       {done && entry.updated_by_name && (
         <span className="text-xs text-gray-500">
-          by {entry.updated_by_name} · {formatWhen(entry.updated_at)}
+          {t("by {name}", { name: entry.updated_by_name })} · {formatWhen(entry.updated_at, t)}
         </span>
       )}
 
       {entry.geo && (
         <span className="text-xs text-gray-500">
-          {entry.geo.accepted ? "visit verified" : "visit not verified"} ·{" "}
+          {entry.geo.accepted ? t("visit verified") : t("visit not verified")} ·{" "}
           {Math.round(entry.geo.distance_m)} m
         </span>
       )}
@@ -166,7 +172,7 @@ function PeriodRow({ entry }: { entry: TrackerPeriodHistoryEntry }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={entry.geo.preview_url}
-          alt={`Visit photo for ${formatPeriod(entry.period_key)}`}
+          alt={t("Visit photo for {period}", { period: formatPeriod(entry.period_key, t) })}
           className="h-7 w-7 rounded border border-gray-200 object-cover"
         />
       )}
@@ -175,24 +181,24 @@ function PeriodRow({ entry }: { entry: TrackerPeriodHistoryEntry }) {
 }
 
 /** "2026-08-23" -> "23 Aug", "2026-W34" -> "Week 34", "2026-08" -> "Aug 2026". */
-function formatPeriod(key: string): string {
+function formatPeriod(key: string, t: Translate): string {
   const week = /^(\d{4})-W(\d{2})$/.exec(key);
-  if (week) return `Week ${Number(week[2])}, ${week[1]}`;
+  if (week) return t("Week {week}, {year}", { week: Number(week[2]), year: week[1] });
   const month = /^(\d{4})-(\d{2})$/.exec(key);
   if (month) {
     const d = new Date(Number(month[1]), Number(month[2]) - 1, 1);
-    return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+    return d.toLocaleDateString(t.dateLocale(), { month: "short", year: "numeric" });
   }
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
   if (day) {
     const d = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
-    return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    return d.toLocaleDateString(t.dateLocale(), { day: "numeric", month: "short" });
   }
   return key;
 }
 
-function formatWhen(value: string): string {
+function formatWhen(value: string, t: Translate): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return d.toLocaleDateString(t.dateLocale(), { day: "numeric", month: "short" });
 }

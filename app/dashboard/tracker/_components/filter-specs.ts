@@ -1,4 +1,5 @@
 import type { FilterDef } from "@/lib/filters";
+import { english, msg, type Translate } from "@/lib/i18n/core";
 import { fieldFilterDefs } from "@/lib/filters/field-spec";
 import type { PartnerFacets, TrackerFacets, TrackerField, TrackerGridRow, TrackerMyTask } from "@/lib/tracker-api";
 import { IN_CHARGE, ZONE } from "@/lib/labels";
@@ -14,9 +15,9 @@ import { TASK_STATE_META, TASK_STATE_ORDER } from "@/lib/tracker-status";
  */
 
 const PRIORITY_OPTIONS = [
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
+  { value: "high", label: msg("High") },
+  { value: "medium", label: msg("Medium") },
+  { value: "low", label: msg("Low") },
 ];
 
 const STATUS_OPTIONS = TASK_STATE_ORDER.map((s) => ({ value: s, label: TASK_STATE_META[s].label }));
@@ -29,11 +30,11 @@ const STATUS_OPTIONS = TASK_STATE_ORDER.map((s) => ({ value: s, label: TASK_STAT
  * one of these, so the control has to offer all five.
  */
 const PARTNER_STATUS_OPTIONS = [
-  { value: "done", label: "Done" },
-  { value: "in_progress", label: "In progress" },
-  { value: "not_started", label: "Not started" },
-  { value: "overdue", label: "Overdue" },
-  { value: "blocked", label: "Blocked" },
+  { value: "done", label: msg("Done") },
+  { value: "in_progress", label: msg("In progress") },
+  { value: "not_started", label: msg("Not started") },
+  { value: "overdue", label: msg("Overdue") },
+  { value: "blocked", label: msg("Blocked") },
 ];
 
 const EMPTY_FACETS: TrackerFacets = { states: [], zones: [], zms: [], incharges: [], schools: [] };
@@ -45,21 +46,21 @@ const EMPTY_FACETS: TrackerFacets = { states: [], zones: [], zms: [], incharges:
  */
 export function allTasksFilterSpec(facets: TrackerFacets = EMPTY_FACETS): FilterDef<never>[] {
   return [
-    { key: "q", urlKey: "q", apiKey: "q", label: "Search", kind: "text" },
-    { key: "priority", urlKey: "priority", apiKey: "priority", label: "Priority", kind: "select", options: PRIORITY_OPTIONS },
-    { key: "status", urlKey: "status", apiKey: "status", label: "Status", kind: "select", options: STATUS_OPTIONS },
-    { key: "state", urlKey: "state", apiKey: "state", label: "State", kind: "select", options: facets.states },
+    { key: "q", urlKey: "q", apiKey: "q", label: msg("Search"), kind: "text" },
+    { key: "priority", urlKey: "priority", apiKey: "priority", label: msg("Priority"), kind: "select", options: PRIORITY_OPTIONS },
+    { key: "status", urlKey: "status", apiKey: "status", label: msg("Status"), kind: "select", options: STATUS_OPTIONS },
+    { key: "state", urlKey: "state", apiKey: "state", label: msg("State"), kind: "select", options: facets.states },
     { key: "zone", urlKey: "zone", apiKey: "district", label: ZONE, kind: "select", options: facets.zones },
     {
-      key: "zm", urlKey: "zm", apiKey: "zmId", label: "Zonal Manager", kind: "select", options: facets.zms,
+      key: "zm", urlKey: "zm", apiKey: "zmId", label: msg("Zonal Manager"), kind: "select", options: facets.zms,
       // Only the returned scoped choices determine whether this filter is useful.
       visibleFor: () => facets.zms.length > 1,
     },
     { key: "incharge", urlKey: "incharge", apiKey: "fellowId", label: IN_CHARGE, kind: "select", options: facets.incharges },
-    { key: "school", urlKey: "school", apiKey: "schoolId", label: "School", kind: "select", options: facets.schools },
-    { key: "due", urlKey: "due", apiKey: "due", label: "Due", kind: "daterange" },
-    { key: "issued", urlKey: "issued", apiKey: "issued", label: "Issued", kind: "daterange" },
-    { key: "noproof", urlKey: "noproof", apiKey: "noProof", label: "Missing photo/location proof", kind: "toggle" },
+    { key: "school", urlKey: "school", apiKey: "schoolId", label: msg("School"), kind: "select", options: facets.schools },
+    { key: "due", urlKey: "due", apiKey: "due", label: msg("Due"), kind: "daterange" },
+    { key: "issued", urlKey: "issued", apiKey: "issued", label: msg("Issued"), kind: "daterange" },
+    { key: "noproof", urlKey: "noproof", apiKey: "noProof", label: msg("Missing photo/location proof"), kind: "toggle" },
   ];
 }
 
@@ -78,15 +79,15 @@ export function allTasksFilterSpec(facets: TrackerFacets = EMPTY_FACETS): Filter
 export function partnerFilterSpec(facets: PartnerFacets | undefined): FilterDef<never>[] {
   const f = facets ?? { programmes: [], states: [], zones: [], schools: [], periods: [] };
   return [
-    { key: "q", urlKey: "q", apiKey: "q", label: "Search", kind: "text" },
-    { key: "programme", urlKey: "programme", apiKey: "programmeId", label: "Programme", kind: "select", options: f.programmes },
-    { key: "status", urlKey: "status", apiKey: "status", label: "Status", kind: "select", options: PARTNER_STATUS_OPTIONS },
-    { key: "state", urlKey: "state", apiKey: "state", label: "State", kind: "select", options: f.states },
+    { key: "q", urlKey: "q", apiKey: "q", label: msg("Search"), kind: "text" },
+    { key: "programme", urlKey: "programme", apiKey: "programmeId", label: msg("Programme"), kind: "select", options: f.programmes },
+    { key: "status", urlKey: "status", apiKey: "status", label: msg("Status"), kind: "select", options: PARTNER_STATUS_OPTIONS },
+    { key: "state", urlKey: "state", apiKey: "state", label: msg("State"), kind: "select", options: f.states },
     { key: "zone", urlKey: "zone", apiKey: "district", label: ZONE, kind: "select", options: f.zones },
-    { key: "school", urlKey: "school", apiKey: "schoolId", label: "School", kind: "select", options: f.schools },
-    { key: "period", urlKey: "period", apiKey: "period", label: "Period", kind: "select", options: f.periods },
-    { key: "issued", urlKey: "issued", apiKey: "issued", label: "Issued", kind: "daterange" },
-    { key: "evidence", urlKey: "evidence", apiKey: "hasEvidence", label: "Has photo or location", kind: "toggle" },
+    { key: "school", urlKey: "school", apiKey: "schoolId", label: msg("School"), kind: "select", options: f.schools },
+    { key: "period", urlKey: "period", apiKey: "period", label: msg("Period"), kind: "select", options: f.periods },
+    { key: "issued", urlKey: "issued", apiKey: "issued", label: msg("Issued"), kind: "daterange" },
+    { key: "evidence", urlKey: "evidence", apiKey: "hasEvidence", label: msg("Has photo or location"), kind: "toggle" },
   ];
 }
 
@@ -102,15 +103,15 @@ export function partnerFilterSpec(facets: PartnerFacets | undefined): FilterDef<
  */
 export const myTasksRecordFilterSpec: FilterDef<TrackerMyTask>[] = [
   {
-    key: "school", urlKey: "school", apiKey: "schoolId", label: "School", kind: "select",
+    key: "school", urlKey: "school", apiKey: "schoolId", label: msg("School"), kind: "select",
     match: (task, value) => task.school_id === value,
   },
   {
-    key: "issued", urlKey: "issued", apiKey: "issued", label: "Issued", kind: "daterange",
+    key: "issued", urlKey: "issued", apiKey: "issued", label: msg("Issued"), kind: "daterange",
     match: (task, value) => withinDay(task.issued_at, value as { from?: string; to?: string }),
   },
   {
-    key: "noproof", urlKey: "noproof", apiKey: "noProof", label: "Missing photo/location proof", kind: "toggle",
+    key: "noproof", urlKey: "noproof", apiKey: "noProof", label: msg("Missing photo/location proof"), kind: "toggle",
     match: (task) =>
       (task.require_photo === true && task.has_photo_proof !== true)
       || (task.require_location === true && task.has_location_proof !== true),
@@ -126,17 +127,17 @@ export type GroupedTaskShape = {
 
 export const myTasksGroupFilterSpec: FilterDef<GroupedTaskShape>[] = [
   {
-    key: "priority", urlKey: "priority", apiKey: "priority", label: "Priority", kind: "select",
+    key: "priority", urlKey: "priority", apiKey: "priority", label: msg("Priority"), kind: "select",
     options: PRIORITY_OPTIONS,
     match: (task, value) => task.priority === value,
   },
   {
-    key: "status", urlKey: "status", apiKey: "status", label: "Status", kind: "select",
+    key: "status", urlKey: "status", apiKey: "status", label: msg("Status"), kind: "select",
     options: STATUS_OPTIONS,
     match: (task, value) => task.state === value,
   },
   {
-    key: "due", urlKey: "due", apiKey: "due", label: "Due", kind: "daterange",
+    key: "due", urlKey: "due", apiKey: "due", label: msg("Due"), kind: "daterange",
     match: (task, value) => {
       const { from, to } = value as { from?: string; to?: string };
       if (!task.deadline) return false;
@@ -164,6 +165,7 @@ export function gridFilterSpec(
   rows: TrackerGridRow[],
   columns: TrackerField[],
   template: { require_photo?: boolean; require_location?: boolean },
+  t: Translate = english,
 ): FilterDef<TrackerGridRow>[] {
   const options = (pick: (r: TrackerGridRow) => string | null | undefined,
                    labelOf: (r: TrackerGridRow) => string | null | undefined) => {
@@ -188,11 +190,11 @@ export function gridFilterSpec(
     {
       // No `match`: status is applied after the others, so the cards can count the
       // set the remaining filters admit.
-      key: "status", urlKey: "g.status", apiKey: "status", label: "Status", kind: "select",
+      key: "status", urlKey: "g.status", apiKey: "status", label: msg("Status"), kind: "select",
       options: STATUS_OPTIONS,
     },
     {
-      key: "q", urlKey: "g.q", apiKey: "q", label: "Search", kind: "text",
+      key: "q", urlKey: "g.q", apiKey: "q", label: msg("Search"), kind: "text",
       match: (row, value) => {
         const q = String(value).toLowerCase();
         return (row.target_name ?? "").toLowerCase().includes(q)
@@ -205,13 +207,13 @@ export function gridFilterSpec(
   // A control with one choice filters nothing, so it is not offered.
   if (schools.length > 1) {
     builtIns.push({
-      key: "school", urlKey: "g.school", apiKey: "schoolId", label: "School", kind: "select",
+      key: "school", urlKey: "g.school", apiKey: "schoolId", label: msg("School"), kind: "select",
       options: schools, match: (row, value) => row.school_id === value,
     });
   }
   if (states.length > 1) {
     builtIns.push({
-      key: "state", urlKey: "g.state", apiKey: "state", label: "State", kind: "select",
+      key: "state", urlKey: "g.state", apiKey: "state", label: msg("State"), kind: "select",
       options: states, match: (row, value) => row.state === value,
     });
   }
@@ -224,12 +226,12 @@ export function gridFilterSpec(
   if (wantsProof) {
     builtIns.push({
       key: "noproof", urlKey: "g.noproof", apiKey: "noProof",
-      label: "Missing photo/location proof", kind: "toggle",
+      label: msg("Missing photo/location proof"), kind: "toggle",
       match: (row) =>
         (template.require_photo === true && row.has_photo_proof !== true)
         || (template.require_location === true && row.has_location_proof !== true),
     });
   }
 
-  return [...builtIns, ...fieldFilterDefs(columns)];
+  return [...builtIns, ...fieldFilterDefs(columns, t)];
 }

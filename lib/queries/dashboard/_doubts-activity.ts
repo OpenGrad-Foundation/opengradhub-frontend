@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { qk } from "@/lib/queries/keys";
 import { apiFetch } from "@/lib/api";
 import type { FeedRow } from "@/lib/queries/dashboard/_shared";
+import { english, msg } from "@/lib/i18n/core";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
 // Thirty seconds, and refetch on focus.
@@ -50,15 +51,23 @@ export function useDoubtsActivity(role: Role, userId: string) {
       const doubts: DoubtRow[] = doubtsRes.ok ? await doubtsRes.json() : [];
       const anns: AnnouncementRow[] = annRes.ok ? await annRes.json() : [];
 
-      const doubtItems: FeedRow[] = (Array.isArray(doubts) ? doubts : []).map((d) => ({
-        ts: d.answered_at ?? d.created_at,
-        kind: "doubt" as const,
-        text:
+      const doubtItems: FeedRow[] = (Array.isArray(doubts) ? doubts : []).map((d) => {
+        // English stays in the cached data; the component translates the template.
+        const text =
           d.status === "ANSWERED"
-            ? `Answered: ${d.subject}`
-            : `New doubt${d.student_name ? ` from ${d.student_name}` : ""}: ${d.subject}`,
-        href: `/dashboard/doubts?focus=${d.id}`,
-      }));
+            ? msg("Answered: {subject}")
+            : d.student_name
+              ? msg("New doubt from {name}: {subject}")
+              : msg("New doubt: {subject}");
+        const params = { subject: d.subject, name: d.student_name ?? "" };
+        return {
+          ts: d.answered_at ?? d.created_at,
+          kind: "doubt" as const,
+          text: english(text, params),
+          href: `/dashboard/doubts?focus=${d.id}`,
+          tpl: { text, params },
+        };
+      });
 
       const annItems: FeedRow[] = (Array.isArray(anns) ? anns : []).map((a) => ({
         ts: a.created_at,

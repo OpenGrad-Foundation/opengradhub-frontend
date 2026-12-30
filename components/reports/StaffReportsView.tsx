@@ -21,6 +21,8 @@ import {
 } from "@/lib/api";
 import { useReportHistory } from "@/lib/queries/reports";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ─── Fellow dashboard ─────────────────────────────────────────────────────────
 // Lists the students in the fellow's scope (the visible set is derived
@@ -58,9 +60,9 @@ function openPdf({ blob, filename }: StudentReportPdf) {
 }
 
 const STATE_OPTIONS = [
-  { value: "KERALA", label: "Kerala" },
-  { value: "KARNATAKA", label: "Karnataka" },
-  { value: "TAMIL_NADU", label: "Tamil Nadu" },
+  { value: "KERALA", label: "Kerala" }, // i18n-ignore
+  { value: "KARNATAKA", label: "Karnataka" }, // i18n-ignore
+  { value: "TAMIL_NADU", label: "Tamil Nadu" }, // i18n-ignore
 ];
 
 function buildYearOptions(): number[] {
@@ -72,6 +74,7 @@ function buildYearOptions(): number[] {
 }
 
 export function StaffReportsView() {
+  const t = useT();
   const [schools, setSchools] = useState<AnalyticsSchool[]>([]);
   const [schoolId, setSchoolId] = useState<string>("");
   const [students, setStudents] = useState<AnalyticsStudent[]>([]);
@@ -103,16 +106,16 @@ export function StaffReportsView() {
         setSchools(rows);
       })
       .catch((e) =>
-        setError(e instanceof Error ? e.message : "Failed to load schools."),
+        setError(e instanceof Error ? e.message : msg("Failed to load schools.")),
       );
   }, []);
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setDebouncedSearch(search);
       setPage(0);
     }, 300);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [search]);
 
   // Load students for the selected school and filters.
@@ -142,7 +145,7 @@ export function StaffReportsView() {
       })
       .catch((e) => {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load students.");
+          setError(e instanceof Error ? e.message : msg("Failed to load students."));
         }
       })
       .finally(() => {
@@ -192,7 +195,7 @@ export function StaffReportsView() {
 
   async function handleBulkDownload() {
     if (total === 0) {
-      setBulkError("No students match the selected filters.");
+      setBulkError(msg("No students match the selected filters."));
       return;
     }
     setBulkBusy(true);
@@ -219,14 +222,14 @@ export function StaffReportsView() {
         setBulkPercent(next.percent);
         if (next.status === "done") break;
         if (next.status === "error") {
-          throw new Error(next.error ?? "Bulk job failed.");
+          throw new Error(next.error ?? msg("Bulk job failed."));
         }
       }
 
       openPdf(await downloadBulkReport(jobId));
-      showToast("Bulk report ZIP downloaded.");
+      showToast(t("Bulk report ZIP downloaded."));
     } catch (e) {
-      setBulkError(e instanceof Error ? e.message : "Bulk download failed.");
+      setBulkError(e instanceof Error ? e.message : msg("Bulk download failed."));
     } finally {
       setBulkBusy(false);
     }
@@ -236,14 +239,14 @@ export function StaffReportsView() {
     <div style={{ maxWidth: "1000px", margin: "0 auto" }}>
       <div style={{ marginBottom: "24px" }}>
         <h1 style={{ ...titleStyle, fontSize: "28px", margin: "4px 0 0" }}>
-          Student Reports
+          {t("Student Reports")}
         </h1>
       </div>
 
       {schools.length > 0 && (
         <div style={{ marginBottom: "20px", display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
           <label style={{ ...subtitleStyle, fontSize: "13px" }}>
-            School
+            {t("School")}
             <select
               value={schoolId}
               onChange={(e) => {
@@ -252,7 +255,7 @@ export function StaffReportsView() {
               }}
               style={{ ...inputStyle, marginLeft: "10px" }}
             >
-              <option value="">All schools</option>
+              <option value="">{t("All schools")}</option>
               {schools.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -261,7 +264,7 @@ export function StaffReportsView() {
             </select>
           </label>
           <label style={{ ...subtitleStyle, fontSize: "13px" }}>
-            State
+            {t("State")}
             <select
               value={state}
               onChange={(e) => {
@@ -270,14 +273,14 @@ export function StaffReportsView() {
               }}
               style={{ ...inputStyle, marginLeft: "10px" }}
             >
-              <option value="">All states</option>
+              <option value="">{t("All states")}</option>
               {STATE_OPTIONS.map((s) => (
                 <option key={s.value} value={s.value}>{s.label}</option>
               ))}
             </select>
           </label>
           <label style={{ ...subtitleStyle, fontSize: "13px" }}>
-            Year
+            {t("Year")}
             <select
               value={year}
               onChange={(e) => {
@@ -286,7 +289,7 @@ export function StaffReportsView() {
               }}
               style={{ ...inputStyle, marginLeft: "10px" }}
             >
-              <option value="">All years</option>
+              <option value="">{t("All years")}</option>
               {yearOptions.map((y) => (
                 <option key={y} value={String(y)}>{y}</option>
               ))}
@@ -295,19 +298,19 @@ export function StaffReportsView() {
         </div>
       )}
 
-      {error && <div style={errorBanner}>{error}</div>}
+      {error && <div style={errorBanner}>{t(error)}</div>}
 
       <div style={{ ...tableCard, padding: "16px 20px", marginBottom: "16px" }}>
-        <p style={{ ...labelStyle, margin: "0 0 8px" }}>Bulk download</p>
+        <p style={{ ...labelStyle, margin: "0 0 8px" }}>{t("Bulk download")}</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
           <select
             value={bulkScope}
             onChange={(e) => setBulkScope(e.target.value as "monthly" | "course" | "full")}
             style={inputStyle}
           >
-            <option value="monthly">Monthly</option>
-            <option value="course">By course</option>
-            <option value="full">Full report</option>
+            <option value="monthly">{t("Monthly")}</option>
+            <option value="course">{t("By course")}</option>
+            <option value="full">{t("Full report")}</option>
           </select>
           {bulkScope === "course" && (
             <select
@@ -315,7 +318,7 @@ export function StaffReportsView() {
               onChange={(e) => setBulkCourseId(e.target.value)}
               style={inputStyle}
             >
-              <option value="">Select a course…</option>
+              <option value="">{t("Select a course…")}</option>
               {bulkCourses.map((course) => (
                 <option key={course.id} value={course.id}>
                   {course.title}
@@ -335,7 +338,7 @@ export function StaffReportsView() {
               opacity: bulkBusy || total === 0 || (bulkScope === "course" && !bulkCourseId) ? 0.6 : 1,
             }}
           >
-            {bulkBusy ? `Preparing… ${bulkPercent}%` : "Download all (ZIP)"}
+            {bulkBusy ? t("Preparing… {percent}%", { percent: bulkPercent }) : t("Download all (ZIP)")}
           </button>
         </div>
         {bulkBusy && (
@@ -343,13 +346,13 @@ export function StaffReportsView() {
             <div style={{ width: `${bulkPercent}%`, height: "100%", background: BRAND.green, borderRadius: "3px", transition: "width 0.3s" }} />
           </div>
         )}
-        {bulkError && <p style={{ ...subtitleStyle, color: "#c53030", margin: "8px 0 0" }}>{bulkError}</p>}
+        {bulkError && <p style={{ ...subtitleStyle, color: "#c53030", margin: "8px 0 0" }}>{t(bulkError)}</p>}
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "16px", alignItems: "center" }}>
         <input
           type="text"
-          placeholder="Search name or email…"
+          placeholder={t("Search name or email…")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ ...inputStyle, minWidth: "220px", flex: "1 1 auto" }}
@@ -361,12 +364,12 @@ export function StaffReportsView() {
             setPage(0);
           }}
           style={inputStyle}
-          aria-label="Batch"
-          title="Batch (UG / PG)"
+          aria-label={t("Batch")}
+          title={t("Batch (UG / PG)")}
         >
-          <option value="">All batches</option>
+          <option value="">{t("All batches")}</option>
           {PROGRAMME_KINDS.map((k) => (
-            <option key={k.value} value={k.value}>{k.label}</option>
+            <option key={k.value} value={k.value}>{t(k.label)}</option>
           ))}
         </select>
         <select
@@ -377,31 +380,31 @@ export function StaffReportsView() {
           }}
           style={inputStyle}
         >
-          <option value="">All statuses</option>
-          <option value="ACTIVE">Active</option>
-          <option value="INACTIVE">Inactive</option>
+          <option value="">{t("All statuses")}</option>
+          <option value="ACTIVE">{t("Active")}</option>
+          <option value="INACTIVE">{t("Inactive")}</option>
         </select>
       </div>
 
       <div style={tableCard}>
         {loading ? (
           <p style={{ ...subtitleStyle, padding: "24px", textAlign: "center" }}>
-            Loading students…
+            {t("Loading students…")}
           </p>
         ) : students.length === 0 ? (
           <p style={{ ...subtitleStyle, padding: "24px", textAlign: "center" }}>
-            No students found.
+            {t("No students found.")}
           </p>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={tableStyle}>
               <thead>
                 <tr style={tableHeaderRow}>
-                  <th style={headerCellStyle}>Name</th>
-                  <th style={headerCellStyle}>Email</th>
-                  <th style={headerCellStyle}>Programme</th>
+                  <th style={headerCellStyle}>{t("Name")}</th>
+                  <th style={headerCellStyle}>{t("Email")}</th>
+                  <th style={headerCellStyle}>{t("Programme")}</th>
                   <th style={{ ...headerCellStyle, textAlign: "right" }}>
-                    Reports
+                    {t("Reports")}
                   </th>
                 </tr>
               </thead>
@@ -439,10 +442,10 @@ export function StaffReportsView() {
           onClick={() => setPage((p) => Math.max(0, p - 1))}
           style={{ ...inputStyle, cursor: page <= 0 ? "not-allowed" : "pointer", opacity: page <= 0 ? 0.5 : 1 }}
         >
-          ← Prev
+          {t("← Prev")}
         </button>
         <span style={{ ...subtitleStyle, fontSize: "13px" }}>
-          Page {page + 1} of {pageCount} · {total} students
+          {t("Page {page} of {pages} · {total} students", { page: page + 1, pages: pageCount, total })}
         </span>
         <button
           type="button"
@@ -450,7 +453,7 @@ export function StaffReportsView() {
           onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
           style={{ ...inputStyle, cursor: page + 1 >= pageCount ? "not-allowed" : "pointer", opacity: page + 1 >= pageCount ? 0.5 : 1 }}
         >
-          Next →
+          {t("Next →")}
         </button>
       </div>
 
@@ -470,6 +473,7 @@ function StudentReportsMenu({
   studentName: string;
   onToast: (message: string) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [courses, setCourses] = useState<StudentCourse[] | null>(null);
@@ -488,7 +492,7 @@ function StudentReportsMenu({
   const testsError = testsIsError
     ? testsErrorObj instanceof Error
       ? testsErrorObj.message
-      : "Failed to load quizzes."
+      : msg("Failed to load quizzes.")
     : null;
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -545,7 +549,7 @@ function StudentReportsMenu({
       .catch((e) => {
         setCourses([]);
         setCoursesError(
-          e instanceof Error ? e.message : "Failed to load courses.",
+          e instanceof Error ? e.message : msg("Failed to load courses."),
         );
       });
   }, [open, courses, studentId]);
@@ -554,11 +558,11 @@ function StudentReportsMenu({
     setBusy(true);
     try {
       openPdf(await downloadStudentCourseReportPdf(studentId, courseId));
-      onToast(`Course report opened for ${studentName}.`);
+      onToast(t("Course report opened for {name}.", { name: studentName }));
       setOpen(false);
     } catch (e) {
       onToast(
-        e instanceof Error ? e.message : "Failed to download course report.",
+        e instanceof Error ? t(e.message) : t("Failed to download course report."),
       );
     } finally {
       setBusy(false);
@@ -569,11 +573,11 @@ function StudentReportsMenu({
     setBusy(true);
     try {
       openPdf(await downloadStudentTestReportPdf(studentId, quizId));
-      onToast(`Quiz report opened: ${quizTitle}.`);
+      onToast(t("Quiz report opened: {title}.", { title: quizTitle }));
       setOpen(false);
     } catch (e) {
       onToast(
-        e instanceof Error ? e.message : "Failed to download quiz report.",
+        e instanceof Error ? t(e.message) : t("Failed to download quiz report."),
       );
     } finally {
       setBusy(false);
@@ -584,11 +588,11 @@ function StudentReportsMenu({
     setBusy(true);
     try {
       openPdf(await downloadStudentMonthlyReportPdf(studentId));
-      onToast(`Monthly report opened for ${studentName}.`);
+      onToast(t("Monthly report opened for {name}.", { name: studentName }));
       setOpen(false);
     } catch (e) {
       onToast(
-        e instanceof Error ? e.message : "Failed to download monthly report.",
+        e instanceof Error ? t(e.message) : t("Failed to download monthly report."),
       );
     } finally {
       setBusy(false);
@@ -598,13 +602,13 @@ function StudentReportsMenu({
   async function handleFullReport() {
     setBusy(true);
     try {
-      onToast(`Preparing full report for ${studentName}…`);
+      onToast(t("Preparing full report for {name}…", { name: studentName }));
       openPdf(await downloadStudentFullReportPdf(studentId));
-      onToast(`Full report opened for ${studentName}.`);
+      onToast(t("Full report opened for {name}.", { name: studentName }));
       setOpen(false);
     } catch (e) {
       onToast(
-        e instanceof Error ? e.message : "Failed to download full report.",
+        e instanceof Error ? t(e.message) : t("Failed to download full report."),
       );
     } finally {
       setBusy(false);
@@ -624,7 +628,7 @@ function StudentReportsMenu({
           opacity: busy ? 0.6 : 1,
         }}
       >
-        {busy ? "Preparing…" : "Reports ▾"}
+        {busy ? t("Preparing…") : t("Reports ▾")}
       </button>
 
       {open && panelPos !== null && typeof document !== "undefined"
@@ -641,12 +645,12 @@ function StudentReportsMenu({
             zIndex: 1000,
           }}
         >
-          <p style={menuSectionLabel}>Course report</p>
+          <p style={menuSectionLabel}>{t("Course report")}</p>
           {courses === null ? (
-            <p style={menuHint}>Loading courses…</p>
+            <p style={menuHint}>{t("Loading courses…")}</p>
           ) : courses.length === 0 ? (
             <p style={menuHint}>
-              {coursesError ?? "No enrolled courses."}
+              {coursesError ? t(coursesError) : t("No enrolled courses.")}
             </p>
           ) : (
             courses.map((course) => (
@@ -664,24 +668,24 @@ function StudentReportsMenu({
 
           <div style={menuDivider} />
 
-          <p style={menuSectionLabel}>Quiz report</p>
+          <p style={menuSectionLabel}>{t("Quiz report")}</p>
           {testsError ? (
-            <p style={menuHint}>{testsError}</p>
+            <p style={menuHint}>{t(testsError)}</p>
           ) : tests === null ? (
-            <p style={menuHint}>Loading quizzes…</p>
+            <p style={menuHint}>{t("Loading quizzes…")}</p>
           ) : tests.length === 0 ? (
-            <p style={menuHint}>No completed quizzes yet.</p>
+            <p style={menuHint}>{t("No completed quizzes yet.")}</p>
           ) : (
-            tests.map((t) => (
+            tests.map((test) => (
               <button
-                key={t.attempt_id}
+                key={test.attempt_id}
                 type="button"
-                onClick={() => handleTestReport(t.quiz_id, t.quiz_title)}
+                onClick={() => handleTestReport(test.quiz_id, test.quiz_title)}
                 disabled={busy}
                 style={menuItemStyle}
               >
-                {t.quiz_title} ·{" "}
-                {new Date(t.submitted_at).toLocaleDateString("en-IN", {
+                {test.quiz_title} ·{" "}
+                {new Date(test.submitted_at).toLocaleDateString(t.dateLocale("en-IN"), {
                   day: "numeric",
                   month: "short",
                 })}
@@ -697,7 +701,7 @@ function StudentReportsMenu({
             disabled={busy}
             style={{ ...menuItemStyle, fontWeight: 600 }}
           >
-            Download monthly report
+            {t("Download monthly report")}
           </button>
           <button
             type="button"
@@ -705,7 +709,7 @@ function StudentReportsMenu({
             disabled={busy}
             style={{ ...menuItemStyle, fontWeight: 600 }}
           >
-            Download full report
+            {t("Download full report")}
           </button>
         </div>,
         document.body,

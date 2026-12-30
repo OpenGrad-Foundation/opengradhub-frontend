@@ -33,10 +33,13 @@ import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import { Tabs, type TabDef } from "@/app/dashboard/_components/Tabs";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function BundleDetailPage() {
+  const t = useT();
   const { id: bundleId } = useParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -67,7 +70,7 @@ export default function BundleDetailPage() {
       const b = await getBundleById(bundleId);
       setBundle(b);
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Failed to load bundle.");
+      setGlobalError(e instanceof Error ? e.message : msg("Failed to load bundle."));
     }
   }, [bundleId]);
 
@@ -80,7 +83,7 @@ export default function BundleDetailPage() {
   const handleDelete = useCallback(async () => {
     if (!bundle) return;
     const ok = window.confirm(
-      `Delete bundle "${bundle.name}"? This removes the bundle and its course/quiz groupings. Students keep access to courses they were already enrolled in. This cannot be undone.`,
+      t("Delete bundle \"{name}\"? This removes the bundle and its course/quiz groupings. Students keep access to courses they were already enrolled in. This cannot be undone.", { name: bundle.name }),
     );
     if (!ok) return;
     setDeleting(true);
@@ -92,26 +95,26 @@ export default function BundleDetailPage() {
       await queryClient.invalidateQueries({ queryKey: ["og", "bundles"] });
       router.push("/dashboard/bundles");
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Failed to delete bundle.");
+      setGlobalError(e instanceof Error ? e.message : msg("Failed to delete bundle."));
       setDeleting(false);
     }
-  }, [bundle, bundleId, queryClient, router]);
+  }, [bundle, bundleId, queryClient, router, t]);
 
   if (userLoading || loading) return <Shell><LoadingCard /></Shell>;
   if (!has(PERM.bundles.edit)) {
     return (
       <Shell>
         <div style={glassCard}>
-          <p style={labelSt}>Access Denied</p>
+          <p style={labelSt}>{t("Access Denied")}</p>
           <p style={{ ...headingSt, marginTop: "12px", fontSize: "18px" }}>
-            Only Super Admins and Program Managers can manage bundles.
+            {t("Only Super Admins and Program Managers can manage bundles.")}
           </p>
         </div>
       </Shell>
     );
   }
   if (!bundle) {
-    return <Shell><div style={glassCard}><p style={{ color: "#e53e3e", fontWeight: 600 }}>{globalError ?? "Bundle not found."}</p></div></Shell>;
+    return <Shell><div style={glassCard}><p style={{ color: "#e53e3e", fontWeight: 600 }}>{t(globalError ?? "Bundle not found.")}</p></div></Shell>;
   }
 
   // Panels are declared up front so the conditional Settings tab stays typed;
@@ -119,13 +122,13 @@ export default function BundleDetailPage() {
   const tabs: TabDef[] = [
     {
       key: "courses",
-      label: "Courses",
+      label: t("Courses"),
       panel: (
         <Section
-          title="Courses in this Bundle"
+          title={t("Courses in this Bundle")}
           action={
             <button onClick={() => setAddCourseOpen(true)} style={primaryBtn}>
-              + Add Course
+              {t("+ Add Course")}
             </button>
           }
         >
@@ -142,13 +145,13 @@ export default function BundleDetailPage() {
     },
     {
       key: "students",
-      label: "Students",
+      label: t("Students"),
       panel: (
         <Section
-          title="Students Enrolled"
+          title={t("Students Enrolled")}
           action={
             <button onClick={() => setAssignStudentOpen(true)} style={primaryBtn}>
-              + Assign to Student
+              {t("+ Assign to Student")}
             </button>
           }
         >
@@ -163,13 +166,13 @@ export default function BundleDetailPage() {
     },
     {
       key: "quizzes",
-      label: "Quizzes",
+      label: t("Quizzes"),
       panel: (
         <Section
-          title="Quizzes in this Bundle"
+          title={t("Quizzes in this Bundle")}
           action={
             <button onClick={() => setAddTestOpen(true)} style={primaryBtn}>
-              + Add Quiz
+              {t("+ Add Quiz")}
             </button>
           }
         >
@@ -187,16 +190,14 @@ export default function BundleDetailPage() {
   if (has(PERM.bundles.delete)) {
     tabs.push({
       key: "settings",
-      label: "Settings",
+      label: t("Settings"),
       panel: (
-        <Section title="Danger Zone">
+        <Section title={t("Danger Zone")}>
           <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)", margin: "0 0 16px" }}>
-            Deleting a bundle removes it and its course/quiz groupings, and drops it from
-            every batch that holds it. Students keep access to courses they were already
-            enrolled in. This cannot be undone.
+            {t("Deleting a bundle removes it and its course/quiz groupings, and drops it from every batch that holds it. Students keep access to courses they were already enrolled in. This cannot be undone.")}
           </p>
           <button onClick={handleDelete} disabled={deleting} style={{ ...dangerBtn, opacity: deleting ? 0.6 : 1 }}>
-            {deleting ? "Deleting…" : "Delete Bundle"}
+            {deleting ? t("Deleting…") : t("Delete Bundle")}
           </button>
         </Section>
       ),
@@ -207,26 +208,26 @@ export default function BundleDetailPage() {
     <Shell>
       {/* ── Header ───────────────────────────────────────────── */}
       <BackLink fallback="/dashboard/bundles" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>
-        ← Back to Bundles
+        {t("← Back to Bundles")}
       </BackLink>
       <div style={{ margin: "16px 0 28px", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "16px" }}>
         <div>
-          <p style={labelSt}>Bundle</p>
+          <p style={labelSt}>{t("Bundle")}</p>
           <h1 style={{ ...headingSt, fontSize: "26px", margin: "4px 0 0" }}>{bundle.name}</h1>
           {bundle.description && (
             <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.6)", marginTop: "6px" }}>{bundle.description}</p>
           )}
           <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-            <Chip icon="📚" value={bundle.courses.length} label="course" />
-            <Chip icon="👤" value={bundle.enrolled_students.length} label="student" />
-            <Chip icon="📝" value={bundle.tests.length} label="quiz" />
+            <Chip icon="📚" text={t.n(bundle.courses.length, "{count} course", "{count} courses")} />
+            <Chip icon="👤" text={t.n(bundle.enrolled_students.length, "{count} student", "{count} students")} />
+            <Chip icon="📝" text={t.n(bundle.tests.length, "{count} quiz", "{count} quizzes")} />
           </div>
         </div>
       </div>
 
-      {globalError && <div style={{ ...errorBox, marginBottom: "20px" }}>{globalError}</div>}
+      {globalError && <div style={{ ...errorBox, marginBottom: "20px" }}>{t(globalError)}</div>}
 
-      <Tabs tabs={tabs} ariaLabel="Bundle sections" />
+      <Tabs tabs={tabs} ariaLabel={t("Bundle sections")} />
 
       {/* ── Modals ───────────────────────────────────────────── */}
       {addCourseOpen && (
@@ -251,7 +252,7 @@ export default function BundleDetailPage() {
       {addTestOpen && (
         <AddTestModal
           bundleId={bundleId}
-          existingTestIds={bundle.tests.map((t) => t.id)}
+          existingTestIds={bundle.tests.map((x) => x.id)}
           onClose={() => setAddTestOpen(false)}
           onAdded={(msg) => { setAddTestOpen(false); void reload(); showToast(msg); }}
         />
@@ -287,6 +288,7 @@ function CourseList({
   onReordered: () => void;
   setGlobalError: (e: string | null) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [localCourses, setLocalCourses] = useState(courses);
   const dragIdx = useRef<number | null>(null);
@@ -308,13 +310,13 @@ function CourseList({
       invalidate('bundles');
       onReordered();
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Reorder failed.");
+      setGlobalError(e instanceof Error ? e.message : msg("Reorder failed."));
       setLocalCourses(courses);
     }
   }
 
   async function handleRemove(courseId: string, title: string) {
-    if (!confirm(`Remove "${title}" from this bundle?\n\nStudents already enrolled will keep their individual course access.`)) return;
+    if (!confirm(t("Remove \"{title}\" from this bundle?\n\nStudents already enrolled will keep their individual course access.", { title }))) return;
     try {
       await removeCourseFromBundle(bundleId, courseId);
       // Enrolments survive by design, but batches reaching this course only via
@@ -322,14 +324,14 @@ function CourseList({
       invalidate('bundles', 'batches');
       onRemoved();
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Failed to remove course.");
+      setGlobalError(e instanceof Error ? e.message : msg("Failed to remove course."));
     }
   }
 
   if (localCourses.length === 0) {
     return (
       <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.45)", padding: "16px 0" }}>
-        No courses yet. Click &quot;+ Add Course&quot; to get started.
+        {t("No courses yet. Click \"+ Add Course\" to get started.")}
       </p>
     );
   }
@@ -364,7 +366,7 @@ function CourseList({
             </p>
             <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
               {course.programme_type}
-              {studentCount > 0 && <span style={{ marginLeft: "8px", color: "#0abe62" }}>✓ {studentCount} student{studentCount !== 1 ? "s" : ""} enrolled</span>}
+              {studentCount > 0 && <span style={{ marginLeft: "8px", color: "#0abe62" }}>✓ {t.n(studentCount, "{count} student enrolled", "{count} students enrolled")}</span>}
             </p>
           </div>
           <span style={{
@@ -372,12 +374,12 @@ function CourseList({
             background: course.status === "ACTIVE" ? "rgba(10,190,98,0.1)" : "rgba(255,222,0,0.2)",
             color: course.status === "ACTIVE" ? "#0abe62" : "#956f00",
           }}>
-            {course.status}
+            {t(course.status)}
           </span>
           <button
             onClick={() => void handleRemove(course.id, course.title)}
             style={{ background: "none", border: "none", fontSize: "14px", color: "rgba(229,62,62,0.6)", cursor: "pointer", padding: "4px 6px", borderRadius: "8px", flexShrink: 0 }}
-            title="Remove from bundle"
+            title={t("Remove from bundle")}
           >
             ✕
           </button>
@@ -397,22 +399,23 @@ function StudentTable({
   onRemoved: () => void;
   setGlobalError: (e: string | null) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   async function handleRemove(studentId: string, studentName: string) {
-    if (!confirm(`Remove ${studentName} from this bundle? They will lose access to courses not assigned elsewhere.`)) return;
+    if (!confirm(t("Remove {name} from this bundle? They will lose access to courses not assigned elsewhere.", { name: studentName }))) return;
     try {
       await removeStudentFromBundle(bundleId, studentId);
       invalidate('bundles', 'enrolment');
       onRemoved();
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Failed to remove student.");
+      setGlobalError(e instanceof Error ? e.message : msg("Failed to remove student."));
     }
   }
 
   if (students.length === 0) {
     return (
       <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.45)", padding: "16px 0" }}>
-        No students enrolled yet. Click &quot;+ Assign to Student&quot; to add one.
+        {t("No students enrolled yet. Click \"+ Assign to Student\" to add one.")}
       </p>
     );
   }
@@ -421,7 +424,7 @@ function StudentTable({
       <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "13px" }}>
         <thead>
           <tr style={{ background: "rgba(32,147,121,0.04)", borderBottom: "1px solid rgba(3,72,82,0.08)" }}>
-            {["Name", "Roll Number", "Email", "Enrolled", ""].map((h) => (
+            {[t("Name"), t("Roll Number"), t("Email"), t("Enrolled"), ""].map((h) => (
               <th key={h} style={{ padding: "11px 16px", textAlign: "left", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#209379" }}>{h}</th>
             ))}
           </tr>
@@ -433,28 +436,28 @@ function StudentTable({
                 <strong style={{ color: "#034852" }}>{s.name}</strong>
                 {s.via_batch_name && (
                   <span style={{ marginLeft: "8px", padding: "2px 8px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, background: "rgba(3,72,82,0.07)", color: "rgba(3,72,82,0.65)" }}>
-                    via {s.via_batch_name}
+                    {t("via {name}", { name: s.via_batch_name })}
                   </span>
                 )}
               </td>
               <td style={tdSt}>{s.roll_number ?? "—"}</td>
               <td style={tdSt}>{s.email || "—"}</td>
-              <td style={tdSt}>{new Date(s.enrolled_at).toLocaleDateString()}</td>
+              <td style={tdSt}>{new Date(s.enrolled_at).toLocaleDateString(t.dateLocale())}</td>
               <td style={{ ...tdSt, textAlign: "right" }}>
                 {s.via_batch_name ? (
                   <span
                     style={{ fontSize: "11px", color: "rgba(3,72,82,0.45)", fontWeight: 600 }}
-                    title="Granted via a batch — remove the student or bundle from the batch instead"
+                    title={t("Granted via a batch — remove the student or bundle from the batch instead")}
                   >
-                    Managed by batch
+                    {t("Managed by batch")}
                   </span>
                 ) : (
                   <button
                     onClick={() => void handleRemove(s.id, s.name)}
                     style={{ background: "none", border: "none", fontSize: "12px", color: "rgba(229,62,62,0.7)", cursor: "pointer", padding: "4px 8px", borderRadius: "8px", fontFamily: "var(--font-body)", fontWeight: 600 }}
-                    title={`Remove ${s.name} from bundle`}
+                    title={t("Remove {name} from bundle", { name: s.name })}
                   >
-                    Remove
+                    {t("Remove")}
                   </button>
                 )}
               </td>
@@ -477,6 +480,7 @@ function AddCourseModal({
   onClose: () => void;
   onAdded: (msg: string) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [allCourses,    setAllCourses]    = useState<Course[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
@@ -526,7 +530,7 @@ function AddCourseModal({
     try {
       for (let i = 0; i < courseList.length; i++) {
         const c = courseList[i];
-        setProgress(`Adding ${i + 1} of ${courseList.length}…`);
+        setProgress(t("Adding {i} of {n}…", { i: i + 1, n: courseList.length }));
         const result = await addCourseToBundle(bundleId, c.id);
         totalStudentsEnrolled += result.students_enrolled;
       }
@@ -534,13 +538,18 @@ function AddCourseModal({
       // the course joins the derived course list of every batch holding this
       // bundle — so the student/course views and batch views both go stale.
       invalidate('bundles', 'enrolment', 'batches');
-      const noun = courseList.length === 1 ? `"${courseList[0].title}"` : `${courseList.length} courses`;
+      const single = courseList.length === 1;
+      const first = courseList[0].title;
       const msg = totalStudentsEnrolled > 0
-        ? `${noun} added and ${totalStudentsEnrolled} student${totalStudentsEnrolled !== 1 ? "s" : ""} enrolled.`
-        : `${noun} added to bundle.`;
+        ? single
+          ? t.n(totalStudentsEnrolled, "\"{title}\" added and {count} student enrolled.", "\"{title}\" added and {count} students enrolled.", { title: first })
+          : t.n(totalStudentsEnrolled, "{courses} courses added and {count} student enrolled.", "{courses} courses added and {count} students enrolled.", { courses: courseList.length })
+        : single
+          ? t("\"{title}\" added to bundle.", { title: first })
+          : t("{count} courses added to bundle.", { count: courseList.length });
       onAdded(msg);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to add course.");
+      setError(e instanceof Error ? e.message : msg("Failed to add course."));
       setConfirming(false);
     } finally {
       setSubmitting(false);
@@ -549,20 +558,22 @@ function AddCourseModal({
   }
 
   return (
-    <Modal onClose={!submitting ? onClose : undefined} title="Add Courses to Bundle">
+    <Modal onClose={!submitting ? onClose : undefined} title={t("Add Courses to Bundle")}>
       {confirming ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div style={{ background: "rgba(255,222,0,0.1)", border: "1px solid rgba(255,222,0,0.4)", borderRadius: "12px", padding: "16px" }}>
             <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "#7a5f00" }}>
-              ⚠️ Adding {nSelected === 1 ? "this course" : `these ${nSelected} courses`} will automatically enrol{" "}
-              <strong>{enrolledStudentCount} existing student{enrolledStudentCount !== 1 ? "s" : ""}</strong>. Continue?
+              {t.rich("⚠️ Adding {what} will automatically enrol {students}. Continue?", {
+                what: nSelected === 1 ? t("this course") : t("these {n} courses", { n: nSelected }),
+                students: <strong>{t.n(enrolledStudentCount, "{count} existing student", "{count} existing students")}</strong>,
+              })}
             </p>
           </div>
-          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{error}</p>}
+          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{t(error)}</p>}
           <div style={{ display: "flex", gap: "10px" }}>
-            <button onClick={() => setConfirming(false)} style={ghostBtnSm} disabled={submitting}>Go Back</button>
+            <button onClick={() => setConfirming(false)} style={ghostBtnSm} disabled={submitting}>{t("Go Back")}</button>
             <button onClick={() => void doAdd()} disabled={submitting} style={{ ...primaryBtnSm, opacity: submitting ? 0.6 : 1 }}>
-              {submitting ? (progress || "Adding…") : `Yes, Add ${nSelected} Course${nSelected !== 1 ? "s" : ""}`}
+              {submitting ? (progress || t("Adding…")) : t.n(nSelected, "Yes, Add {count} Course", "Yes, Add {count} Courses")}
             </button>
           </div>
         </div>
@@ -571,7 +582,7 @@ function AddCourseModal({
           <input
             autoFocus
             type="text"
-            placeholder="Search courses…"
+            placeholder={t("Search courses…")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ ...inputSt, marginBottom: "10px" }}
@@ -580,10 +591,10 @@ function AddCourseModal({
           {/* Course list with checkboxes */}
           <div style={{ maxHeight: "260px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "12px", marginBottom: "12px" }}>
             {loadingCourses ? (
-              <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading courses…</p>
+              <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading courses…")}</p>
             ) : filtered.length === 0 ? (
               <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-                {search ? "No matching courses." : "No active courses available."}
+                {search ? t("No matching courses.") : t("No active courses available.")}
               </p>
             ) : filtered.map((c) => {
               const alreadyAdded = existingCourseIds.includes(c.id);
@@ -610,10 +621,10 @@ function AddCourseModal({
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#034852", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {c.title}
-                      {alreadyAdded && <span style={{ fontWeight: 400, color: "rgba(3,72,82,0.5)", marginLeft: "6px" }}>already in bundle</span>}
+                      {alreadyAdded && <span style={{ fontWeight: 400, color: "rgba(3,72,82,0.5)", marginLeft: "6px" }}>{t("already in bundle")}</span>}
                     </span>
                     <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                      {c.programme_type} · {c.lesson_count} lesson{c.lesson_count !== 1 ? "s" : ""}
+                      {c.programme_type} · {t.n(c.lesson_count, "{count} lesson", "{count} lessons")}
                     </span>
                   </span>
                 </label>
@@ -633,16 +644,16 @@ function AddCourseModal({
             </div>
           )}
 
-          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "10px" }}>{error}</p>}
+          {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "10px" }}>{t(error)}</p>}
 
           <div style={{ display: "flex", gap: "10px" }}>
-            <button onClick={onClose} style={ghostBtnSm}>Cancel</button>
+            <button onClick={onClose} style={ghostBtnSm}>{t("Cancel")}</button>
             <button
               onClick={handleConfirmClick}
               disabled={nSelected === 0}
               style={{ ...primaryBtnSm, opacity: nSelected === 0 ? 0.45 : 1 }}
             >
-              {nSelected === 0 ? "Add Courses" : `Add ${nSelected} Course${nSelected !== 1 ? "s" : ""}`}
+              {nSelected === 0 ? t("Add Courses") : t.n(nSelected, "Add {count} Course", "Add {count} Courses")}
             </button>
           </div>
         </>
@@ -661,6 +672,7 @@ function AssignStudentModal({
   onClose: () => void;
   onAssigned: (msg: string) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [students, setStudents] = useState<SafeUser[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(true);
@@ -688,13 +700,13 @@ function AssignStudentModal({
     try {
       const result = await enrolStudentInBundle(bundleId, selected.id);
       invalidate('bundles', 'enrolment');
-      onAssigned(`${selected.name} enrolled in bundle (${result.courses_enrolled} course${result.courses_enrolled !== 1 ? "s" : ""} assigned).`);
+      onAssigned(t.n(result.courses_enrolled, "{name} enrolled in bundle ({count} course assigned).", "{name} enrolled in bundle ({count} courses assigned).", { name: selected.name }));
     } catch (e) {
       const status = (e instanceof Error && "status" in e) ? (e as { status: number }).status : 0;
       if (status === 409) {
-        setError("This student is already enrolled in this bundle.");
+        setError(msg("This student is already enrolled in this bundle."));
       } else {
-        setError(e instanceof Error ? e.message : "Enrolment failed.");
+        setError(e instanceof Error ? e.message : msg("Enrolment failed."));
       }
     } finally {
       setSubmitting(false);
@@ -702,21 +714,21 @@ function AssignStudentModal({
   }
 
   return (
-    <Modal onClose={onClose} title="Assign Bundle to Student">
+    <Modal onClose={onClose} title={t("Assign Bundle to Student")}>
       <input
         autoFocus
         type="text"
-        placeholder="Search by name or roll number…"
+        placeholder={t("Search by name or roll number…")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         style={{ ...inputSt, marginBottom: "12px" }}
       />
       <div style={{ maxHeight: "280px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "12px", marginBottom: "16px" }}>
         {loadingStudents ? (
-          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading students…</p>
+          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading students…")}</p>
         ) : filtered.length === 0 ? (
           <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-            {search ? "No matching students." : "No students available."}
+            {search ? t("No matching students.") : t("No students available.")}
           </p>
         ) : filtered.map((u) => {
           const active = selected?.id === u.id;
@@ -743,11 +755,11 @@ function AssignStudentModal({
           );
         })}
       </div>
-      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>}
+      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>}
       <div style={{ display: "flex", gap: "10px" }}>
-        <button onClick={onClose} style={ghostBtnSm}>Cancel</button>
+        <button onClick={onClose} style={ghostBtnSm}>{t("Cancel")}</button>
         <button onClick={() => void handleAssign()} disabled={!selected || submitting} style={{ ...primaryBtnSm, opacity: (!selected || submitting) ? 0.45 : 1 }}>
-          {submitting ? "Enrolling…" : "Confirm Enrolment"}
+          {submitting ? t("Enrolling…") : t("Confirm Enrolment")}
         </button>
       </div>
     </Modal>
@@ -764,24 +776,25 @@ function TestList({
   onRemoved: () => void;
   setGlobalError: (e: string | null) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const { has } = usePermissions();
   const currentUrl = useCurrentUrl();
   async function handleRemove(quizId: string, title: string) {
-    if (!confirm(`Remove "${title}" from this bundle?\n\nExisting student attempts are not affected.`)) return;
+    if (!confirm(t("Remove \"{title}\" from this bundle?\n\nExisting student attempts are not affected.", { title }))) return;
     try {
       await removeTestFromBundle(bundleId, quizId);
       invalidate('bundles', 'quizzes');
       onRemoved();
     } catch (e) {
-      setGlobalError(e instanceof Error ? e.message : "Failed to remove quiz.");
+      setGlobalError(e instanceof Error ? e.message : msg("Failed to remove quiz."));
     }
   }
 
   if (tests.length === 0) {
     return (
       <p style={{ fontSize: "14px", color: "rgba(3,72,82,0.45)", padding: "16px 0" }}>
-        No quizzes yet. Click &quot;+ Add Quiz&quot; to attach a global quiz.
+        {t("No quizzes yet. Click \"+ Add Quiz\" to attach a global quiz.")}
       </p>
     );
   }
@@ -804,9 +817,9 @@ function TestList({
               {test.title}
             </p>
             <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-              {test.question_count} question{test.question_count !== 1 ? "s" : ""}
-              {test.duration_minutes != null && ` · ${test.duration_minutes} min`}
-              {test.max_attempts != null && test.max_attempts > 0 && ` · max ${test.max_attempts} attempt${test.max_attempts !== 1 ? "s" : ""}`}
+              {t.n(test.question_count, "{count} question", "{count} questions")}
+              {test.duration_minutes != null && ` · ${t("{minutes} min", { minutes: test.duration_minutes })}`}
+              {test.max_attempts != null && test.max_attempts > 0 && ` · ${t.n(test.max_attempts, "max {count} attempt", "max {count} attempts")}`}
             </p>
           </div>
           <span style={{
@@ -814,7 +827,7 @@ function TestList({
             background: test.published ? "rgba(10,190,98,0.1)" : "rgba(255,222,0,0.2)",
             color: test.published ? "#0abe62" : "#956f00",
           }}>
-            {test.published ? "Published" : "Draft"}
+            {test.published ? t("Published") : t("Draft")}
           </span>
           {has(PERM.test_bank.edit) && (
             <Link
@@ -825,15 +838,15 @@ function TestList({
                 color: "#034852", fontWeight: 600, fontSize: "12px",
                 textDecoration: "none", whiteSpace: "nowrap",
               }}
-              title="Edit questions & settings in the builder"
+              title={t("Edit questions & settings in the builder")}
             >
-              Edit →
+              {t("Edit →")}
             </Link>
           )}
           <button
             onClick={() => void handleRemove(test.id, test.title)}
             style={{ background: "none", border: "none", fontSize: "14px", color: "rgba(229,62,62,0.6)", cursor: "pointer", padding: "4px 6px", borderRadius: "8px", flexShrink: 0 }}
-            title="Remove from bundle"
+            title={t("Remove from bundle")}
           >
             ✕
           </button>
@@ -853,6 +866,7 @@ function AddTestModal({
   onClose: () => void;
   onAdded: (msg: string) => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [quizzes, setQuizzes] = useState<Omit<Quiz, "questions">[]>([]);
   const [loadingQuizzes, setLoadingQuizzes] = useState(true);
@@ -879,30 +893,30 @@ function AddTestModal({
     try {
       await addTestToBundle(bundleId, selected.id);
       invalidate('bundles', 'quizzes');
-      onAdded(`"${selected.title}" added to bundle.`);
+      onAdded(t("\"{title}\" added to bundle.", { title: selected.title }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to add quiz.");
+      setError(e instanceof Error ? e.message : msg("Failed to add quiz."));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <Modal onClose={onClose} title="Add Quiz to Bundle">
+    <Modal onClose={onClose} title={t("Add Quiz to Bundle")}>
       <input
         autoFocus
         type="text"
-        placeholder="Search published global quizzes…"
+        placeholder={t("Search published global quizzes…")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         style={{ ...inputSt, marginBottom: "12px" }}
       />
       <div style={{ maxHeight: "280px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "12px", marginBottom: "16px" }}>
         {loadingQuizzes ? (
-          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading quizzes…</p>
+          <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading quizzes…")}</p>
         ) : filtered.length === 0 ? (
           <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-            {search ? "No matching quizzes." : "No published global quizzes available."}
+            {search ? t("No matching quizzes.") : t("No published global quizzes available.")}
           </p>
         ) : filtered.map((q) => {
           const active = selected?.id === q.id;
@@ -921,8 +935,8 @@ function AddTestModal({
               <div>
                 <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#034852" }}>{q.title}</p>
                 <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                  {q.duration_minutes != null ? `${q.duration_minutes} min` : "No time limit"}
-                  {q.max_attempts != null && q.max_attempts > 0 && ` · max ${q.max_attempts} attempt${q.max_attempts !== 1 ? "s" : ""}`}
+                  {q.duration_minutes != null ? t("{minutes} min", { minutes: q.duration_minutes }) : t("No time limit")}
+                  {q.max_attempts != null && q.max_attempts > 0 && ` · ${t.n(q.max_attempts, "max {count} attempt", "max {count} attempts")}`}
                 </p>
               </div>
               {active && <span style={{ color: "#0abe62", fontSize: "16px" }}>✓</span>}
@@ -930,15 +944,15 @@ function AddTestModal({
           );
         })}
       </div>
-      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>}
+      {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>}
       <div style={{ display: "flex", gap: "10px" }}>
-        <button onClick={onClose} style={ghostBtnSm}>Cancel</button>
+        <button onClick={onClose} style={ghostBtnSm}>{t("Cancel")}</button>
         <button
           onClick={() => void handleAdd()}
           disabled={!selected || submitting}
           style={{ ...primaryBtnSm, opacity: (!selected || submitting) ? 0.45 : 1 }}
         >
-          {submitting ? "Adding…" : "Add Quiz"}
+          {submitting ? t("Adding…") : t("Add Quiz")}
         </button>
       </div>
     </Modal>
@@ -989,7 +1003,7 @@ function Modal({ title, onClose, children }: { title: string; onClose?: () => vo
   );
 }
 
-function Chip({ icon, value, label }: { icon: string; value: number; label: string }) {
+function Chip({ icon, text }: { icon: string; text: string }) {
   return (
     <span style={{
       display: "inline-flex", alignItems: "center", gap: "5px",
@@ -997,16 +1011,17 @@ function Chip({ icon, value, label }: { icon: string; value: number; label: stri
       background: "rgba(3,72,82,0.06)", fontSize: "12px",
       fontWeight: 600, color: "#034852",
     }}>
-      {icon} {value} {label}{value !== 1 ? (label.endsWith("z") ? "zes" : "s") : ""}
+      {icon} {text}
     </span>
   );
 }
 
 function LoadingCard() {
+  const t = useT();
   return (
     <div style={{ ...glassCard, textAlign: "center" }}>
-      <p style={labelSt}>Loading</p>
-      <p style={{ ...headingSt, marginTop: "12px", fontSize: "18px" }}>Fetching bundle…</p>
+      <p style={labelSt}>{t("Loading")}</p>
+      <p style={{ ...headingSt, marginTop: "12px", fontSize: "18px" }}>{t("Fetching bundle…")}</p>
     </div>
   );
 }

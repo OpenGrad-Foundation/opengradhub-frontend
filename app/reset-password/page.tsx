@@ -4,6 +4,9 @@ import { useState, FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { API_BASE_URL, ApiError } from "@/lib/api";
 import { useRetryCountdown } from "@/hooks/use-retry-countdown";
+import LanguageSwitcher from "@/components/language-switcher";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 function RequirementItem({ met, label }: { met: boolean; label: string }) {
   return (
@@ -27,6 +30,7 @@ function RequirementItem({ met, label }: { met: boolean; label: string }) {
 
 export default function ResetPasswordPage() {
   const { getToken, isLoaded, isSignedIn } = useAuth();
+  const t = useT();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +43,11 @@ export default function ResetPasswordPage() {
     if (isSubmitting || (retryAt ?? 0) > Date.now()) return;
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(msg("Passwords do not match."));
       return;
     }
     if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+      setError(msg("Password must be at least 8 characters long."));
       return;
     }
 
@@ -65,7 +69,7 @@ export default function ResetPasswordPage() {
 
       if (res.status === 429) {
         setRetryAt(new ApiError("Server is busy.", res).retryAfterAt);
-        setError("Server is busy. Please try again.");
+        setError(msg("Server is busy. Please try again."));
         return;
       }
       if (!res.ok) {
@@ -76,7 +80,7 @@ export default function ResetPasswordPage() {
       // Hard navigate so Clerk session refreshes with updated metadata
       window.location.replace("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reset password.");
+      setError(err instanceof Error ? err.message : msg("Failed to reset password."));
     } finally {
       setIsSubmitting(false);
     }
@@ -104,22 +108,23 @@ export default function ResetPasswordPage() {
           boxShadow: "0 32px 64px rgba(0, 0, 0, 0.1)",
         }}
       >
+        <LanguageSwitcher className="mb-6 ml-auto w-36" />
         <div className="text-center mb-8">
           <h1
             className="text-[24px] font-bold text-black mb-2 leading-tight"
             style={{ fontFamily: "var(--font-heading)" }}
           >
-            Update Your Password
+            {t("Update Your Password")}
           </h1>
           <p className="text-[14px] leading-relaxed text-black/70">
-            For security reasons, you must set a new password before continuing.
+            {t("For security reasons, you must set a new password before continuing.")}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-[0.6px] text-zinc-500 mb-2">
-              New Password
+              {t("New Password")}
             </label>
             <input
               type="password"
@@ -132,15 +137,15 @@ export default function ResetPasswordPage() {
             />
             {password.length > 0 && (
               <ul className="mt-3 space-y-1.5">
-                <RequirementItem met={password.length >= 8} label="At least 8 characters" />
-                <RequirementItem met={!/\s/.test(password)} label="No spaces" />
+                <RequirementItem met={password.length >= 8} label={t("At least 8 characters")} />
+                <RequirementItem met={!/\s/.test(password)} label={t("No spaces")} />
               </ul>
             )}
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-[0.6px] text-zinc-500 mb-2">
-              Confirm New Password
+              {t("Confirm New Password")}
             </label>
             <input
               type="password"
@@ -153,14 +158,14 @@ export default function ResetPasswordPage() {
             />
             {confirmPassword.length > 0 && (
               <ul className="mt-3 space-y-1.5">
-                <RequirementItem met={password === confirmPassword} label="Passwords match" />
+                <RequirementItem met={password === confirmPassword} label={t("Passwords match")} />
               </ul>
             )}
           </div>
 
           {(retrySeconds > 0 || error) && (
             <p role="alert" className="rounded-xl border border-red-400/50 bg-red-50 px-4 py-3 text-[14px] leading-relaxed text-red-700">
-              {retrySeconds > 0 ? `Server is busy. Try again in ${retrySeconds} s.` : error}
+              {retrySeconds > 0 ? t("Server is busy. Try again in {seconds} s.", { seconds: retrySeconds }) : (error && t(error))}
             </p>
           )}
 
@@ -174,7 +179,7 @@ export default function ResetPasswordPage() {
               fontFamily: "var(--font-heading)",
             }}
           >
-            {isSubmitting ? "Updating..." : "Update Password"}
+            {isSubmitting ? t("Updating...") : t("Update Password")}
           </button>
         </form>
       </div>

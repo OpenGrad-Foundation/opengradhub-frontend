@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n/core";
 import { API_BASE_URL, ApiError, apiFetch } from './api';
 import type { StudentImportRequest, StudentImportRow, StudentImportResult } from './student-details-import';
 
@@ -7,7 +8,7 @@ async function send<T>(action: 'preview' | 'commit', body: unknown): Promise<T> 
   });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new ApiError(Array.isArray(error?.message) ? error.message.join('; ') : error?.message ?? 'Student import failed.', response.status);
+    throw new ApiError(Array.isArray(error?.message) ? error.message.join('; ') : error?.message ?? msg('Student import failed.'), response.status);
   }
   return response.json() as Promise<T>;
 }

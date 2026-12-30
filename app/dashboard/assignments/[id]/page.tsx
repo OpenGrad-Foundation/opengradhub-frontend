@@ -16,10 +16,13 @@ import {
   type SubmissionType,
 } from "@/lib/api";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg, type Message } from "@/lib/i18n/core";
 
 // ── Page ───────────────────────────────────────────────────────
 
 export default function AssignmentDetailPage() {
+  const t = useT();
   const { id: assignmentId } = useParams<{ id: string }>();
   const { data: userData, isLoading: userLoading } = useCurrentUser();
   const studentId = userData?.user?.id ?? "";
@@ -36,7 +39,7 @@ export default function AssignmentDetailPage() {
     setLoading(true);
     getAssignmentById(assignmentId, studentId)
       .then(setAssignment)
-      .catch(e => setError(e instanceof Error ? e.message : "Failed to load assignment."))
+      .catch(e => setError(e instanceof Error ? e.message : msg("Failed to load assignment.")))
       .finally(() => setLoading(false));
   }, [userLoading, assignmentId, studentId]);
 
@@ -45,10 +48,10 @@ export default function AssignmentDetailPage() {
   if (error || !assignment) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Error</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>{error ?? "Assignment not found."}</p>
+        <p style={S.label}>{t("Error")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t(error ?? "Assignment not found.")}</p>
         <BackLink fallback="/dashboard/assignments" style={{ ...S.primaryBtn, display: "inline-block", marginTop: "16px", textDecoration: "none" }}>
-          ← Back
+          {t("← Back")}
         </BackLink>
       </div>
     );
@@ -67,7 +70,7 @@ export default function AssignmentDetailPage() {
     <div style={{ maxWidth: "760px" }}>
       {/* Back */}
       <BackLink fallback="/dashboard/assignments" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>
-        ← Back
+        {t("← Back")}
       </BackLink>
 
       {/* Header card */}
@@ -78,7 +81,7 @@ export default function AssignmentDetailPage() {
               <StatusBadge status={status} />
               {isPastDue && status !== "GRADED" && (
                 <span style={{ display: "inline-block", padding: "3px 9px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, background: "rgba(220,38,38,0.1)", color: "#dc2626" }}>
-                  Past Due
+                  {t("Past Due")}
                 </span>
               )}
               {assignment.course_title && (
@@ -89,9 +92,16 @@ export default function AssignmentDetailPage() {
             </div>
             <h1 style={{ ...S.heading, fontSize: "22px", margin: "0 0 8px" }}>{assignment.title}</h1>
             <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.5)", margin: 0 }}>
-              Due: <strong style={{ color: isPastDue ? "#dc2626" : "#034852" }}>
-                {new Date(assignment.due_at).toLocaleDateString()} at {new Date(assignment.due_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-              </strong>
+              {t.rich("Due: {when}", {
+                when: (
+                  <strong key="when" style={{ color: isPastDue ? "#dc2626" : "#034852" }}>
+                    {t("{date} at {time}", {
+                      date: new Date(assignment.due_at).toLocaleDateString(t.dateLocale()),
+                      time: new Date(assignment.due_at).toLocaleTimeString(t.dateLocale(), { hour: "2-digit", minute: "2-digit" }),
+                    })}
+                  </strong>
+                ),
+              })}
             </p>
           </div>
         </div>
@@ -99,7 +109,7 @@ export default function AssignmentDetailPage() {
         {/* Instructions */}
         {assignment.instructions_html && (
           <div style={{ marginTop: "18px", paddingTop: "18px", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
-            <p style={{ ...S.sectionLabel, marginBottom: "10px" }}>Instructions</p>
+            <p style={{ ...S.sectionLabel, marginBottom: "10px" }}>{t("Instructions")}</p>
             <div
               style={{ fontSize: "14px", color: "#034852", lineHeight: 1.8 }}
               dangerouslySetInnerHTML={{ __html: sanitize(assignment.instructions_html) }}
@@ -116,7 +126,7 @@ export default function AssignmentDetailPage() {
               rel="noopener noreferrer"
               style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#209379", fontWeight: 600, textDecoration: "none" }}
             >
-              📎 View Attachment
+              {t("📎 View Attachment")}
             </a>
           </div>
         )}
@@ -152,10 +162,11 @@ type MySubmission = NonNullable<Assignment["my_submission"]>;
 // ── Prior submission (submitted, pre-grading) ──────────────────
 
 function PriorSubmission({ sub }: { sub: MySubmission }) {
+  const t = useT();
   return (
     <div style={{ ...glassCard, marginBottom: "20px", border: "1px solid rgba(3,72,82,0.1)" }}>
       <p style={{ ...S.sectionLabel, marginBottom: "10px" }}>
-        Your Submission{sub.is_late ? " · Late" : ""}
+        {sub.is_late ? t("Your Submission · Late") : t("Your Submission")}
       </p>
       {sub.response_text && (
         <p style={{ fontSize: "14px", color: "#034852", lineHeight: 1.7, margin: "0 0 10px", whiteSpace: "pre-wrap" }}>{sub.response_text}</p>
@@ -164,7 +175,7 @@ function PriorSubmission({ sub }: { sub: MySubmission }) {
       <SubmissionFiles files={sub.file_urls} />
       {sub.submitted_at && (
         <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)", margin: "10px 0 0" }}>
-          Submitted {new Date(sub.submitted_at).toLocaleString()}
+          {t("Submitted {date}", { date: new Date(sub.submitted_at).toLocaleString(t.dateLocale()) })}
         </p>
       )}
     </div>
@@ -173,6 +184,7 @@ function PriorSubmission({ sub }: { sub: MySubmission }) {
 
 /** Renders a submitted Google Drive link, if there is one. */
 function SubmissionLink({ url }: { url: string | null }) {
+  const t = useT();
   if (!url) return null;
   return (
     <a
@@ -189,12 +201,13 @@ function SubmissionLink({ url }: { url: string | null }) {
       }}
     >
       <span style={{ flexShrink: 0 }}>🔗</span>
-      <span style={{ wordBreak: "break-all" }}>Open Google Drive link ↗</span>
+      <span style={{ wordBreak: "break-all" }}>{t("Open Google Drive link ↗")}</span>
     </a>
   );
 }
 
 function SubmissionFiles({ files }: { files: string[] }) {
+  const t = useT();
   const [entries, setEntries] = useState<ZipEntry[] | null>(null);
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -211,7 +224,7 @@ function SubmissionFiles({ files }: { files: string[] }) {
         );
         setEntries(nested.flat());
       } catch {
-        setLoadError("Could not load submission files.");
+        setLoadError(msg("Could not load submission files."));
       } finally {
         setLoadingFiles(false);
       }
@@ -219,8 +232,8 @@ function SubmissionFiles({ files }: { files: string[] }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!files || files.length === 0) return null;
-  if (loadingFiles) return <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)", margin: 0 }}>Loading files…</p>;
-  if (loadError) return <p style={{ fontSize: "12px", color: "#e53e3e", margin: 0 }}>{loadError}</p>;
+  if (loadingFiles) return <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.45)", margin: 0 }}>{t("Loading files…")}</p>;
+  if (loadError) return <p style={{ fontSize: "12px", color: "#e53e3e", margin: 0 }}>{t(loadError)}</p>;
   if (!entries || entries.length === 0) return null;
 
   return (
@@ -231,6 +244,7 @@ function SubmissionFiles({ files }: { files: string[] }) {
 }
 
 function FileEntryCard({ entry }: { entry: ZipEntry }) {
+  const t = useT();
   const [opening, setOpening] = useState(false);
 
   async function handleOpen() {
@@ -253,7 +267,7 @@ function FileEntryCard({ entry }: { entry: ZipEntry }) {
         disabled={opening}
         style={{ flexShrink: 0, padding: "4px 10px", border: "1px solid rgba(32,147,121,0.35)", borderRadius: "6px", background: opening ? "rgba(32,147,121,0.06)" : "rgba(32,147,121,0.1)", color: "#209379", fontSize: "11px", fontWeight: 700, cursor: opening ? "wait" : "pointer", whiteSpace: "nowrap" }}
       >
-        {opening ? "Opening…" : "Open"}
+        {opening ? t("Opening…") : t("Open")}
       </button>
     </div>
   );
@@ -262,6 +276,7 @@ function FileEntryCard({ entry }: { entry: ZipEntry }) {
 // ── Graded result banner ───────────────────────────────────────
 
 function GradedResult({ sub }: { sub: MySubmission }) {
+  const t = useT();
   return (
     <div style={{
       ...glassCard, marginBottom: "20px",
@@ -270,19 +285,19 @@ function GradedResult({ sub }: { sub: MySubmission }) {
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: sub.feedback ? "14px" : 0 }}>
         <div style={{ textAlign: "center", flexShrink: 0 }}>
-          <p style={{ ...S.sectionLabel, marginBottom: "4px" }}>Score</p>
+          <p style={{ ...S.sectionLabel, marginBottom: "4px" }}>{t("Score")}</p>
           <p style={{ fontFamily: "var(--font-heading)", fontSize: "28px", fontWeight: 700, color: "#0abe62", margin: 0 }}>
             {sub.score ?? "—"}
           </p>
         </div>
         <div style={{ flex: 1 }}>
-          <p style={{ ...S.heading, fontSize: "16px", margin: "0 0 4px" }}>Assignment Graded ✓</p>
-          {sub.is_late && <p style={{ fontSize: "12px", color: "#956f00", margin: 0 }}>Submitted late</p>}
+          <p style={{ ...S.heading, fontSize: "16px", margin: "0 0 4px" }}>{t("Assignment Graded ✓")}</p>
+          {sub.is_late && <p style={{ fontSize: "12px", color: "#956f00", margin: 0 }}>{t("Submitted late")}</p>}
         </div>
       </div>
       {sub.feedback && (
         <>
-          <p style={{ ...S.sectionLabel, margin: "0 0 8px" }}>Feedback</p>
+          <p style={{ ...S.sectionLabel, margin: "0 0 8px" }}>{t("Feedback")}</p>
           <p style={{ fontSize: "14px", color: "#034852", lineHeight: 1.7, margin: 0 }}>{sub.feedback}</p>
         </>
       )}
@@ -290,7 +305,7 @@ function GradedResult({ sub }: { sub: MySubmission }) {
           hid the attachments of any submission that had no typed comment. */}
       {(sub.response_text || sub.link_url || sub.file_urls.length > 0) && (
         <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
-          <p style={{ ...S.sectionLabel, margin: "0 0 8px" }}>Your Submission</p>
+          <p style={{ ...S.sectionLabel, margin: "0 0 8px" }}>{t("Your Submission")}</p>
           {sub.response_text && (
             <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.7)", lineHeight: 1.7, margin: 0, whiteSpace: "pre-wrap" }}>{sub.response_text}</p>
           )}
@@ -323,10 +338,11 @@ function SubmissionForm({
   isResubmit: boolean;
   onSubmitted: (s: Submission) => void;
 }) {
+  const t = useT();
   const [responseText, setResponseText] = useState("");
   const [files, setFiles]               = useState<File[]>([]);
   const [linkUrl, setLinkUrl]           = useState("");
-  const [fileError, setFileError]       = useState<string | null>(null);
+  const [fileError, setFileError]       = useState<Message | null>(null);
   const [submitting, setSubmitting]     = useState(false);
   const [submitError, setSubmitError]   = useState<string | null>(null);
   const [submitted, setSubmitted]       = useState(false);
@@ -343,11 +359,11 @@ function SubmissionForm({
     for (const f of picked) {
       const ext = "." + f.name.split(".").pop()!.toLowerCase();
       if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        setFileError(`"${f.name}" is not allowed. Accepted: PDF, Word, JPEG, PNG.`);
+        setFileError([msg('"{name}" is not allowed. Accepted: PDF, Word, JPEG, PNG.'), { name: f.name }]);
         return;
       }
       if (f.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-        setFileError(`"${f.name}" exceeds ${MAX_FILE_SIZE_MB} MB.`);
+        setFileError([msg('"{name}" exceeds {size} MB.'), { name: f.name, size: MAX_FILE_SIZE_MB }]);
         return;
       }
     }
@@ -366,13 +382,13 @@ function SubmissionForm({
     if (allowsFiles && files.length === 0 && !(allowsLink && trimmedLink)) {
       setSubmitError(
         allowsLink
-          ? "Attach a file or add a Google Drive link to submit."
-          : "Attach at least one file to submit.",
+          ? msg("Attach a file or add a Google Drive link to submit.")
+          : msg("Attach at least one file to submit."),
       );
       return;
     }
     if (submissionType === "LINK" && !trimmedLink) {
-      setSubmitError("Add your Google Drive link to submit.");
+      setSubmitError(msg("Add your Google Drive link to submit."));
       return;
     }
 
@@ -388,7 +404,7 @@ function SubmissionForm({
       setSubmitted(true);
       onSubmitted(sub);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Submission failed.");
+      setSubmitError(err instanceof Error ? err.message : msg("Submission failed."));
     } finally {
       setSubmitting(false);
     }
@@ -398,9 +414,9 @@ function SubmissionForm({
     return (
       <div style={{ ...glassCard, textAlign: "center", padding: "40px" }}>
         <p style={{ fontSize: "32px", marginBottom: "8px" }}>✅</p>
-        <p style={{ ...S.heading, fontSize: "18px", margin: "0 0 8px" }}>Submitted successfully</p>
+        <p style={{ ...S.heading, fontSize: "18px", margin: "0 0 8px" }}>{t("Submitted successfully")}</p>
         <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.55)", margin: 0 }}>
-          Your assignment has been received. You&apos;ll be notified when it&apos;s graded.
+          {t("Your assignment has been received. You'll be notified when it's graded.")}
         </p>
       </div>
     );
@@ -409,18 +425,18 @@ function SubmissionForm({
   return (
     <div style={glassCard}>
       <p style={{ ...S.sectionLabel, marginBottom: "16px" }}>
-        {isResubmit ? "Update Your Submission" : "Your Submission"}
+        {isResubmit ? t("Update Your Submission") : t("Your Submission")}
       </p>
 
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div>
-            <p style={fieldLabel}>Comments (optional)</p>
+            <p style={fieldLabel}>{t("Comments (optional)")}</p>
             <textarea
               value={responseText}
               onChange={e => setResponseText(e.target.value)}
               rows={6}
-              placeholder="Anything you'd like your reviewer to know…"
+              placeholder={t("Anything you'd like your reviewer to know…")}
               style={{ ...S.input, resize: "vertical", lineHeight: 1.7 }}
             />
           </div>
@@ -429,7 +445,7 @@ function SubmissionForm({
           {allowsLink && (
             <div>
               <p style={fieldLabel}>
-                Google Drive link{submissionType === "BOTH" ? " (optional)" : ""}
+                {submissionType === "BOTH" ? t("Google Drive link (optional)") : t("Google Drive link")}
               </p>
               <input
                 type="url"
@@ -439,7 +455,9 @@ function SubmissionForm({
                 style={S.input}
               />
               <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)", margin: "6px 0 0", lineHeight: 1.6 }}>
-                ⚠️ Set sharing to <strong>&quot;Anyone with the link&quot;</strong> — otherwise your reviewer can&apos;t open it.
+                {t.rich("⚠️ Set sharing to {setting} — otherwise your reviewer can't open it.", {
+                  setting: <strong key="setting">{t('"Anyone with the link"')}</strong>,
+                })}
               </p>
             </div>
           )}
@@ -448,7 +466,9 @@ function SubmissionForm({
           {allowsFiles && (
           <div>
             <p style={fieldLabel}>
-              Attachments{submissionType === "BOTH" ? " (optional)" : ""} — up to {MAX_FILES} files, {MAX_FILE_SIZE_MB} MB each (PDF, Word, JPEG, PNG)
+              {submissionType === "BOTH"
+                ? t("Attachments (optional) — up to {max} files, {size} MB each (PDF, Word, JPEG, PNG)", { max: MAX_FILES, size: MAX_FILE_SIZE_MB })
+                : t("Attachments — up to {max} files, {size} MB each (PDF, Word, JPEG, PNG)", { max: MAX_FILES, size: MAX_FILE_SIZE_MB })}
             </p>
             {files.length < MAX_FILES && (
               <label style={{
@@ -457,17 +477,17 @@ function SubmissionForm({
                 border: "1.5px dashed rgba(3,72,82,0.25)",
                 fontSize: "13px", color: "#034852", fontWeight: 600,
               }}>
-                + Add file
+                {t("+ Add file")}
                 <input type="file" multiple hidden accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onChange={handleFileChange} />
               </label>
             )}
-            {fileError && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: "6px 0 0" }}>{fileError}</p>}
+            {fileError && <p style={{ fontSize: "12px", color: "#e53e3e", fontWeight: 600, margin: "6px 0 0" }}>{t(...fileError)}</p>}
             {files.length > 0 && (
               <div style={{ marginTop: "10px", display: "flex", flexDirection: "column", gap: "6px" }}>
                 {files.map((f, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 12px", background: "rgba(3,72,82,0.04)", borderRadius: "8px", border: "1px solid rgba(3,72,82,0.1)" }}>
                     <span style={{ fontSize: "13px", color: "#034852", flex: 1 }}>📄 {f.name}</span>
-                    <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.45)" }}>{(f.size / 1024 / 1024).toFixed(1)} MB</span>
+                    <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.45)" }}>{t("{size} MB", { size: (f.size / 1024 / 1024).toFixed(1) })}</span>
                     <button type="button" onClick={() => removeFile(i)} style={{ background: "none", border: "none", color: "rgba(220,38,38,0.6)", cursor: "pointer", fontSize: "15px", padding: "0 4px" }}>✕</button>
                   </div>
                 ))}
@@ -476,14 +496,14 @@ function SubmissionForm({
           </div>
           )}
 
-          {submitError && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{submitError}</p>}
+          {submitError && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(submitError)}</p>}
 
           <button
             type="submit"
             disabled={submitting}
             style={{ ...S.primaryBtn, opacity: submitting ? 0.6 : 1 }}
           >
-            {submitting ? "Submitting…" : isResubmit ? "Resubmit" : "Submit Assignment"}
+            {submitting ? t("Submitting…") : isResubmit ? t("Resubmit") : t("Submit Assignment")}
           </button>
         </div>
       </form>
@@ -494,23 +514,25 @@ function SubmissionForm({
 // ── Helpers ────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: string }) {
+  const t = useT();
   const map: Record<string, { bg: string; color: string; label: string }> = {
-    NOT_STARTED: { bg: "rgba(3,72,82,0.07)",    color: "rgba(3,72,82,0.5)",  label: "Not Started" },
-    SUBMITTED:   { bg: "rgba(10,190,98,0.1)",   color: "#0abe62",            label: "Submitted" },
-    LATE:        { bg: "rgba(255,222,0,0.2)",   color: "#956f00",            label: "Late" },
-    GRADING:     { bg: "rgba(100,149,237,0.15)", color: "#4169e1",           label: "Under Review" },
-    GRADED:      { bg: "rgba(10,190,98,0.12)",  color: "#0abe62",            label: "Graded" },
+    NOT_STARTED: { bg: "rgba(3,72,82,0.07)",    color: "rgba(3,72,82,0.5)",  label: msg("Not Started") },
+    SUBMITTED:   { bg: "rgba(10,190,98,0.1)",   color: "#0abe62",            label: msg("Submitted") },
+    LATE:        { bg: "rgba(255,222,0,0.2)",   color: "#956f00",            label: msg("Late") },
+    GRADING:     { bg: "rgba(100,149,237,0.15)", color: "#4169e1",           label: msg("Under Review") },
+    GRADED:      { bg: "rgba(10,190,98,0.12)",  color: "#0abe62",            label: msg("Graded") },
   };
   const { bg, color, label } = map[status] ?? map.NOT_STARTED;
-  return <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", background: bg, color }}>{label}</span>;
+  return <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", background: bg, color }}>{t(label)}</span>;
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>Fetching assignment…</p>
+        <p style={S.label}>{t("Loading")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("Fetching assignment…")}</p>
       </div>
     </div>
   );

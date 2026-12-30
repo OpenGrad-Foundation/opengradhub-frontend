@@ -36,6 +36,8 @@ import {
 import { MathSnippet } from "@/app/dashboard/_components/MathContent";
 import { QuizStudentPreview } from "@/components/quiz-student-preview";
 import { QuestionBulkUploadPanel } from "@/app/dashboard/test-bank/QuestionBulkUploadPanel";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── due_at ⇄ <input type="datetime-local"> ─────────────────────
 // The input speaks LOCAL wall-clock time with no zone; the API speaks UTC ISO.
@@ -59,6 +61,7 @@ function localInputToIso(value: string): string | null {
 // ── Page ───────────────────────────────────────────────────────
 
 export default function QuizBuilderPage() {
+  const t = useT();
   const params     = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const router     = useRouter();
@@ -145,7 +148,7 @@ export default function QuizBuilderPage() {
         setActiveSectionId(prev => prev ?? q.sections[0].id);
       }
     } catch (e) {
-      setGlobalErr(e instanceof Error ? e.message : "Failed to load quiz.");
+      setGlobalErr(e instanceof Error ? e.message : msg("Failed to load quiz."));
     }
   }, [quizId]);
 
@@ -161,8 +164,8 @@ export default function QuizBuilderPage() {
   if (!has(PERM.test_bank.edit)) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Access Denied</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>You don&apos;t have permission to edit quizzes.</p>
+        <p style={S.label}>{t("Access Denied")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("You don't have permission to edit quizzes.")}</p>
       </div>
     );
   }
@@ -170,8 +173,8 @@ export default function QuizBuilderPage() {
   if (globalErr) {
     return (
       <div style={glassCard}>
-        <p style={{ color: "#e53e3e", fontWeight: 600 }}>{globalErr}</p>
-        <button onClick={() => router.push(getBackHref(from, backHref))} style={{ ...S.primaryBtn, marginTop: "16px" }}>← Go Back</button>
+        <p style={{ color: "#e53e3e", fontWeight: 600 }}>{t(globalErr)}</p>
+        <button onClick={() => router.push(getBackHref(from, backHref))} style={{ ...S.primaryBtn, marginTop: "16px" }}>{t("← Go Back")}</button>
       </div>
     );
   }
@@ -180,7 +183,7 @@ export default function QuizBuilderPage() {
 
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) { setSettingsErr("Title is required."); return; }
+    if (!title.trim()) { setSettingsErr(msg("Title is required.")); return; }
     setSaving(true);
     setSettingsErr(null);
     setSettingsSaved(false);
@@ -207,7 +210,7 @@ export default function QuizBuilderPage() {
       setTimeout(() => setSettingsSaved(false), 2500);
       await reload();
     } catch (err) {
-      setSettingsErr(err instanceof Error ? err.message : "Save failed.");
+      setSettingsErr(err instanceof Error ? err.message : msg("Save failed."));
     } finally {
       setSaving(false);
     }
@@ -216,34 +219,34 @@ export default function QuizBuilderPage() {
   // ── Question remove ──────────────────────────────────────────
 
   async function handleRemove(qId: string, content: string) {
-    if (!confirm(`Remove question: "${stripHtml(content).slice(0, 60)}…"?`)) return;
+    if (!confirm(t('Remove question: "{text}…"?', { text: stripHtml(content).slice(0, 60) }))) return;
     try {
       await removeQuizQuestion(quizId, qId);
       invalidate('quizzes');
       await reload();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Remove failed.");
+      alert(t(err instanceof Error ? err.message : "Remove failed."));
     }
   }
 
   // ── Publish ──────────────────────────────────────────────────
 
   async function handlePublish() {
-    if (!confirm("Publish this quiz? Students will be able to see and start it.")) return;
+    if (!confirm(t("Publish this quiz? Students will be able to see and start it."))) return;
 
     // Sectioned quiz validation
     if (isSectioned) {
       if (!quiz?.sections || quiz.sections.length === 0) {
-        setPublishErr("Sectioned quiz must have at least one section.");
+        setPublishErr(msg("Sectioned quiz must have at least one section."));
         return;
       }
       for (const s of quiz.sections) {
         if (s.questions.length === 0) {
-          setPublishErr(`Section "${s.title}" has no questions.`);
+          setPublishErr(t('Section "{title}" has no questions.', { title: s.title }));
           return;
         }
         if (sequentialSections && s.duration_minutes == null) {
-          setPublishErr(`Section "${s.title}" needs a duration (sequential mode).`);
+          setPublishErr(t('Section "{title}" needs a duration (sequential mode).', { title: s.title }));
           return;
         }
       }
@@ -256,7 +259,7 @@ export default function QuizBuilderPage() {
       invalidate('quizzes');
       await reload();
     } catch (err) {
-      setPublishErr(err instanceof Error ? err.message : "Publish failed.");
+      setPublishErr(err instanceof Error ? err.message : msg("Publish failed."));
     } finally {
       setPublishing(false);
     }
@@ -283,7 +286,7 @@ export default function QuizBuilderPage() {
       await reorderQuizQuestions(quizId, questions.map(q => q.id));
       invalidate('quizzes');
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Reorder failed.");
+      alert(t(err instanceof Error ? err.message : "Reorder failed."));
       await reload();
     }
   }
@@ -293,67 +296,67 @@ export default function QuizBuilderPage() {
 
   const settingsPanel = (
     <form onSubmit={(e) => void saveSettings(e)} style={{ display: "grid", gap: "16px" }}>
-      <SettingsSection title="Basics" description="What students see before they start.">
-        <Field label="Title">
-          <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder="Quiz title" required />
+      <SettingsSection title={t("Basics")} description={t("What students see before they start.")}>
+        <Field label={t("Title")}>
+          <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder={t("Quiz title")} required />
         </Field>
-        <Field label="Instructions" hint="Shown to students on the start screen. Optional.">
+        <Field label={t("Instructions")} hint={t("Shown to students on the start screen. Optional.")}>
           <textarea
             value={description}
             onChange={e => setDescription(e.target.value)}
             rows={4}
-            placeholder="Rules, allowed materials, or context for this quiz…"
+            placeholder={t("Rules, allowed materials, or context for this quiz…")}
             style={{ ...S.input, resize: "vertical", lineHeight: 1.5 }}
           />
         </Field>
       </SettingsSection>
 
-      <SettingsSection title="Timing and attempts">
+      <SettingsSection title={t("Timing and attempts")}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "12px" }}>
-          <Field label="Duration (minutes)" hint="0 or empty = untimed">
-            <input type="number" min="0" inputMode="numeric" value={duration} onChange={e => setDuration(e.target.value)} style={S.input} placeholder="Untimed" />
+          <Field label={t("Duration (minutes)")} hint={t("0 or empty = untimed")}>
+            <input type="number" min="0" inputMode="numeric" value={duration} onChange={e => setDuration(e.target.value)} style={S.input} placeholder={t("Untimed")} />
           </Field>
-          <Field label="Max attempts" hint="0 or empty = unlimited">
-            <input type="number" min="0" inputMode="numeric" value={maxAttempts} onChange={e => setMaxAttempts(e.target.value)} style={S.input} placeholder="Unlimited" />
+          <Field label={t("Max attempts")} hint={t("0 or empty = unlimited")}>
+            <input type="number" min="0" inputMode="numeric" value={maxAttempts} onChange={e => setMaxAttempts(e.target.value)} style={S.input} placeholder={t("Unlimited")} />
           </Field>
-          <Field label="Pass mark (%)">
+          <Field label={t("Pass mark (%)")}>
             <input type="number" min="0" max="100" inputMode="numeric" value={passThreshold} onChange={e => setPassThreshold(e.target.value)} style={S.input} placeholder="60" />
           </Field>
         </div>
-        <Field label="Due date" hint="A batch's own due date overrides this. Leave empty for no deadline.">
+        <Field label={t("Due date")} hint={t("A batch's own due date overrides this. Leave empty for no deadline.")}>
           <input type="datetime-local" value={dueAt} onChange={e => setDueAt(e.target.value)} style={{ ...S.input, maxWidth: "20rem" }} />
         </Field>
       </SettingsSection>
 
-      <SettingsSection title="Scoring">
-        <Toggle value={negativeMarking} onChange={setNegativeMarking} label="Negative marking" description="Deduct marks for wrong answers. Blank answers are never penalised." />
+      <SettingsSection title={t("Scoring")}>
+        <Toggle value={negativeMarking} onChange={setNegativeMarking} label={t("Negative marking")} description={t("Deduct marks for wrong answers. Blank answers are never penalised.")} />
         {negativeMarking && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "12px", paddingBottom: "4px" }}>
-            <Field label="Marks per correct answer">
+            <Field label={t("Marks per correct answer")}>
               <input type="text" inputMode="decimal" value={correctMarks} onChange={e => setCorrectMarks(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} style={S.input} placeholder="4" />
             </Field>
-            <Field label="Penalty per wrong answer">
+            <Field label={t("Penalty per wrong answer")}>
               <input type="text" inputMode="decimal" value={wrongMarks} onChange={e => setWrongMarks(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} style={S.input} placeholder="1" />
             </Field>
           </div>
         )}
-        <Toggle value={firstAttemptCounts} onChange={setFirstAttemptCounts} label="First attempt counts" description="Students can retake, but only the first attempt is graded." />
-        <Toggle value={showAnswers} onChange={setShowAnswers} label="Show answers after submission" description="Reveal correct answers and explanations on the review screen." />
+        <Toggle value={firstAttemptCounts} onChange={setFirstAttemptCounts} label={t("First attempt counts")} description={t("Students can retake, but only the first attempt is graded.")} />
+        <Toggle value={showAnswers} onChange={setShowAnswers} label={t("Show answers after submission")} description={t("Reveal correct answers and explanations on the review screen.")} />
       </SettingsSection>
 
-      <SettingsSection title="Delivery">
-        <Toggle value={shuffle} onChange={setShuffle} label="Shuffle questions" description="Each attempt gets its own question order." />
-        <Toggle value={isSectioned} onChange={setIsSectioned} label="Sections" description="Split the quiz into labelled sections." />
+      <SettingsSection title={t("Delivery")}>
+        <Toggle value={shuffle} onChange={setShuffle} label={t("Shuffle questions")} description={t("Each attempt gets its own question order.")} />
+        <Toggle value={isSectioned} onChange={setIsSectioned} label={t("Sections")} description={t("Split the quiz into labelled sections.")} />
         {isSectioned && (
-          <Toggle value={sequentialSections} onChange={setSequentialSections} label="Sequential sections" description="Sections in order, each with its own timer. No going back." />
+          <Toggle value={sequentialSections} onChange={setSequentialSections} label={t("Sequential sections")} description={t("Sections in order, each with its own timer. No going back.")} />
         )}
-        <Toggle value={requireFullscreen} onChange={setRequireFullscreen} label="Require fullscreen" description="Desktop only; the quiz is blocked on mobile." />
+        <Toggle value={requireFullscreen} onChange={setRequireFullscreen} label={t("Require fullscreen")} description={t("Desktop only; the quiz is blocked on mobile.")} />
       </SettingsSection>
 
       <div style={{ position: "sticky", bottom: "16px", justifySelf: "end", display: "flex", alignItems: "center", gap: "12px" }}>
-        {settingsErr && <span role="alert" style={{ padding: "8px 12px", borderRadius: "12px", border: "1px solid #f3c7c7", background: "#fff5f5", color: "#b83232", fontSize: "13px", fontWeight: 600 }}>{settingsErr}</span>}
+        {settingsErr && <span role="alert" style={{ padding: "8px 12px", borderRadius: "12px", border: "1px solid #f3c7c7", background: "#fff5f5", color: "#b83232", fontSize: "13px", fontWeight: 600 }}>{t(settingsErr)}</span>}
         <button type="submit" disabled={saving} aria-live="polite" style={{ ...S.primaryBtn, boxShadow: "0 6px 20px rgba(3,72,82,0.18)" }}>
-          {saving ? "Saving…" : settingsSaved ? <><Check size={16} aria-hidden="true" />Saved</> : "Save settings"}
+          {saving ? t("Saving…") : settingsSaved ? <><Check size={16} aria-hidden="true" />{t("Saved")}</> : t("Save settings")}
         </button>
       </div>
     </form>
@@ -388,17 +391,17 @@ export default function QuizBuilderPage() {
         ) : (
           <>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "12px" }}>
-              <p style={S.sectionHeader}>Questions ({questions.length})</p>
+              <p style={S.sectionHeader}>{t("Questions ({count})", { count: questions.length })}</p>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                <button type="button" onClick={() => setBankOpen(true)} style={S.outlineBtn}><Library size={16} aria-hidden="true" />From bank</button>
-                <button type="button" onClick={() => setCsvOpen((v) => !v)} aria-expanded={csvOpen} style={S.outlineBtn}><Upload size={16} aria-hidden="true" />Upload CSV</button>
-                <button type="button" onClick={() => { setEditTarget(null); setPanelOpen(true); }} style={S.primaryBtn}><Plus size={16} aria-hidden="true" />Add question</button>
+                <button type="button" onClick={() => setBankOpen(true)} style={S.outlineBtn}><Library size={16} aria-hidden="true" />{t("From bank")}</button>
+                <button type="button" onClick={() => setCsvOpen((v) => !v)} aria-expanded={csvOpen} style={S.outlineBtn}><Upload size={16} aria-hidden="true" />{t("Upload CSV")}</button>
+                <button type="button" onClick={() => { setEditTarget(null); setPanelOpen(true); }} style={S.primaryBtn}><Plus size={16} aria-hidden="true" />{t("Add question")}</button>
               </div>
             </div>
 
             {questions.length === 0 ? (
               <div style={{ textAlign: "center", padding: "32px 0", color: "rgba(3,72,82,0.45)", fontSize: "14px" }}>
-                No questions yet — add one above.
+                {t("No questions yet — add one above.")}
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "0" }}>
@@ -418,7 +421,7 @@ export default function QuizBuilderPage() {
               </div>
             )}
             <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.35)", marginTop: "12px", textAlign: "center" }}>
-              Drag the ⠿ handle to reorder questions
+              {t("Drag the ⠿ handle to reorder questions")}
             </p>
           </>
         )}
@@ -433,40 +436,40 @@ export default function QuizBuilderPage() {
           {/* Hard-navigate so the course builder always re-mounts and re-fetches */}
           <a href={getBackHref(from, backHref)} className={styles.secondary}>
             <ArrowLeft size={16} aria-hidden="true" />
-            <span>{courseId ? "Course builder" : from ? "Back" : "Question Bank"}</span>
+            <span>{courseId ? t("Course builder") : from ? t("Back") : t("Question Bank")}</span>
           </a>
           <div className={styles.headerActions}>
             <button type="button" onClick={() => setPreviewOpen(true)} disabled={totalQuestions === 0} className={styles.secondary}>
-              <Eye size={16} aria-hidden="true" />Preview
+              <Eye size={16} aria-hidden="true" />{t("Preview")}
             </button>
             {quiz?.published ? (
               <span className={styles.secondary} style={{ cursor: "default", color: "var(--teal)" }}>
-                <Check size={16} aria-hidden="true" />Published
+                <Check size={16} aria-hidden="true" />{t("Published")}
               </span>
             ) : (
               <button type="button" onClick={() => void handlePublish()} disabled={publishing} className={styles.primary}>
-                {publishing ? "Publishing…" : "Publish quiz"}
+                {publishing ? t("Publishing…") : t("Publish quiz")}
               </button>
             )}
           </div>
         </div>
-        {publishErr && <p role="alert" style={{ fontSize: "13px", color: "#b83232", fontWeight: 600, margin: 0 }}>{publishErr}</p>}
+        {publishErr && <p role="alert" style={{ fontSize: "13px", color: "#b83232", fontWeight: 600, margin: 0 }}>{t(publishErr)}</p>}
         <div className={styles.courseIdentity}>
-          <h2>{quiz?.title ?? "Untitled quiz"}</h2>
+          <h2>{quiz?.title ?? t("Untitled quiz")}</h2>
           <div className={styles.courseMeta}>
-            <span>{quizType === "MODULE_TEST" ? "Module quiz" : "Global quiz"}</span>
-            <span>{totalQuestions} question{totalQuestions !== 1 ? "s" : ""}</span>
-            {quiz?.is_sectioned && <span>{quiz.sections.length} section{quiz.sections.length !== 1 ? "s" : ""}</span>}
-            <span>{quiz?.duration_minutes ? `${quiz.duration_minutes} min` : "Untimed"}</span>
-            {!quiz?.published && <span>Draft</span>}
+            <span>{t(quizType === "MODULE_TEST" ? "Module quiz" : "Global quiz")}</span>
+            <span>{t.n(totalQuestions, "{count} question", "{count} questions")}</span>
+            {quiz?.is_sectioned && <span>{t.n(quiz.sections.length, "{count} section", "{count} sections")}</span>}
+            <span>{quiz?.duration_minutes ? t("{n} min", { n: quiz.duration_minutes }) : t("Untimed")}</span>
+            {!quiz?.published && <span>{t("Draft")}</span>}
           </div>
         </div>
       </div>
 
       <div className={`${workspace.stickyTabs} ${styles.courseTabs}`}>
-      <Tabs ariaLabel="Quiz builder" compactOnScroll tabs={[
-        { key: "questions", label: "Questions", count: totalQuestions, panel: questionsPanel },
-        { key: "settings", label: "Settings", panel: settingsPanel },
+      <Tabs ariaLabel={t("Quiz builder")} compactOnScroll tabs={[
+        { key: "questions", label: t("Questions"), count: totalQuestions, panel: questionsPanel },
+        { key: "settings", label: t("Settings"), panel: settingsPanel },
       ]} />
       </div>
 
@@ -487,7 +490,7 @@ export default function QuizBuilderPage() {
             try {
               await attachQuestionToSection(quizId, activeSectionId, q.id);
             } catch (err) {
-              alert(err instanceof Error ? err.message : "Failed to attach to section.");
+              alert(t(err instanceof Error ? err.message : "Failed to attach to section."));
             }
           } : undefined}
         />
@@ -521,6 +524,7 @@ function SectionSettingsForm({
   onReload: () => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
+  const t = useT();
   const [editTitle, setEditTitle]       = useState(section.title);
   const [editDuration, setEditDuration] = useState(section.duration_minutes?.toString() ?? "");
   const [editThreshold, setEditThreshold] = useState(section.pass_threshold_percent?.toString() ?? "");
@@ -546,7 +550,7 @@ function SectionSettingsForm({
     <div style={{ background: "rgba(3,72,82,0.03)", borderRadius: "8px", padding: "16px", marginBottom: "20px" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "end" }}>
         <label style={{ flex: "1 1 200px" }}>
-          <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.7)", display: "block", marginBottom: "4px" }}>Title</span>
+          <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.7)", display: "block", marginBottom: "4px" }}>{t("Title")}</span>
           <input
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
@@ -555,7 +559,7 @@ function SectionSettingsForm({
         </label>
         {sequential && (
           <label style={{ flex: "1 1 100px" }}>
-            <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.7)", display: "block", marginBottom: "4px" }}>Duration (min)</span>
+            <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.7)", display: "block", marginBottom: "4px" }}>{t("Duration (min)")}</span>
             <input
               type="number"
               value={editDuration}
@@ -565,7 +569,7 @@ function SectionSettingsForm({
           </label>
         )}
         <label style={{ flex: "1 1 80px", maxWidth: "120px" }}>
-          <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.7)", display: "block", marginBottom: "4px" }}>Pass %</span>
+          <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.7)", display: "block", marginBottom: "4px" }}>{t("Pass %")}</span>
           <input
             type="number"
             value={editThreshold}
@@ -579,13 +583,13 @@ function SectionSettingsForm({
             disabled={saving}
             style={{ flex: 1, padding: "10px 16px", borderRadius: "6px", border: "none", background: "#209379", color: "#fff", fontWeight: 600, cursor: saving ? "default" : "pointer" }}
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("Saving…") : t("Save")}
           </button>
           <button
             onClick={() => void onDelete()}
             style={{ flex: 1, padding: "10px 16px", borderRadius: "6px", border: "1px solid #e53e3e", background: "transparent", color: "#e53e3e", fontWeight: 600, cursor: "pointer" }}
           >
-            Delete
+            {t("Delete")}
           </button>
         </div>
       </div>
@@ -616,6 +620,7 @@ function SectionsView({
   setEditTarget: (q: Question | null) => void;
   setPanelOpen: (open: boolean) => void;
 }) {
+  const t = useT();
   const sections = quiz.sections;
   const invalidate = useInvalidate();
   const [showAddModal, setShowAddModal] = useState(false);
@@ -650,7 +655,7 @@ function SectionsView({
   async function submitAddSection() {
     const title = newSectionTitle.trim();
     if (!title) {
-      setAddError("Section title is required.");
+      setAddError(msg("Section title is required."));
       return;
     }
     setAddingSection(true);
@@ -667,7 +672,7 @@ function SectionsView({
       setAddError(
         err instanceof Error
           ? err.message
-          : "Couldn't add section. Make sure 'Section-wise quiz' is enabled in settings and saved first.",
+          : msg("Couldn't add section. Make sure 'Section-wise quiz' is enabled in settings and saved first."),
       );
     } finally {
       setAddingSection(false);
@@ -684,7 +689,7 @@ function SectionsView({
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       {sections.length === 0 && (
         <p style={{ color: "rgba(3,72,82,0.6)", fontStyle: "italic", textAlign: "center", padding: "20px 0" }}>
-          No sections yet. Click + Add Section to create one.
+          {t("No sections yet. Click + Add Section to create one.")}
         </p>
       )}
 
@@ -701,13 +706,13 @@ function SectionsView({
             >
               <div style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1 }}>
                 <span style={{ fontWeight: 800, color: "#034852", fontSize: "15px", lineHeight: 1.4 }}>{section.title}</span>
-                <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", fontWeight: 600 }}>{activeQuestions.length} {activeQuestions.length === 1 ? 'question' : 'questions'}</span>
+                <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", fontWeight: 600 }}>{t.n(activeQuestions.length, "{count} question", "{count} questions")}</span>
               </div>
               <button
                 type="button"
                 style={{ flexShrink: 0, padding: "6px 12px", background: "rgba(32,147,121,0.08)", borderRadius: "6px", border: "none", fontSize: "12px", fontWeight: 700, color: "#209379", cursor: "pointer", marginTop: "2px" }}
               >
-                {isExpanded ? "Collapse" : "Expand"}
+                {isExpanded ? t("Collapse") : t("Expand")}
               </button>
             </div>
 
@@ -721,7 +726,7 @@ function SectionsView({
                   sequential={sequential}
                   onReload={onReload}
                   onDelete={async () => {
-                    if (!window.confirm(`Delete section "${section.title}"? Its questions stay in the bank but the section + its question links are removed.`)) return;
+                    if (!window.confirm(t('Delete section "{title}"? Its questions stay in the bank but the section + its question links are removed.', { title: section.title }))) return;
                     await deleteQuizSection(quiz.id, section.id);
                     invalidate('quizzes');
                     await onReload();
@@ -730,31 +735,31 @@ function SectionsView({
 
                 {/* Section questions list */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", flexWrap: "wrap", gap: "12px" }}>
-                  <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#034852" }}>Questions in this section ({activeQuestions.length})</h3>
+                  <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#034852" }}>{t("Questions in this section ({count})", { count: activeQuestions.length })}</h3>
                   <div style={{ display: "flex", gap: "8px" }}>
                     <button
                       onClick={() => { setActiveSectionId(section.id); setEditTarget(null); setPanelOpen(true); }}
                       style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #209379", background: "#fff", color: "#209379", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", textAlign: "center", fontSize: "13px" }}
                     >
-                      + New Question
+                      {t("+ New Question")}
                     </button>
                     <button
                       onClick={() => { setActiveSectionId(section.id); setBankOpen(true); }}
                       style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #209379", background: "#209379", color: "#fff", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", textAlign: "center", fontSize: "13px" }}
                     >
-                      Attach From Bank
+                      {t("Attach From Bank")}
                     </button>
                     <button
                       onClick={() => { setActiveSectionId(section.id); setCsvOpen(true); }}
                       style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #932079", background: "#fff", color: "#932079", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", textAlign: "center", fontSize: "13px" }}
                     >
-                      ⬆ Upload CSV
+                      {t("⬆ Upload CSV")}
                     </button>
                   </div>
                 </div>
 
                 {activeQuestions.length === 0 ? (
-                  <p style={{ color: "rgba(3,72,82,0.6)", fontStyle: "italic", fontSize: "14px" }}>No questions in this section yet.</p>
+                  <p style={{ color: "rgba(3,72,82,0.6)", fontStyle: "italic", fontSize: "14px" }}>{t("No questions in this section yet.")}</p>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                     {activeQuestions.map((q, idx) => (
@@ -762,20 +767,20 @@ function SectionsView({
                         <div style={{ display: "flex", gap: "12px", alignItems: "center", flex: "1 1 200px" }}>
                           <span style={{ minWidth: "24px", fontWeight: 700, color: "rgba(3,72,82,0.5)" }}>{idx + 1}.</span>
                           <div style={{ flex: 1, minWidth: 0 }}><MathSnippet html={q.content_html} lines={1} /></div>
-                          <span style={{ ...typeBadge(q.question_type), flexShrink: 0 }}>{q.question_type}</span>
+                          <span style={{ ...typeBadge(q.question_type), flexShrink: 0 }}>{t(q.question_type)}</span>
                         </div>
                         <div style={{ display: "flex", gap: "8px", flexShrink: 0, marginLeft: "auto" }}>
                           <button
                             onClick={() => { setActiveSectionId(section.id); setEditTarget(q); setPanelOpen(true); }}
                             style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid rgba(3,72,82,0.2)", background: "transparent", cursor: "pointer", fontSize: "12px" }}
                           >
-                            Edit
+                            {t("Edit")}
                           </button>
                           <button
                             onClick={() => void handleRemoveQuestion(section.id, q.id)}
                             style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid #e53e3e", background: "transparent", color: "#e53e3e", cursor: "pointer", fontSize: "12px" }}
                           >
-                            Remove
+                            {t("Remove")}
                           </button>
                         </div>
                       </div>
@@ -794,11 +799,11 @@ function SectionsView({
           onClick={handleAddSection}
           style={{ padding: "14px", border: "1.5px dashed rgba(32,147,121,0.5)", background: "rgba(32,147,121,0.03)", color: "#209379", fontWeight: 700, cursor: "pointer", borderRadius: "12px", width: "100%", textAlign: "center", transition: "all 150ms ease" }}
         >
-          + Add Section
+          {t("+ Add Section")}
         </button>
       ) : (
         <span style={{ padding: "10px 16px", fontSize: "13px", color: "rgba(3,72,82,0.5)", fontStyle: "italic", textAlign: "center", display: "block" }}>
-          Save settings with Section-wise quiz enabled first
+          {t("Save settings with Section-wise quiz enabled first")}
         </span>
       )}
 
@@ -824,10 +829,10 @@ function SectionsView({
             }}
           >
             <p style={{ fontSize: "18px", fontWeight: 800, color: "#034852", margin: "0 0 8px" }}>
-              Add Section
+              {t("Add Section")}
             </p>
             <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "rgba(3,72,82,0.7)", marginBottom: "6px" }}>
-              Section Title
+              {t("Section Title")}
             </label>
             <input
               autoFocus
@@ -835,7 +840,7 @@ function SectionsView({
               value={newSectionTitle}
               onChange={(e) => setNewSectionTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") setShowAddModal(false); }}
-              placeholder="e.g., Aptitude"
+              placeholder={t("e.g., Aptitude")}
               style={{
                 width: "100%",
                 padding: "12px 14px",
@@ -850,7 +855,7 @@ function SectionsView({
             />
             {addError && (
               <p style={{ fontSize: "13px", color: "#e53e3e", margin: "0 0 20px", lineHeight: 1.5 }}>
-                {addError}
+                {t(addError)}
               </p>
             )}
             <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
@@ -869,7 +874,7 @@ function SectionsView({
                   cursor: addingSection ? "default" : "pointer",
                 }}
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="submit"
@@ -886,7 +891,7 @@ function SectionsView({
                   opacity: (addingSection || !newSectionTitle.trim()) ? 0.6 : 1,
                 }}
               >
-                {addingSection ? "Adding…" : "Add Section"}
+                {addingSection ? t("Adding…") : t("Add Section")}
               </button>
             </div>
           </form>
@@ -911,6 +916,7 @@ function QuizQuestionRow({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   return (
     <div
       draggable
@@ -933,7 +939,7 @@ function QuizQuestionRow({
 
       {/* Badge */}
       <span style={{ ...typeBadge(question.question_type), flexShrink: 0, marginTop: "2px" }}>
-        {question.question_type}
+        {t(question.question_type)}
       </span>
 
       {/* Content */}
@@ -943,19 +949,19 @@ function QuizQuestionRow({
           {question.programme_type && <Tag>{question.programme_type}</Tag>}
           {question.subject && <Tag>{question.subject}</Tag>}
           {question.difficulty && <Tag variant={question.difficulty}>{question.difficulty}</Tag>}
-          {question.question_type === "MCQ" && <Tag>{question.options.length} options</Tag>}
-          {question.question_type === "GROUP" && <Tag>{question.children.length} sub-qs</Tag>}
+          {question.question_type === "MCQ" && <Tag>{t("{count} options", { count: question.options.length })}</Tag>}
+          {question.question_type === "GROUP" && <Tag>{t("{count} sub-qs", { count: question.children.length })}</Tag>}
         </div>
       </div>
 
       {/* Actions */}
       <div style={{ display: "flex", gap: "6px", flexShrink: 0, marginLeft: "auto" }}>
-        <button style={S.outlineBtn} onClick={onEdit}>Edit</button>
+        <button style={S.outlineBtn} onClick={onEdit}>{t("Edit")}</button>
         <button
-          title="Removes from this quiz. Question stays in the bank."
+          title={t("Removes from this quiz. Question stays in the bank.")}
           style={{ ...S.outlineBtn, borderColor: "rgba(220,38,38,0.3)", color: "#dc2626" }}
           onClick={onRemove}
-        >Remove</button>
+        >{t("Remove")}</button>
       </div>
     </div>
   );
@@ -966,6 +972,7 @@ function QuizQuestionRow({
 const BANK_PICKER_LIMIT = 50;
 
 function BankPickerModal({ quizId, sectionId, onClose, onPicked }: { quizId: string; sectionId?: string; onClose: () => void; onPicked: () => void }) {
+  const t = useT();
   const [bankQs, setBankQs]             = useState<Question[]>([]);
   const [loadingBank, setLoadingBank]   = useState(true);
   const [search, setSearch]             = useState("");
@@ -978,13 +985,13 @@ function BankPickerModal({ quizId, sectionId, onClose, onPicked }: { quizId: str
   useEffect(() => {
     let cancelled = false;
     setLoadingBank(true);
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       getQuestions({ search: search.trim() || undefined, limit: BANK_PICKER_LIMIT })
         .then(qs => { if (!cancelled) setBankQs(qs); })
         .catch(() => { if (!cancelled) setBankQs([]); })
         .finally(() => { if (!cancelled) setLoadingBank(false); });
     }, 300);
-    return () => { cancelled = true; clearTimeout(t); };
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [search]);
 
 
@@ -1002,7 +1009,7 @@ function BankPickerModal({ quizId, sectionId, onClose, onPicked }: { quizId: str
       }
       onPicked();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Attach failed.");
+      setErr(e instanceof Error ? e.message : msg("Attach failed."));
       setCopying(false);
     }
   }
@@ -1025,9 +1032,9 @@ function BankPickerModal({ quizId, sectionId, onClose, onPicked }: { quizId: str
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
           <div>
-            <p style={S.label}>Add from Bank</p>
+            <p style={S.label}>{t("Add from Bank")}</p>
             <h3 style={{ ...S.heading, fontSize: "18px", margin: "4px 0 0" }}>
-              Select questions {selected.size > 0 && `(${selected.size} selected)`}
+              {t("Select questions")} {selected.size > 0 && `(${t("{count} selected", { count: selected.size })})`}
             </h3>
           </div>
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "20px", color: "rgba(3,72,82,0.4)", cursor: "pointer" }}>✕</button>
@@ -1037,17 +1044,17 @@ function BankPickerModal({ quizId, sectionId, onClose, onPicked }: { quizId: str
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Search by content, subject, or topic…"
+          placeholder={t("Search by content, subject, or topic…")}
           style={{ ...S.input, marginBottom: "12px", flexShrink: 0 }}
         />
 
         {/* List */}
         <div style={{ flex: 1, overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "14px", minHeight: 0 }}>
           {loadingBank ? (
-            <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading bank…</p>
+            <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading bank…")}</p>
           ) : bankQs.length === 0 ? (
             <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-              {search ? "No questions match." : "Bank is empty."}
+              {search ? t("No questions match.") : t("Bank is empty.")}
             </p>
           ) : bankQs.map((q, i) => {
             const checked = selected.has(q.id);
@@ -1070,7 +1077,7 @@ function BankPickerModal({ quizId, sectionId, onClose, onPicked }: { quizId: str
                 }}
               >
                 <input type="checkbox" checked={checked} readOnly style={{ marginTop: "3px", accentColor: "#0abe62", flexShrink: 0 }} />
-                <span style={{ ...typeBadge(q.question_type), flexShrink: 0, marginTop: "1px" }}>{q.question_type}</span>
+                <span style={{ ...typeBadge(q.question_type), flexShrink: 0, marginTop: "1px" }}>{t(q.question_type)}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <MathSnippet html={q.content_html} lines={2} style={{ fontSize: "13px", fontWeight: 600, color: "#034852", lineHeight: 1.4 }} />
                   <div style={{ display: "flex", gap: "5px", marginTop: "4px", flexWrap: "wrap" }}>
@@ -1086,20 +1093,20 @@ function BankPickerModal({ quizId, sectionId, onClose, onPicked }: { quizId: str
 
         {!loadingBank && bankQs.length === BANK_PICKER_LIMIT && (
           <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: "8px 0 0" }}>
-            Showing {BANK_PICKER_LIMIT} questions. Search to find more.
+            {t("Showing {count} questions. Search to find more.", { count: BANK_PICKER_LIMIT })}
           </p>
         )}
-        {err && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: "10px 0 0" }}>{err}</p>}
+        {err && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: "10px 0 0" }}>{t(err)}</p>}
 
         {/* Footer */}
         <div style={{ display: "flex", gap: "10px", marginTop: "16px", flexShrink: 0 }}>
-          <button onClick={onClose} style={{ ...S.primaryBtn, flex: 1, background: "rgba(3,72,82,0.07)", color: "#034852", boxShadow: "none" }}>Cancel</button>
+          <button onClick={onClose} style={{ ...S.primaryBtn, flex: 1, background: "rgba(3,72,82,0.07)", color: "#034852", boxShadow: "none" }}>{t("Cancel")}</button>
           <button
             onClick={() => void handleAttach()}
             disabled={selected.size === 0 || copying}
             style={{ ...S.primaryBtn, flex: 2, opacity: selected.size === 0 || copying ? 0.5 : 1 }}
           >
-            {copying ? "Adding…" : `Add ${selected.size > 0 ? selected.size + " " : ""}Question${selected.size !== 1 ? "s" : ""} to Quiz`}
+            {copying ? t("Adding…") : selected.size === 0 ? t("Add Questions to Quiz") : t.n(selected.size, "Add {count} Question to Quiz", "Add {count} Questions to Quiz")}
           </button>
         </div>
       </div>
@@ -1146,11 +1153,12 @@ function Toggle({ value, onChange, label: lbl, description }: { value: boolean; 
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={S.label}>Loading</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>Fetching quiz…</p>
+        <p style={S.label}>{t("Loading")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("Fetching quiz…")}</p>
       </div>
     </div>
   );

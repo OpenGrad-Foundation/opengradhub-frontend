@@ -37,6 +37,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import CareerMapButton from "@/components/dashboard/CareerMapButton";
 import {
   MODULE_META,
@@ -103,6 +105,7 @@ export default function Sidebar({
   onToggleCollapsed?: () => void;
 }) {
   const pathname = usePathname();
+  const t = useT();
   const { data } = useCurrentUser();
 
   // Nav is driven entirely by the server's effective module list (role defaults
@@ -115,8 +118,8 @@ export default function Sidebar({
   const granted = MODULE_ORDER.filter((key) => grantedCodes.has(key)).map(
     (key) => {
       const permissions = new Set(data?.permissions ?? []);
-      if (key === "courses" && !permissions.has("courses.view") && permissions.has("courses.create")) return { key, label: "Duplicate courses", href: "/dashboard/courses/duplicate" };
-      if (key === "test_bank" && !permissions.has("test_bank.view") && permissions.has("test_bank.create")) return { key, label: "Duplicate quizzes", href: "/dashboard/test-bank/duplicate" };
+      if (key === "courses" && !permissions.has("courses.view") && permissions.has("courses.create")) return { key, label: msg("Duplicate courses"), href: "/dashboard/courses/duplicate" };
+      if (key === "test_bank" && !permissions.has("test_bank.view") && permissions.has("test_bank.create")) return { key, label: msg("Duplicate quizzes"), href: "/dashboard/test-bank/duplicate" };
       return { key, ...MODULE_META[key] };
     },
   );
@@ -245,7 +248,7 @@ export default function Sidebar({
       <li key={module.key}>
         <Link
           href={module.href}
-          title={collapsed ? module.label : undefined}
+          title={collapsed ? t(module.label) : undefined}
           className={
             "relative flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm transition-colors " +
             (collapsed ? "lg:gap-0 lg:px-0 lg:justify-center " : "") +
@@ -261,7 +264,7 @@ export default function Sidebar({
               aria-hidden="true"
             />
           )}
-          <span className={collapsed ? "lg:hidden" : ""}>{module.label}</span>
+          <span className={collapsed ? "lg:hidden" : ""}>{t(module.label)}</span>
         </Link>
       </li>
     );
@@ -288,6 +291,7 @@ export default function Sidebar({
         >
           <Image
             src="/logo.png"
+            // i18n-ignore
             alt="OpenGrad"
             width={140}
             height={40}
@@ -301,7 +305,7 @@ export default function Sidebar({
             type="button"
             onClick={onToggleCollapsed}
             className="hidden lg:flex items-center justify-center rounded-md p-1.5 text-gray-500 hover:bg-gray-100"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           >
             {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
           </button>
@@ -311,7 +315,7 @@ export default function Sidebar({
             type="button"
             onClick={onClose}
             className="lg:hidden -mr-1 rounded-md p-1.5 text-gray-500 hover:bg-gray-100"
-            aria-label="Close sidebar"
+            aria-label={t("Close sidebar")}
           >
             <X size={20} />
           </button>
@@ -334,7 +338,7 @@ export default function Sidebar({
             onClick={scrollUp}
             className="flex items-center justify-center rounded-full bg-white p-1.5 text-[var(--teal)] shadow-md border border-gray-100 hover:bg-teal-50 hover:text-[var(--dark-teal)] hover:scale-110 active:scale-95 transition-all cursor-pointer animate-bounce"
             style={{ animationDuration: "2s" }}
-            aria-label="Scroll up"
+            aria-label={t("Scroll up")}
           >
             <ChevronUp size={16} className="stroke-[2.5]" />
           </button>
@@ -371,7 +375,7 @@ export default function Sidebar({
                       {GroupIcon && (
                         <GroupIcon size={18} className="text-gray-400" aria-hidden="true" />
                       )}
-                      <span>{group.label}</span>
+                      <span>{t(group.label)}</span>
                       {open ? (
                         <ChevronDown size={16} className="ml-auto text-gray-400" aria-hidden="true" />
                       ) : (
@@ -409,7 +413,7 @@ export default function Sidebar({
             onClick={scrollDown}
             className="flex items-center justify-center rounded-full bg-white p-1.5 text-[var(--teal)] shadow-md border border-gray-100 hover:bg-teal-50 hover:text-[var(--dark-teal)] hover:scale-110 active:scale-95 transition-all cursor-pointer animate-bounce"
             style={{ animationDuration: "2s" }}
-            aria-label="Scroll down"
+            aria-label={t("Scroll down")}
           >
             <ChevronDown size={16} className="stroke-[2.5]" />
           </button>

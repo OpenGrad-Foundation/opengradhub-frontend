@@ -7,6 +7,7 @@ import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend,
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
+import { useT } from "@/lib/i18n";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -34,6 +35,7 @@ const td: React.CSSProperties = {
 export default function ManagerDrill({
   courseId, courseTitle, onBack,
 }: { courseId: string; courseTitle?: string; onBack: () => void }) {
+  const t = useT();
   const { data, isPending, error } = useManagerAnalytics(courseId);
 
   return (
@@ -47,46 +49,46 @@ export default function ManagerDrill({
           display: "flex", alignItems: "center", gap: "6px",
         }}
       >
-        ← Back to insights
+        {t("← Back to insights")}
       </button>
 
       <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase",
                   letterSpacing: "0.28em", color: BRAND.mid, marginBottom: "4px" }}>
-        Course Detail
+        {t("Course Detail")}
       </p>
       <h2 style={{ fontFamily: "var(--font-heading)", fontSize: "22px", fontWeight: 700,
                    color: BRAND.dark, marginBottom: "24px", marginTop: 0 }}>
-        {courseTitle ?? "Course"}
+        {courseTitle ?? t("Course")}
       </h2>
 
       {isPending ? (
         <div style={{ minHeight: "160px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "14px" }}>Loading…</p>
+          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "14px" }}>{t("Loading…")}</p>
         </div>
       ) : error ? (
         <div style={{ padding: "24px", color: "#c0392b", fontSize: "14px" }}>
-          Error: {(error as Error).message}
+          {t("Error: {message}", { message: t((error as Error).message) })}
         </div>
       ) : data && data.view === "students" ? (
         <>
           <div style={{ ...card, marginBottom: "20px" }}>
             <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase",
                         letterSpacing: "0.26em", color: BRAND.mid, marginBottom: "16px" }}>
-              Student Progress
+              {t("Student Progress")}
             </p>
             {data.students.length === 0 ? (
               <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "14px", textAlign: "center", padding: "24px 0" }}>
-                No enrolled students.
+                {t("No enrolled students.")}
               </p>
             ) : (
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr>
-                      <th style={th}>Student</th>
-                      <th style={{ ...th, textAlign: "right" }}>Completion</th>
-                      <th style={{ ...th, textAlign: "right" }}>Best Score</th>
-                      <th style={{ ...th, textAlign: "right" }}>Avg Score</th>
+                      <th style={th}>{t("Student")}</th>
+                      <th style={{ ...th, textAlign: "right" }}>{t("Completion")}</th>
+                      <th style={{ ...th, textAlign: "right" }}>{t("Best Score")}</th>
+                      <th style={{ ...th, textAlign: "right" }}>{t("Avg Score")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -127,7 +129,7 @@ export default function ManagerDrill({
                     data={{
                       labels: q.buckets.map((b) => b.label),
                       datasets: [{
-                        label: "Students", data: q.buckets.map((b) => b.count),
+                        label: t("Students"), data: q.buckets.map((b) => b.count),
                         backgroundColor: BRAND.teal, borderRadius: 5,
                       }],
                     }}

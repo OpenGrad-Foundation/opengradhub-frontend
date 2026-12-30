@@ -7,6 +7,7 @@ import FeedItem from "@/components/dashboard/primitives/FeedItem";
 import { useAnnouncements } from "@/lib/queries/announcements";
 import { retryAfterAt } from "@/lib/queries/retry";
 import WidgetError from "@/components/dashboard/primitives/WidgetError";
+import { useT } from "@/lib/i18n";
 
 const MAX_VISIBLE = 2;
 
@@ -17,13 +18,14 @@ const MAX_VISIBLE = 2;
  * stamps is_read per user, so we only slice the client side.
  */
 export default function UnreadAnnouncements({ role }: { role: string }) {
+  const t = useT();
   const { data, isLoading, error, failureReason, isFetching, refetch } = useAnnouncements(role);
 
   if (failureReason || error) {
     return (
-      <ListCard title="Unread announcements">
+      <ListCard title={t("Unread announcements")}>
         <WidgetError
-          message="Couldn't load announcements."
+          message={t("Couldn't load announcements.")}
           onRetry={() => void refetch({ cancelRefetch: false })}
           retryAt={retryAfterAt(failureReason ?? error)}
           isFetching={isFetching}
@@ -39,13 +41,13 @@ export default function UnreadAnnouncements({ role }: { role: string }) {
   if (isLoading || visible.length === 0) return null;
 
   return (
-    <ListCard title="Unread announcements">
+    <ListCard title={t("Unread announcements")}>
       {visible.map((a) => (
         <FeedItem
           key={a.id}
           icon="announcement"
           text={a.title}
-          timestamp={new Date(a.created_at).toLocaleString()}
+          timestamp={new Date(a.created_at).toLocaleString(t.dateLocale())}
           href="/dashboard/inbox"
         />
       ))}
@@ -54,7 +56,7 @@ export default function UnreadAnnouncements({ role }: { role: string }) {
           href="/dashboard/inbox"
           className="block px-2 pt-1 text-xs font-semibold text-[var(--dark-teal)] hover:underline"
         >
-          +{unread.length - MAX_VISIBLE} more in inbox
+          {t("+{count} more in inbox", { count: unread.length - MAX_VISIBLE })}
         </Link>
       )}
     </ListCard>

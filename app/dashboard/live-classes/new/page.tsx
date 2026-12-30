@@ -12,8 +12,11 @@ import { useInvalidate } from "@/lib/mutations/invalidation";
 import { BatchMultiPicker } from "@/components/BatchMultiPicker";
 import { useAudiencePreview } from "@/lib/queries/live-classes";
 import { AudienceCount } from "@/components/AudienceCount";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export default function NewLiveClassPage() {
+  const t = useT();
   const router = useRouter();
   const { isLoading } = useCurrentUser();
   const { has, isLoading: permLoading } = usePermissions();
@@ -48,19 +51,19 @@ export default function NewLiveClassPage() {
   if (!has(PERM.live_classes.create)) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Access Denied</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>You don&apos;t have permission to schedule live classes.</p>
+        <p style={S.label}>{t("Access Denied")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("You don't have permission to schedule live classes.")}</p>
       </div>
     );
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim())   { setError("Title is required."); return; }
-    if (!datetime)       { setError("Date & time is required."); return; }
-    if (!meetUrl.trim()) { setError("Meeting URL is required."); return; }
+    if (!title.trim())   { setError(msg("Title is required.")); return; }
+    if (!datetime)       { setError(msg("Date & time is required.")); return; }
+    if (!meetUrl.trim()) { setError(msg("Meeting URL is required.")); return; }
     if (!courseId && batchIds.length === 0) {
-      setError("Pick a course, batches, or both.");
+      setError(msg("Pick a course, batches, or both."));
       return;
     }
     setSubmitting(true);
@@ -80,15 +83,18 @@ export default function NewLiveClassPage() {
       // would help nobody, but staying silent would hide it.
       if (created?.unresolved_students) {
         toast.warning(
-          `${created.unresolved_students} targeted student${created.unresolved_students > 1 ? "s aren't" : " isn't"} in a batch, ` +
-          `so their attendance can't be tracked yet.`,
+          t.n(
+            created.unresolved_students,
+            "{count} targeted student isn't in a batch, so their attendance can't be tracked yet.",
+            "{count} targeted students aren't in a batch, so their attendance can't be tracked yet.",
+          ),
           { duration: 8000 },
         );
       }
       invalidate('calendar');
       router.replace("/dashboard/live-classes");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to schedule.");
+      setError(err instanceof Error ? err.message : msg("Failed to schedule."));
     } finally {
       setSubmitting(false);
     }
@@ -96,41 +102,43 @@ export default function NewLiveClassPage() {
 
   // Spelled out in words, because "course + batch" reads as addition to most
   // people and this is the opposite: each filter removes students.
-  const parts: string[] = [];
-  if (courseId) parts.push(`enrolled in ${courses.find(c => c.id === courseId)?.title ?? "the course"}`);
-  if (batchIds.length) parts.push(`in ${batchIds.length} selected batch${batchIds.length === 1 ? "" : "es"}`);
-  const audienceSummary = parts.length === 0
-    ? "nobody yet — pick at least one"
-    : `students ${parts.join(" AND ")}`;
+  const courseTitle = courses.find(c => c.id === courseId)?.title ?? t("the course");
+  const audienceSummary = !courseId && batchIds.length === 0
+    ? t("nobody yet — pick at least one")
+    : !batchIds.length
+      ? t("students enrolled in {course}", { course: courseTitle })
+      : !courseId
+        ? t.n(batchIds.length, "students in {count} selected batch", "students in {count} selected batches")
+        : t.n(batchIds.length, "students enrolled in {course} AND in {count} selected batch", "students enrolled in {course} AND in {count} selected batches", { course: courseTitle });
 
   return (
     <div style={{ maxWidth: "640px" }}>
-      <Link href="/dashboard/live-classes" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>← Live Classes</Link>
+      <Link href="/dashboard/live-classes" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>{t("← Live Classes")}</Link>
       <div style={{ marginTop: "14px", marginBottom: "24px" }}>
-        <h1 style={{ ...S.heading, fontSize: "26px", margin: "4px 0 0" }}>New Live Class</h1>
+        <h1 style={{ ...S.heading, fontSize: "26px", margin: "4px 0 0" }}>{t("New Live Class")}</h1>
       </div>
 
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div style={{ ...glassCard, display: "flex", flexDirection: "column", gap: "18px" }}>
-          <Field label="Title *">
-            <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder="e.g. Weekly Q&A Session" required />
+          <Field label={t("Title *")}>
+            <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder={t("e.g. Weekly Q&A Session")} required />
           </Field>
 
-          <Field label="Description">
-            <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={3} style={{ ...S.input, resize: "vertical" }} placeholder="Optional notes for students…" />
+          <Field label={t("Description")}>
+            <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={3} style={{ ...S.input, resize: "vertical" }} placeholder={t("Optional notes for students…")} />
           </Field>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px" }}>
-            <Field label="Date & Time *">
+            <Field label={t("Date & Time *")}>
               <input type="datetime-local" value={datetime} onChange={e => setDatetime(e.target.value)} style={S.input} required />
             </Field>
-            <Field label="Duration (minutes) *">
+            <Field label={t("Duration (minutes) *")}>
               <input type="number" min="1" value={duration} onChange={e => setDuration(e.target.value)} style={S.input} placeholder="60" required />
             </Field>
           </div>
 
-          <Field label="Meeting URL *">
-            <input type="url" value={meetUrl} onChange={e => setMeetUrl(e.target.value)} style={S.input} placeholder="https://meet.google.com/… or https://zoom.us/j/…" required />
+          <Field label={t("Meeting URL *")}>
+            <input type="url" value={meetUrl} onChange={e => setMeetUrl(e.target.value)} style={S.input} placeholder={t("https://meet.google.com/… or https://zoom.us/j/…")} required />
           </Field>
 
           {/* Audience: two INDEPENDENT optional filters that narrow each other.
@@ -138,39 +146,40 @@ export default function NewLiveClassPage() {
               are also in that batch" — not the two audiences added up. At least
               one is required, because a class with no audience reaches nobody. */}
           <div>
-            <p style={fieldLabel}>Target Audience *</p>
+            <p style={fieldLabel}>{t("Target Audience *")}</p>
             <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.6)", margin: "0 0 10px" }}>
-              Pick any combination. Each one you add <b>narrows</b> the audience —
-              a student must match all of them.
+              {t.rich("Pick any combination. Each one you add {narrows} the audience — a student must match all of them.", {
+                narrows: <b key="narrows">{t("narrows")}</b>,
+              })}
             </p>
 
             <div style={{ display: "grid", gap: "12px" }}>
-              <Field label="Course (optional)">
+              <Field label={t("Course (optional)")}>
                 <select value={courseId} onChange={e => setCourseId(e.target.value)} style={S.input}>
-                  <option value="">Any course</option>
+                  <option value="">{t("Any course")}</option>
                   {courses.map(c => (
                     <option key={c.id} value={c.id}>{c.title} ({c.programme_type})</option>
                   ))}
                 </select>
               </Field>
 
-              <Field label="Batches (optional)">
+              <Field label={t("Batches (optional)")}>
                 <BatchMultiPicker value={batchIds} onChange={setBatchIds} inputStyle={S.input} />
               </Field>
             </div>
 
             <p style={{ fontSize: "12px", color: "#3f5f66", margin: "10px 0 0" }}>
-              <b>Audience:</b> {audienceSummary}
+              <b>{t("Audience:")}</b> {audienceSummary}
             </p>
             <AudienceCount preview={preview} />
           </div>
 
-          {error && <p role="alert" style={{ fontSize: "13px", color: "#c62828", fontWeight: 600, margin: 0 }}>{error}</p>}
+          {error && <p role="alert" style={{ fontSize: "13px", color: "#c62828", fontWeight: 600, margin: 0 }}>{t(error)}</p>}
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
-            <Link href="/dashboard/live-classes" style={{ ...S.outlineBtn, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flex: "1 1 120px" }}>Cancel</Link>
+            <Link href="/dashboard/live-classes" style={{ ...S.outlineBtn, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flex: "1 1 120px" }}>{t("Cancel")}</Link>
             <button type="submit" disabled={submitting} style={{ ...S.primaryBtn, flex: "2 1 180px", opacity: submitting ? 0.6 : 1 }}>
-              {submitting ? "Scheduling…" : "Schedule Class"}
+              {submitting ? t("Scheduling…") : t("Schedule Class")}
             </button>
           </div>
         </div>

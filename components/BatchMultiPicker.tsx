@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useBatches } from "@/lib/queries/batches";
+import { useT } from "@/lib/i18n";
 
 /**
  * Multi-select for ACTIVE batches, used by comms create forms (announcements,
@@ -17,6 +18,7 @@ export function BatchMultiPicker({
   onChange: (ids: string[]) => void;
   inputStyle?: React.CSSProperties;
 }) {
+  const t = useT();
   const { data: batches = [], isLoading } = useBatches("ACTIVE");
   const [query, setQuery] = useState("");
 
@@ -67,7 +69,7 @@ export function BatchMultiPicker({
                 type="button"
                 onClick={() => toggle(b.id)}
                 style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(3,72,82,0.4)", fontSize: "14px", lineHeight: 1, padding: "0 2px", fontWeight: 700 }}
-                aria-label={`Remove ${b.name}`}
+                aria-label={t("Remove {name}", { name: b.name })}
               >
                 ×
               </button>
@@ -80,16 +82,16 @@ export function BatchMultiPicker({
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search batches… (leave empty to target everyone)"
+        placeholder={t("Search batches… (leave empty to target everyone)")}
         style={{ ...baseInput, marginBottom: "6px" }}
       />
 
       <div style={{ maxHeight: "160px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "10px" }}>
         {isLoading ? (
-          <p style={{ padding: "12px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>Loading batches…</p>
+          <p style={{ padding: "12px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>{t("Loading batches…")}</p>
         ) : matches.length === 0 ? (
           <p style={{ padding: "12px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>
-            {q ? "No matching batches." : "No active batches."}
+            {q ? t("No matching batches.") : t("No active batches.")}
           </p>
         ) : matches.map((b) => {
           const checked = value.includes(b.id);
@@ -112,7 +114,7 @@ export function BatchMultiPicker({
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#034852" }}>{b.name}</span>
                 <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                  {b.school_name ?? "Independent"} · {b.member_count} student{b.member_count !== 1 ? "s" : ""}
+                  {b.school_name ?? t("Independent")} · {t.n(b.member_count, "{count} student", "{count} students")}
                 </span>
               </span>
             </label>

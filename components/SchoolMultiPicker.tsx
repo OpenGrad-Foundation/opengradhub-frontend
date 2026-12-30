@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { SchoolOption } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 /**
  * Multi-select school combobox — chips for the current selection, search over the
@@ -18,7 +19,7 @@ export function SchoolMultiPicker({
   onChange,
   disabledIds,
   isLoading = false,
-  placeholder = "Search schools by name, code or district…",
+  placeholder,
   disabled = false,
   inputStyle,
 }: {
@@ -31,6 +32,7 @@ export function SchoolMultiPicker({
   disabled?: boolean;
   inputStyle?: React.CSSProperties;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
 
   const blocked = useMemo(() => new Set(disabledIds ?? []), [disabledIds]);
@@ -82,7 +84,7 @@ export function SchoolMultiPicker({
                 type="button"
                 onClick={() => onChange(value.filter((v) => v !== s.id))}
                 style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(3,72,82,0.4)", fontSize: "14px", lineHeight: 1, padding: "0 2px", fontWeight: 700 }}
-                aria-label={`Remove ${s.name}`}
+                aria-label={t("Remove {name}", { name: s.name })}
               >
                 ×
               </button>
@@ -96,18 +98,18 @@ export function SchoolMultiPicker({
         value={query}
         disabled={disabled}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("Search schools by name, code or district…")}
         style={{ ...baseInput, marginBottom: "6px" }}
       />
 
       <div style={{ maxHeight: "160px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "10px" }}>
         {isLoading ? (
           <p style={{ padding: "12px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>
-            Loading schools…
+            {t("Loading schools…")}
           </p>
         ) : matches.length === 0 ? (
           <p style={{ padding: "12px", margin: 0, fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>
-            {q ? "No matching schools." : "No schools available."}
+            {q ? t("No matching schools.") : t("No schools available.")}
           </p>
         ) : matches.map((s) => {
           const checked = value.includes(s.id);
@@ -134,7 +136,7 @@ export function SchoolMultiPicker({
                 <span style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#034852" }}>{s.name}</span>
                 <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
                   {[s.code, s.district, s.state].filter(Boolean).join(" · ") || "—"}
-                  {isBlocked ? " · already added" : ""}
+                  {isBlocked ? ` · ${t("already added")}` : ""}
                 </span>
               </span>
             </label>
@@ -144,7 +146,7 @@ export function SchoolMultiPicker({
 
       {totalMatches > matches.length && (
         <p style={{ margin: "4px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-          Showing first {matches.length} of {totalMatches} — keep typing to narrow.
+          {t("Showing first {shown} of {total} — keep typing to narrow.", { shown: matches.length, total: totalMatches })}
         </p>
       )}
     </div>

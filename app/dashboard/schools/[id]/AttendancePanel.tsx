@@ -17,11 +17,12 @@ import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { useState } from "react";
 import { useSchoolRegister } from "@/lib/queries/attendance";
+import { useT } from "@/lib/i18n";
 import { titleStyle, thStyle, tdStyle } from "../styles";
 
-function monthLabel(month: string): string {
+function monthLabel(month: string, locale: string | undefined): string {
   const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-GB", {
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString(locale, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -29,6 +30,7 @@ function monthLabel(month: string): string {
 }
 
 export function AttendancePanel({ schoolId, canView, defaultOpen = false }: { schoolId: string; canView: boolean; defaultOpen?: boolean }) {
+  const t = useT();
   const { has } = usePermissions();
   const canRead = canView && has(PERM.attendance.view) && has(PERM.students.view);
   const [open, setOpen] = useState(defaultOpen);
@@ -56,9 +58,9 @@ export function AttendancePanel({ schoolId, canView, defaultOpen = false }: { sc
           <span aria-hidden="true" style={{ fontSize: "12px", color: "#209379" }}>
             {open ? "▾" : "▸"}
           </span>
-          <h3 style={{ ...titleStyle, fontSize: "16px", margin: 0 }}>Attendance</h3>
+          <h3 style={{ ...titleStyle, fontSize: "16px", margin: 0 }}>{t("Attendance")}</h3>
           <span style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)" }}>
-            Committed register days
+            {t("Committed register days")}
           </span>
         </div>
         {open && months.length > 0 && (
@@ -69,7 +71,7 @@ export function AttendancePanel({ schoolId, canView, defaultOpen = false }: { sc
             style={selectStyle}
           >
             {months.map((m) => (
-              <option key={m} value={m}>{monthLabel(m)}</option>
+              <option key={m} value={m}>{monthLabel(m, t.dateLocale("en-GB"))}</option>
             ))}
           </select>
         )}
@@ -78,18 +80,18 @@ export function AttendancePanel({ schoolId, canView, defaultOpen = false }: { sc
       {open && (
         <div style={{ marginTop: "8px" }}>
           {isLoading ? (
-            <p style={emptyStyle}>Loading…</p>
+            <p style={emptyStyle}>{t("Loading…")}</p>
           ) : isError ? (
-            <p style={emptyStyle}>Could not load attendance for this school.</p>
+            <p style={emptyStyle}>{t("Could not load attendance for this school.")}</p>
           ) : !data || data.students.length === 0 ? (
-            <p style={emptyStyle}>No register attendance has been committed for this school yet.</p>
+            <p style={emptyStyle}>{t("No register attendance has been committed for this school yet.")}</p>
           ) : (
             <div style={tableWrapStyle}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "14px" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid rgba(3,72,82,0.08)" }}>
-                    <th style={thStyle}>Student</th>
-                    <th style={{ ...thStyle, whiteSpace: "nowrap" }}>Present</th>
+                    <th style={thStyle}>{t("Student")}</th>
+                    <th style={{ ...thStyle, whiteSpace: "nowrap" }}>{t("Present")}</th>
                     {data.dates.map((d) => (
                       <th key={d} style={{ ...thStyle, padding: "14px 8px", textAlign: "center" }}>
                         {d.slice(8)}
@@ -106,13 +108,13 @@ export function AttendancePanel({ schoolId, canView, defaultOpen = false }: { sc
                     <tr
                       key={s.student_id}
                       style={{ borderBottom: "1px solid rgba(3,72,82,0.06)", opacity: s.official ? 1 : 0.5 }}
-                      title={s.official ? undefined : "Tracked online — not counted from this register."}
+                      title={s.official ? undefined : t("Tracked online — not counted from this register.")}
                     >
                       <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
                         {s.name}
                         {!s.official && (
                           <span style={{ marginLeft: "6px", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                            · tracked online
+                            {t("· tracked online")}
                           </span>
                         )}
                       </td>

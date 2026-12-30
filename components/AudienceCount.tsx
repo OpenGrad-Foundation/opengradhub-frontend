@@ -1,6 +1,7 @@
 "use client";
 
 import type { AudiencePreview } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 /**
  * The number the prose cannot carry.
@@ -14,19 +15,20 @@ import type { AudiencePreview } from "@/lib/api";
 export function AudienceCount({ preview }: {
   preview: { data?: AudiencePreview; isFetching: boolean; error: unknown };
 }) {
+  const t = useT();
   const { data, isFetching, error } = preview;
 
   if (error) {
     return (
       <p style={{ fontSize: "12px", color: "#4a6b70", margin: "4px 0 0" }}>
-        Couldn&apos;t count this audience — the class can still be scheduled.
+        {t("Couldn't count this audience — the class can still be scheduled.")}
       </p>
     );
   }
   if (!data) {
     return (
       <p style={{ fontSize: "12px", color: "#4a6b70", margin: "4px 0 0" }}>
-        {isFetching ? "Counting…" : " "}
+        {isFetching ? t("Counting…") : " "}
       </p>
     );
   }
@@ -43,14 +45,17 @@ export function AudienceCount({ preview }: {
       }}
     >
       {none
-        ? "No students match this combination — nobody would see this class."
-        : `${data.total} student${data.total === 1 ? "" : "s"} match.`}
+        ? t("No students match this combination — nobody would see this class.")
+        : t.n(data.total, "{count} student match.", "{count} students match.")}
       {/* Not a blocker: the class is still worth scheduling, but their
           attendance will read as not-recorded rather than a false absent. */}
       {data.untrackable > 0 && !none && (
         <span style={{ display: "block", fontWeight: 500, color: "#4a6b70" }}>
-          {data.untrackable} of them {data.untrackable === 1 ? "is" : "are"} in no batch,
-          so their attendance can&apos;t be tracked.
+          {t.n(
+            data.untrackable,
+            "{count} of them is in no batch, so their attendance can't be tracked.",
+            "{count} of them are in no batch, so their attendance can't be tracked.",
+          )}
         </span>
       )}
     </p>

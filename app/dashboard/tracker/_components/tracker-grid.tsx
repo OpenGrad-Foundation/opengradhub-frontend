@@ -16,6 +16,8 @@ import { fetchTaskExport, getTaskPeriods, getTrackerGrid } from "@/lib/tracker-a
 import type { TrackerBatchEdit, TrackerEvent, TrackerGrid, TrackerGridRow, TrackerTemplate } from "@/lib/tracker-api";
 import { taskStateFromLifecycle, TASK_STATE_META, TASK_STATE_ORDER, type TaskState } from "@/lib/tracker-status";
 import { IN_CHARGE, roleLabel } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 import { RecordProofs } from "./record-proofs";
 import { ExtensionPanel } from "./extension-panel";
 import { PeriodHistory } from "./period-history";
@@ -42,8 +44,8 @@ const menuItemClass = "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-l
 
 /** Records and the event log are separate downloads; one format picker serves both. */
 const EXPORT_ITEMS = [
-  { part: "records", label: "Records" },
-  { part: "history", label: "History" },
+  { part: "records", label: msg("Records") },
+  { part: "history", label: msg("History") },
 ] as const;
 
 export function TrackerEditableGrid({
@@ -90,6 +92,7 @@ export function TrackerEditableGrid({
    *  override mode when the manager switches to someone else. */
   owner?: { id: string; name: string } | null;
 }) {
+  const t = useT();
   // A repeating task shows its current period; a past one can be picked to look at (and
   // export) read-only. "" = current. Fetched here, not through the page's grid query, so
   // every screen that renders this grid gets the picker without new plumbing.
@@ -175,12 +178,12 @@ export function TrackerEditableGrid({
   const overrideDoers = useMemo(() => {
     const names = new Map<string, string>();
     for (const r of grid.rows) {
-      if (rowAuthority(r).override && r.doer_id) names.set(r.doer_id, r.doer_name ?? "a team member");
+      if (rowAuthority(r).override && r.doer_id) names.set(r.doer_id, r.doer_name ?? t("a team member"));
     }
     return names;
-  }, [grid.rows]);
+  }, [grid.rows, t]);
   const sessionLabel = owner?.name
-    ?? (overrideDoers.size === 1 ? [...overrideDoers.values()][0] : `${overrideDoers.size} team members`);
+    ?? (overrideDoers.size === 1 ? [...overrideDoers.values()][0] : t("{count} team members", { count: overrideDoers.size }));
   /** Only the on-behalf drafts are discarded by Exit; own-row work survives it. */
   const overrideDirtyCount = Object.entries(drafts).filter(([id, d]) => {
     if (!(Object.keys(d.values).length > 0 || d.status !== undefined)) return false;
@@ -241,7 +244,7 @@ export function TrackerEditableGrid({
   const hasSchool = grid.rows.some((r) => r.school_name);
   // For student/fellow rows, show WHO the row is about (the school column already covers schools).
   const hasName = template.target_type !== "school" && grid.rows.some((r) => r.target_name);
-  const nameHeader = template.target_type === "fellow" ? IN_CHARGE : "Student";
+  const nameHeader = template.target_type === "fellow" ? t(IN_CHARGE) : t("Student");
   const dirtyCount = Object.values(drafts).filter((d) => Object.keys(d.values).length > 0 || d.status !== undefined).length;
   // Save already stores whatever is marked so far; the loss to guard against is a refresh
   // or closed tab before it — hundreds of marks gone. The browser asks first.
@@ -338,7 +341,7 @@ export function TrackerEditableGrid({
     if (submitted.length === 0) return;
     const rowsById = new Map(grid.rows.map((r) => [r.record_id, r]));
     const { own, byDoer, skipped } = groupEditsByAuthority(submitted, rowsById, Boolean(onBehalf));
-    const message = (err: unknown) => (err instanceof Error ? err.message : "Save failed.");
+    const message = (err: unknown) => (err instanceof Error ? t(err.message) : t("Save failed."));
     const saved: string[] = [];
     const failures: string[] = [];
     setSaving(true);
@@ -347,7 +350,7 @@ export function TrackerEditableGrid({
         try {
           await save.mutateAsync(own);
           saved.push(...own.map((e) => e.record_id));
-        } catch (err) { failures.push(`Your own rows: ${message(err)}`); }
+        } catch (err) { failures.push(t("Your own rows: {message}", { message: message(err) })); }
       }
       for (const group of byDoer) {
         // Reached only inside a session: without a reason there is nothing to record.
@@ -356,7 +359,7 @@ export function TrackerEditableGrid({
           await saveOnBehalf.mutateAsync({ reason: onBehalf.reason, edits: group.edits });
           saved.push(...group.edits.map((e) => e.record_id));
         } catch (err) {
-          failures.push(`${group.doerName ?? "One team member"}'s rows: ${message(err)}`);
+          failures.push(t("{name}'s rows: {message}", { name: group.doerName ?? t("One team member"), message: message(err) }));
         }
       }
     } finally {
@@ -376,8 +379,11 @@ export function TrackerEditableGrid({
       return next;
     });
     if (skipped) {
-      failures.push(
-        `${skipped} row${skipped === 1 ? "" : "s"} could not be saved from here — refresh and try again.`);
+      failures.push(t.n(
+        skipped,
+        "{count} row could not be saved from here — refresh and try again.",
+        "{count} rows could not be saved from here — refresh and try again.",
+      ));
     }
     setError(failures.length ? failures.join(" ") : null);
   }
@@ -411,7 +417,7 @@ export function TrackerEditableGrid({
       const { downloadGridTemplate } = await import("@/lib/tracker-bulk-file");
       await downloadGridTemplate(template.name, grid.columns, visibleRows, format);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not build the file.");
+      setError(err instanceof Error ? err.message : msg("Could not build the file."));
     }
   }
 
@@ -432,7 +438,7 @@ export function TrackerEditableGrid({
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not export this task.");
+      setError(err instanceof Error ? err.message : msg("Could not export this task."));
     } finally {
       setExporting(null);
     }
@@ -446,7 +452,7 @@ export function TrackerEditableGrid({
       await raise.mutateAsync({ recordId, text });
       setBlockerText((b) => ({ ...b, [recordId]: "" }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the note.");
+      setError(err instanceof Error ? err.message : msg("Could not save the note."));
     }
   }
 
@@ -455,15 +461,15 @@ export function TrackerEditableGrid({
     try {
       await clear.mutateAsync(blockerId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not clear the blocker.");
+      setError(err instanceof Error ? err.message : msg("Could not clear the blocker."));
     }
   }
 
   const inputClass = "h-9 w-full rounded border border-gray-300 bg-white px-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-100";
 
   // Shared cell renderers, reused by the desktop table and the mobile card list.
-  const proofHint = template.require_photo && template.require_location ? "Add a photo and capture your location first"
-    : template.require_photo ? "Add a photo first" : "Capture your location first";
+  const proofHint = template.require_photo && template.require_location ? t("Add a photo and capture your location first")
+    : template.require_photo ? t("Add a photo first") : t("Capture your location first");
   const onProofReady = (recordId: string) => (ready: boolean) =>
     setProofReady((s) => (s[recordId] === ready ? s : { ...s, [recordId]: ready }));
   const proofsFor = (row: TrackerGridRow) => (
@@ -492,8 +498,8 @@ export function TrackerEditableGrid({
     // manager's extension, so the fellow is told the real blocker.
     const overdue = row.lifecycle === "overdue" && currentStatus !== doneStatus;
     const blockedHint = overdue
-      ? "Overdue — ask your ZM or PM for an extension"
-      : geoUnmet ? geoHint(row) : proofHint;
+      ? t("Overdue — ask your ZM or PM for an extension")
+      : geoUnmet ? geoHint(row, t) : proofHint;
     // A missing visit verification is the one blocker the fellow can clear from here, so
     // it does NOT disable the control: reaching for done opens the verification dialog
     // instead of dead-ending on a greyed-out checkbox. Overdue and a school-less row keep
@@ -513,9 +519,9 @@ export function TrackerEditableGrid({
     // the doer is told and the history names it a correction.
     const correcting = overriding && rowComplete(row);
     const hint = correcting
-      ? "Already complete — saving will be recorded as a correction with your reason"
+      ? t("Already complete — saving will be recorded as a correction with your reason")
       : waiving
-        ? "Completing this waives its requirements — recorded in the history"
+        ? t("Completing this waives its requirements — recorded in the history")
         : blockedHint;
     if (template.completion_style === "workflow") {
       return (
@@ -549,7 +555,7 @@ export function TrackerEditableGrid({
             }}
             className={"flex h-12 w-full items-center justify-center gap-2 rounded-lg text-base font-semibold transition disabled:opacity-60 " + (done ? "bg-emerald-600 text-white" : "border-2 border-gray-300 text-gray-700")}
           >
-            <Check className="h-5 w-5" aria-hidden="true" /> {done ? "Done" : "Mark done"}
+            <Check className="h-5 w-5" aria-hidden="true" /> {done ? t("Done") : t("Mark done")}
           </button>
           {(proofBlocking || waiving || gateable || correcting) && <p className="text-center text-xs text-amber-700">{hint}</p>}
         </div>
@@ -566,7 +572,7 @@ export function TrackerEditableGrid({
             setStatus(row.record_id, e.target.checked ? "done" : "not_started");
           }}
         />
-        {done ? "Done" : "Open"}
+        {done ? t("Done") : t("task::Open")}
       </label>
     );
   };
@@ -585,20 +591,20 @@ export function TrackerEditableGrid({
           return (
             <button
               type="button"
-              onClick={() => setDetailsStudent({ id: row.target_id, name: row.target_name ?? "this student" })}
-              title="Fill student details"
+              onClick={() => setDetailsStudent({ id: row.target_id, name: row.target_name ?? t("this student") })}
+              title={t("Fill student details")}
               className="text-gray-500 underline decoration-dashed underline-offset-2 hover:text-teal-700"
             >
-              Not set
+              {t("Not set")}
             </button>
           );
         }
-        return <span className="text-gray-400">Not set</span>;
+        return <span className="text-gray-400">{t("Not set")}</span>;
       }
       const href = trackerLinkHref(value);
       return href
-        ? <a href={href} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()} className="break-all text-teal-700 underline underline-offset-2 hover:text-teal-900">{display(value)}</a>
-        : <span>{display(value)}</span>;
+        ? <a href={href} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()} className="break-all text-teal-700 underline underline-offset-2 hover:text-teal-900">{display(value, t)}</a>
+        : <span>{display(value, t)}</span>;
     }
     return <EditableCell col={col} value={value} onChange={(v) => setCell(row.record_id, col.field_key, v)} inputClass={inputClass} />;
   };
@@ -615,7 +621,7 @@ export function TrackerEditableGrid({
               disabled={clear.isPending}
               className="inline-flex w-fit items-center gap-1 rounded border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
-              <Check className="h-3.5 w-3.5" aria-hidden="true" /> Mark cleared
+              <Check className="h-3.5 w-3.5" aria-hidden="true" /> {t("Mark cleared")}
             </button>
           )}
         </div>
@@ -625,11 +631,11 @@ export function TrackerEditableGrid({
     return (
       <div className="flex items-center gap-1">
         <TextCell
-          label="Blocker"
+          label={t("Blocker")}
           value={blockerText[row.record_id] ?? ""}
           onChange={(v) => setBlockerText((b) => ({ ...b, [row.record_id]: String(v) }))}
           onEnter={() => onRaise(row.record_id)}
-          placeholder="What's stuck?"
+          placeholder={t("What's stuck?")}
           inputClass={inputClass}
         />
         <button
@@ -638,7 +644,7 @@ export function TrackerEditableGrid({
           disabled={raise.isPending || !(blockerText[row.record_id] ?? "").trim()}
           className="shrink-0 rounded border border-gray-300 px-2 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
-          Save
+          {t("Save")}
         </button>
       </div>
     );
@@ -650,7 +656,7 @@ export function TrackerEditableGrid({
       onClick={() => setHistoryRecordId(row.record_id)}
       className="inline-flex items-center gap-1 rounded border border-gray-200 px-2 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
     >
-      <Clock className="h-3.5 w-3.5" aria-hidden="true" /> History
+      <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {t("History")}
     </button>
   );
 
@@ -658,10 +664,10 @@ export function TrackerEditableGrid({
     canOpenDetails(row) ? (
       <button
         type="button"
-        onClick={() => setDetailsStudent({ id: row.target_id, name: row.target_name ?? "this student" })}
+        onClick={() => setDetailsStudent({ id: row.target_id, name: row.target_name ?? t("this student") })}
         className="inline-flex items-center gap-1 rounded border border-gray-200 px-2 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
       >
-        <UserCog className="h-3.5 w-3.5" aria-hidden="true" /> Details
+        <UserCog className="h-3.5 w-3.5" aria-hidden="true" /> {t("Details")}
       </button>
     ) : null;
 
@@ -678,26 +684,26 @@ export function TrackerEditableGrid({
               shows every row as it was, so they step aside. */}
           {!viewingPast && (
           <select value={statusFilter} onChange={(e) => onStatusFilterChange?.(e.target.value as TaskState | "")} className="h-8 rounded-md border border-gray-300 bg-white px-2 text-xs outline-none focus:border-teal-500">
-            <option value="">All statuses</option>
-            {TASK_STATE_ORDER.map((s) => <option key={s} value={s}>{TASK_STATE_META[s].label}</option>)}
+            <option value="">{t("All statuses")}</option>
+            {TASK_STATE_ORDER.map((s) => <option key={s} value={s}>{t(TASK_STATE_META[s].label)}</option>)}
           </select>
           )}
           {template.recurrence_frequency && (
             <select
-              aria-label="Period to view"
+              aria-label={t("Period to view")}
               value={viewPeriod}
               onFocus={loadPeriods}
               onMouseDown={loadPeriods}
               onChange={(e) => pickPeriod(e.target.value)}
               disabled={dirtyCount > 0 || onBehalfMode || reasonPrompt !== null || bulkOpen}
-              title={dirtyCount > 0 || onBehalfMode || reasonPrompt !== null || bulkOpen ? "Save or discard your changes first" : "View an earlier day (read-only)"}
+              title={dirtyCount > 0 || onBehalfMode || reasonPrompt !== null || bulkOpen ? t("Save or discard your changes first") : t("View an earlier day (read-only)")}
               className="h-8 rounded-md border border-gray-300 bg-white px-2 text-xs outline-none focus:border-teal-500"
             >
-              <option value="">{template.recurrence_frequency === "daily" ? "Today" : "Current period"}</option>
+              <option value="">{template.recurrence_frequency === "daily" ? t("Today") : t("Current period")}</option>
               {(periods ?? []).filter((p) => p !== currentPeriodOf(currentGrid)).map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           )}
-          {viewingPast && <span className="rounded bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">Earlier day — read-only</span>}
+          {viewingPast && <span className="rounded bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">{t("Earlier day — read-only")}</span>}
           {!viewingPast && <GeoStatusChip
             template={template}
             // Every school of the task, not just the filtered subset: the count must
@@ -712,12 +718,12 @@ export function TrackerEditableGrid({
             type="button"
             onClick={() => setReasonPrompt("")}
             title={outstandingCount === 0
-              ? "Every row here is complete — correct an entry in their name"
-              : `Fill ${outstandingCount} outstanding row${outstandingCount === 1 ? "" : "s"} in their name`}
+              ? t("Every row here is complete — correct an entry in their name")
+              : t.n(outstandingCount, "Fill {count} outstanding row in their name", "Fill {count} outstanding rows in their name")}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-            Fill on behalf
+            {t("Fill on behalf")}
           </button>
         )}
         {/* Both files are downloads and neither is the other's format, so each hides behind
@@ -737,20 +743,20 @@ export function TrackerEditableGrid({
                 {exporting
                   ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
-                Export
+                {t("Export")}
                 <ChevronDown className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
               </button>
               {menu === "export" && (
                 <div role="menu" className={menuClass}>
                   <label className="flex items-center justify-between gap-2 border-b border-gray-100 px-3 pb-2 pt-1 text-xs text-gray-600">
-                    Format
+                    {t("Format")}
                     <select
                       value={exportFormat}
                       onChange={(e) => setExportFormat(e.target.value as "csv" | "xlsx")}
                       className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-800"
                     >
-                      <option value="csv">CSV (.csv)</option>
-                      <option value="xlsx">Excel (.xlsx)</option>
+                      <option value="csv">{t("CSV (.csv)")}</option>
+                      <option value="xlsx">{t("Excel (.xlsx)")}</option>
                     </select>
                   </label>
                   {EXPORT_ITEMS.map(({ part, label }) => (
@@ -761,11 +767,13 @@ export function TrackerEditableGrid({
                       onClick={() => { setMenu(null); void onExport(part, exportFormat); }}
                       className={menuItemClass}
                     >
-                      <span className="font-medium text-gray-800">{label}</span>
+                      <span className="font-medium text-gray-800">{t(label)}</span>
                       <span className="text-[11px] text-gray-500">
                         {part === "records"
-                          ? `${viewingPast ? `All ${grid.rows.length} rows for ${viewPeriod}` : `All ${grid.rows.length} rows`} with status, evidence and last update`
-                          : "The full event log, one row per change"}
+                          ? (viewingPast
+                            ? t("All {count} rows for {period} with status, evidence and last update", { count: grid.rows.length, period: viewPeriod })
+                            : t("All {count} rows with status, evidence and last update", { count: grid.rows.length }))
+                          : t("The full event log, one row per change")}
                       </span>
                     </button>
                   ))}
@@ -782,7 +790,7 @@ export function TrackerEditableGrid({
                 aria-expanded={menu === "bulk"}
                 className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
               >
-                <FileUp className="h-3.5 w-3.5" aria-hidden="true" /> Bulk fill
+                <FileUp className="h-3.5 w-3.5" aria-hidden="true" /> {t("Bulk fill")}
                 <ChevronDown className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
               </button>
               {menu === "bulk" && (
@@ -794,22 +802,22 @@ export function TrackerEditableGrid({
                     role="menuitem"
                     onClick={() => { setMenu(null); void onDownloadTemplate("csv"); }}
                     disabled={dirtyCount > 0 || visibleRows.length === 0}
-                    title={dirtyCount > 0 ? "Save your changes first" : undefined}
+                    title={dirtyCount > 0 ? t("Save your changes first") : undefined}
                     className={menuItemClass}
                   >
-                    <span className="font-medium text-gray-800">Download template (CSV)</span>
-                    <span className="text-[11px] text-gray-500">{visibleRows.length} rows, ready to fill in</span>
+                    <span className="font-medium text-gray-800">{t("Download template (CSV)")}</span>
+                    <span className="text-[11px] text-gray-500">{t("{count} rows, ready to fill in", { count: visibleRows.length })}</span>
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => { setMenu(null); void onDownloadTemplate("xlsx"); }}
                     disabled={dirtyCount > 0 || visibleRows.length === 0}
-                    title={dirtyCount > 0 ? "Save your changes first" : undefined}
+                    title={dirtyCount > 0 ? t("Save your changes first") : undefined}
                     className={menuItemClass}
                   >
-                    <span className="font-medium text-gray-800">Download template (Excel)</span>
-                    <span className="text-[11px] text-gray-500">Same rows as an .xlsx workbook</span>
+                    <span className="font-medium text-gray-800">{t("Download template (Excel)")}</span>
+                    <span className="text-[11px] text-gray-500">{t("Same rows as an .xlsx workbook")}</span>
                   </button>
                   {(anyOwnRow || onBehalfMode) && (
                     <>
@@ -819,11 +827,11 @@ export function TrackerEditableGrid({
                         role="menuitem"
                         onClick={() => { setMenu(null); setBulkOpen(true); }}
                         disabled={dirtyCount > 0}
-                        title={dirtyCount > 0 ? "Save your changes first" : undefined}
+                        title={dirtyCount > 0 ? t("Save your changes first") : undefined}
                         className={menuItemClass}
                       >
-                        <span className="font-medium text-gray-800">{onBehalfMode ? "Upload filled file on behalf…" : "Upload filled file…"}</span>
-                        <span className="text-[11px] text-gray-500">{onBehalfMode ? "Saved in their name with your reason" : "Check it against these rows, then save"}</span>
+                        <span className="font-medium text-gray-800">{onBehalfMode ? t("Upload filled file on behalf…") : t("Upload filled file…")}</span>
+                        <span className="text-[11px] text-gray-500">{onBehalfMode ? t("Saved in their name with your reason") : t("Check it against these rows, then save")}</span>
                       </button>
                     </>
                   )}
@@ -839,7 +847,7 @@ export function TrackerEditableGrid({
               className="inline-flex items-center gap-2 rounded-md bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-              {onBehalfMode ? "Save on behalf" : "Save"}{dirtyCount > 0 ? ` (${dirtyCount})` : ""}
+              {onBehalfMode ? t("Save on behalf") : t("Save")}{dirtyCount > 0 ? ` (${dirtyCount})` : ""}
             </button>
           )}
         </div>
@@ -857,9 +865,9 @@ export function TrackerEditableGrid({
           <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
           <p className="min-w-0 flex-1 text-xs text-amber-900">
             <span className="font-semibold">
-              Filling as {sessionLabel}
+              {t("Filling as {name}", { name: sessionLabel })}
             </span>
-            {" — recorded in this task's history with your name and reason."}
+            {" " + t("— recorded in this task's history with your name and reason.")}
             <span className="mt-0.5 block text-amber-800">&ldquo;{onBehalf?.reason}&rdquo;</span>
           </p>
           <button
@@ -867,7 +875,7 @@ export function TrackerEditableGrid({
             onClick={exitOnBehalf}
             className="shrink-0 rounded-md border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
           >
-            {overrideDirtyCount > 0 ? `Exit (discards ${overrideDirtyCount})` : "Exit"}
+            {overrideDirtyCount > 0 ? t("Exit (discards {count})", { count: overrideDirtyCount }) : t("Exit")}
           </button>
         </div>
       )}
@@ -897,23 +905,22 @@ export function TrackerEditableGrid({
            guessing from the route — the guess is what produced "out of scope" on save. The
            grid query refetches on focus and after its stale time, so this clears itself. */
         <p className="border-b border-amber-100 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-          Some rows are still loading their permissions and stay read-only until they do.
-          Refresh if this does not clear.
+          {t("Some rows are still loading their permissions and stay read-only until they do. Refresh if this does not clear.")}
         </p>
       )}
-      {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}
+      {error && <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-800">{t(error)}</p>}
       <div className="hidden overflow-x-auto rounded-b-lg md:block">
         <table className="w-full min-w-[820px] border-collapse text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase text-gray-500">
             <tr>
-              <th className="px-3 py-3 font-semibold">{template.completion_style === "workflow" ? "Stage" : "Done?"}</th>
+              <th className="px-3 py-3 font-semibold">{template.completion_style === "workflow" ? t("Stage") : t("Done?")}</th>
               {hasName && <th className="px-3 py-3 font-semibold">{nameHeader}</th>}
-              {hasSchool && <th className="px-3 py-3 font-semibold">School</th>}
+              {hasSchool && <th className="px-3 py-3 font-semibold">{t("School")}</th>}
               {grid.columns.map((c) => (
                 <th key={c.field_key} className="px-3 py-3 font-semibold">{c.label}</th>
               ))}
-              <th className="px-3 py-3 font-semibold">Blocker</th>
-              <th className="px-3 py-3 font-semibold">Log</th>
+              <th className="px-3 py-3 font-semibold">{t("Blocker")}</th>
+              <th className="px-3 py-3 font-semibold">{t("Log")}</th>
             </tr>
           </thead>
           <tbody>
@@ -1026,23 +1033,22 @@ function ReasonPrompt({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useT();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h3 className="text-base font-semibold text-gray-950">Fill on behalf of {ownerName}</h3>
+        <h3 className="text-base font-semibold text-gray-950">{t("Fill on behalf of {name}", { name: ownerName })}</h3>
         <p className="mt-1 text-sm text-gray-600">
-          You are about to fill these rows in their name. It is recorded in the task history with
-          your name and this reason, and {ownerName} is notified — along with their manager, if
-          that is not you.
+          {t("You are about to fill these rows in their name. It is recorded in the task history with your name and this reason, and {name} is notified — along with their manager, if that is not you.", { name: ownerName })}
         </p>
         <label className="mt-4 block text-xs font-medium text-gray-700">
-          Why are you filling for them?
+          {t("Why are you filling for them?")}
           <textarea
             value={value}
             onChange={(e) => onChange(e.target.value)}
             rows={3}
             maxLength={2000}
-            placeholder="e.g. On emergency leave; visit confirmed by phone with the head teacher."
+            placeholder={t("e.g. On emergency leave; visit confirmed by phone with the head teacher.")}
             className="mt-1 w-full rounded-md border border-gray-300 p-2 text-sm outline-none focus:border-teal-500"
           />
         </label>
@@ -1052,7 +1058,7 @@ function ReasonPrompt({
             onClick={onCancel}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -1060,7 +1066,7 @@ function ReasonPrompt({
             disabled={!value.trim()}
             className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
           >
-            Start filling
+            {t("Start filling")}
           </button>
         </div>
       </div>
@@ -1076,6 +1082,7 @@ function HistoryDrawer({
   requireGeo: boolean; recurring: boolean;
   overdue: boolean; canGrantExtension: boolean; onClose: () => void;
 }) {
+  const t = useT();
   const { data, isLoading, error } = useTrackerRecordHistory(recordId);
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
@@ -1083,11 +1090,11 @@ function HistoryDrawer({
         className="flex h-full w-full max-w-md flex-col bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Task history"
+        aria-label={t("Task history")}
       >
         <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-          <h3 className="text-base font-semibold text-gray-950">History</h3>
-          <button type="button" onClick={onClose} aria-label="Close history" className="rounded p-1 text-gray-400 hover:text-gray-700">
+          <h3 className="text-base font-semibold text-gray-950">{t("History")}</h3>
+          <button type="button" onClick={onClose} aria-label={t("Close history")} className="rounded p-1 text-gray-400 hover:text-gray-700">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
@@ -1099,25 +1106,25 @@ function HistoryDrawer({
           <PeriodHistory recordId={recordId} recurring={recurring} />
           {(requirePhoto || requireLocation) && (
             <div className="mb-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Proof</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{t("Proof")}</p>
               <RecordProofs recordId={recordId} requirePhoto={requirePhoto} requireLocation={requireLocation} editable={false} />
             </div>
           )}
           {isLoading ? (
             <div className="flex min-h-32 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-teal-600" aria-hidden="true" /></div>
           ) : error ? (
-            <p className="text-sm text-red-700">{error instanceof Error ? error.message : "Failed to load history."}</p>
+            <p className="text-sm text-red-700">{error instanceof Error ? t(error.message) : t("Failed to load history.")}</p>
           ) : !data || data.length === 0 ? (
-            <p className="text-sm text-gray-500">No history yet.</p>
+            <p className="text-sm text-gray-500">{t("No history yet.")}</p>
           ) : (
             <ol className="flex flex-col gap-3">
               {data.map((ev) => (
                 <li key={ev.id} className="flex gap-3">
                   <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-500" aria-hidden="true" />
                   <div className="min-w-0">
-                    <p className="text-sm text-gray-900">{describeEvent(ev)}</p>
+                    <p className="text-sm text-gray-900">{describeEvent(ev, t)}</p>
                     <p className="mt-0.5 text-xs text-gray-500">
-                      {ev.actor_name ? `${ev.actor_name} · ` : ""}{formatDateTime(ev.at)}
+                      {ev.actor_name ? `${ev.actor_name} · ` : ""}{formatDateTime(ev.at, t)}
                     </p>
                   </div>
                 </li>
@@ -1130,50 +1137,50 @@ function HistoryDrawer({
   );
 }
 
-function describeEvent(ev: TrackerEvent): string {
+function describeEvent(ev: TrackerEvent, t: Translate): string {
   const d = ev.detail as Record<string, unknown>;
   switch (ev.event_type) {
     case "record_created":
-      return "Task assigned";
+      return t("Task assigned");
     case "status_changed":
-      return `Status: ${String(d.from ?? "—")} → ${String(d.to ?? "—")}`;
+      return t("Status: {from} → {to}", { from: String(d.from ?? "—"), to: String(d.to ?? "—") });
     case "values_changed": {
       const changed = (d.changed ?? {}) as Record<string, unknown>;
       const keys = Object.keys(changed);
-      return keys.length ? `Updated ${keys.join(", ")}` : "Updated fields";
+      return keys.length ? t("Updated {fields}", { fields: keys.join(", ") }) : t("Updated fields");
     }
     case "blocker_raised":
-      return `Flagged stuck: "${String(d.text ?? "")}"`;
+      return t('Flagged stuck: "{text}"', { text: String(d.text ?? "") });
     case "blocker_comment":
-      return `Response: ${String(d.text ?? "")}`;
+      return t("Response: {text}", { text: String(d.text ?? "") });
     case "blocker_cleared":
-      return "Blocker cleared";
+      return t("Blocker cleared");
     case "blocker_escalated":
-      return `Escalated to ${roleLabel(d.to_role as string | null, "manager")}`;
+      return t("Escalated to {role}", { role: t(roleLabel(d.to_role as string | null, "manager")) });
     case "proof_photo_added":
-      return "Photo added";
+      return t("Photo added");
     case "proof_photo_removed":
-      return "Photo removed";
+      return t("Photo removed");
     case "proof_location_captured":
-      return "Location captured";
+      return t("Location captured");
     case "filled_on_behalf": {
-      const who = String(d.doer_name ?? "a team member");
+      const who = String(d.doer_name ?? t("a team member"));
       const skipped = Array.isArray(d.gates_skipped) ? (d.gates_skipped as string[]) : [];
       const status = d.status as { from?: string; to?: string } | undefined;
       const changed = Object.keys((d.changed ?? {}) as Record<string, unknown>);
       const what = [
-        status?.to ? `status → ${status.to}` : null,
-        changed.length ? `updated ${changed.join(", ")}` : null,
+        status?.to ? t("status → {status}", { status: status.to }) : null,
+        changed.length ? t("updated {fields}", { fields: changed.join(", ") }) : null,
       ].filter(Boolean).join("; ");
       // A correction rewrote a row the doer had already completed; the evidence attached to
       // it (photo, location, visit verification) was taken before this change.
       const correction = d.correction === true;
       return [
-        correction ? `Corrected a completed entry on behalf of ${who}` : `Filled on behalf of ${who}`,
+        correction ? t("Corrected a completed entry on behalf of {name}", { name: who }) : t("Filled on behalf of {name}", { name: who }),
         what ? ` (${what})` : "",
-        correction ? " · earlier proof, if any, predates this correction" : "",
+        correction ? ` · ${t("earlier proof, if any, predates this correction")}` : "",
         ` — "${String(d.reason ?? "")}"`,
-        skipped.length ? ` · skipped: ${skipped.map(gateLabel).join(", ")}` : "",
+        skipped.length ? ` · ${t("skipped: {gates}", { gates: skipped.map((g) => gateLabel(g, t)).join(", ") })}` : "",
       ].join("");
     }
     default:
@@ -1183,18 +1190,18 @@ function describeEvent(ev: TrackerEvent): string {
 
 /** The completion gates an override may waive, in wording a manager reads rather than
  *  the enum the server stores. */
-function gateLabel(gate: string): string {
-  if (gate === "overdue") return "overdue deadline";
-  if (gate === "photo") return "photo proof";
-  if (gate === "location") return "location proof";
-  if (gate === "geo") return "visit verification";
+function gateLabel(gate: string, t: Translate): string {
+  if (gate === "overdue") return t("overdue deadline");
+  if (gate === "photo") return t("photo proof");
+  if (gate === "location") return t("location proof");
+  if (gate === "geo") return t("visit verification");
   return gate;
 }
 
-function formatDateTime(value: string): string {
+function formatDateTime(value: string, t: Translate): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(t.dateLocale(undefined), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function EditableCell({
@@ -1208,6 +1215,7 @@ function EditableCell({
   onChange: (v: unknown) => void;
   inputClass: string;
 }) {
+  const t = useT();
   switch (col.field_type) {
     case "boolean":
       return <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />;
@@ -1238,7 +1246,7 @@ function EditableCell({
       const href = trackerLinkHref(value);
       return <div className="flex items-center gap-1">
         <input aria-label={col.label} type={col.field_type === "url" ? "url" : "text"} value={value == null ? "" : String(value)} onChange={(e) => onChange(e.target.value)} className={inputClass} />
-        {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${col.label}`} title="Open link in a new tab" onClick={event => event.stopPropagation()} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-teal-700 hover:bg-teal-50 hover:text-teal-900">
+        {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("Open {label}", { label: col.label })} title={t("Open link in a new tab")} onClick={event => event.stopPropagation()} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-teal-700 hover:bg-teal-50 hover:text-teal-900">
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </a>}
       </div>;
@@ -1330,6 +1338,7 @@ function MultiSelectCell({
   onChange: (v: unknown) => void;
   inputClass: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -1356,8 +1365,8 @@ function MultiSelectCell({
     };
     measure();
     const onPointer = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      const node = e.target as Node;
+      if (triggerRef.current?.contains(node) || menuRef.current?.contains(node)) return;
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -1392,7 +1401,7 @@ function MultiSelectCell({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`${label}: ${picked.length ? picked.join(", ") : "none selected"}`}
+        aria-label={t("{label}: {selected}", { label, selected: picked.length ? picked.join(", ") : t("none selected") })}
         title={picked.join(", ") || undefined}
         className={inputClass + " flex min-w-[9rem] items-center justify-between gap-2 text-left"}
       >
@@ -1408,7 +1417,7 @@ function MultiSelectCell({
           className="z-[1000] overflow-y-auto overscroll-contain rounded-md border border-gray-200 bg-white py-1 shadow-lg"
         >
           {options.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-gray-400">No options</p>
+            <p className="px-3 py-2 text-xs text-gray-400">{t("No options")}</p>
           ) : (
             options.map((o) => {
               const on = selected.includes(o);
@@ -1429,7 +1438,7 @@ function MultiSelectCell({
               onClick={() => onChange([])}
               className="mt-1 w-full border-t border-gray-100 px-3 py-2 text-left text-xs text-gray-500 hover:bg-gray-50"
             >
-              Clear selection
+              {t("Clear selection")}
             </button>
           )}
         </div>,
@@ -1440,9 +1449,9 @@ function MultiSelectCell({
 }
 
 /** Why a row is blocked by the shared school-visit verification. */
-function geoHint(row: TrackerGridRow): string {
-  if (!row.school_id) return "This row has no school, so a visit cannot be verified";
-  return "Verify the school visit above first";
+function geoHint(row: TrackerGridRow, t: Translate): string {
+  if (!row.school_id) return t("This row has no school, so a visit cannot be verified");
+  return t("Verify the school visit above first");
 }
 
 /**
@@ -1453,36 +1462,39 @@ function geoHint(row: TrackerGridRow): string {
  * multiply the evidence (and the coordinates) across every row.
  */
 function RecordGeoSummary({ recordId }: { recordId: string }) {
+  const t = useT();
   const { data, isLoading } = useRecordGeoVerification(recordId);
   if (isLoading) {
     return (
       <div className="mb-4 flex items-center gap-2 text-xs text-gray-500">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading visit verification…
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t("Loading visit verification…")}
       </div>
     );
   }
   return (
     <div className="mb-4">
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-        School visit verification
+        {t("School visit verification")}
       </p>
       {!data ? (
-        <p className="text-xs text-gray-400">No visit verification for this row yet.</p>
+        <p className="text-xs text-gray-400">{t("No visit verification for this row yet.")}</p>
       ) : (
         <div className="flex flex-col gap-1 rounded-md border border-gray-200 bg-gray-50/60 p-3 text-xs">
           <p className="font-medium text-gray-800">
-            {data.override_by ? "Overridden" : data.status === "verified" ? "Verified" : "Outside radius"}
+            {data.override_by ? t("Overridden") : data.status === "verified" ? t("Verified") : t("Outside radius")}
             {" · "}
-            {data.distance_m >= 1000
-              ? `${(data.distance_m / 1000).toFixed(1)} km`
-              : `${Math.round(data.distance_m)} m`}{" "}
-            from school (limit {data.radius_m} m)
+            {t("{distance} from school (limit {radius} m)", {
+              distance: data.distance_m >= 1000
+                ? t("{n} km", { n: (data.distance_m / 1000).toFixed(1) })
+                : t("{n} m", { n: Math.round(data.distance_m) }),
+              radius: data.radius_m,
+            })}
           </p>
-          <p className="text-gray-500">Photo taken {formatDateTime(data.exif_captured_at)}</p>
+          <p className="text-gray-500">{t("Photo taken {date}", { date: formatDateTime(data.exif_captured_at, t) })}</p>
           {data.override_reason && (
-            <p className="text-amber-800">Override reason: {data.override_reason}</p>
+            <p className="text-amber-800">{t("Override reason: {reason}", { reason: data.override_reason })}</p>
           )}
-          <p className="text-gray-400">Shared across this school visit.</p>
+          <p className="text-gray-400">{t("Shared across this school visit.")}</p>
         </div>
       )}
     </div>
@@ -1490,7 +1502,7 @@ function RecordGeoSummary({ recordId }: { recordId: string }) {
 }
 
 const STATUS_KEY = "__status__";
-const STATUS_LABEL: Record<string, string> = { done: "Done", not_started: "Open" };
+const STATUS_LABEL: Record<string, string> = { done: msg("Done"), not_started: msg("task::Open") };
 
 /** Pick a column (or the status) and a value, apply it to every editable row on screen. */
 function FillAllBar({
@@ -1501,14 +1513,15 @@ function FillAllBar({
   rowCount: number;
   onApply: (key: string, value: unknown) => number;
 }) {
+  const t = useT();
   const [key, setKey] = useState(columns[0]?.field_key ?? STATUS_KEY);
   const [raw, setRaw] = useState("");
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<number | null>(null);
   const col = columns.find((c) => c.field_key === key);
   const choices: { value: string; label: string }[] | null =
-    key === STATUS_KEY ? statuses.map((s) => ({ value: s, label: STATUS_LABEL[s] ?? s }))
+    key === STATUS_KEY ? statuses.map((s) => ({ value: s, label: STATUS_LABEL[s] ? t(STATUS_LABEL[s]) : s }))
     : col?.field_type === "select" ? (col.options ?? []).map((o) => ({ value: o, label: o }))
-    : col?.field_type === "boolean" ? [{ value: "true", label: "Yes" }, { value: "false", label: "No" }]
+    : col?.field_type === "boolean" ? [{ value: "true", label: t("Yes") }, { value: "false", label: t("No") }]
     : null;
   const value = raw || (choices?.[0]?.value ?? "");
   const cls = "h-8 rounded-md border border-gray-300 bg-white px-2 text-xs outline-none focus:border-teal-500";
@@ -1517,28 +1530,28 @@ function FillAllBar({
     const typed: unknown = col?.field_type === "boolean" ? value === "true"
       : col?.field_type === "number" ? Number(value) : value;
     const n = onApply(key, typed);
-    setNote(n ? `Filled ${n} row${n === 1 ? "" : "s"} — review, then Save.` : "Nothing to change.");
+    setNote(n);
   }
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-gray-50/60 px-4 py-2 text-xs text-gray-600">
-      <span className="font-medium text-gray-700">Fill all {rowCount} shown rows:</span>
-      <select aria-label="Column to fill" value={key} onChange={(e) => { setKey(e.target.value); setRaw(""); setNote(null); }} className={cls}>
+      <span className="font-medium text-gray-700">{t("Fill all {count} shown rows:", { count: rowCount })}</span>
+      <select aria-label={t("Column to fill")} value={key} onChange={(e) => { setKey(e.target.value); setRaw(""); setNote(null); }} className={cls}>
         {columns.map((c) => <option key={c.field_key} value={c.field_key}>{c.label}</option>)}
-        <option value={STATUS_KEY}>Status</option>
+        <option value={STATUS_KEY}>{t("Status")}</option>
       </select>
       {choices ? (
-        <select aria-label="Value" value={value} onChange={(e) => setRaw(e.target.value)} className={cls}>
+        <select aria-label={t("Value")} value={value} onChange={(e) => setRaw(e.target.value)} className={cls}>
           {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
       ) : (
-        <input aria-label="Value" value={raw} onChange={(e) => setRaw(e.target.value)}
+        <input aria-label={t("Value")} value={raw} onChange={(e) => setRaw(e.target.value)}
           type={col?.field_type === "number" ? "number" : col?.field_type === "date" ? "date" : "text"} className={cls} />
       )}
       <button type="button" onClick={apply} disabled={value === ""}
         className="rounded-md border border-teal-300 bg-white px-2.5 py-1 font-medium text-teal-700 hover:bg-teal-50 disabled:opacity-50">
-        Apply
+        {t("Apply")}
       </button>
-      {note && <span className="text-gray-500">{note}</span>}
+      {note !== null && <span className="text-gray-500">{note ? t.n(note, "Filled {count} row — review, then Save.", "Filled {count} rows — review, then Save.") : t("Nothing to change.")}</span>}
     </div>
   );
 }

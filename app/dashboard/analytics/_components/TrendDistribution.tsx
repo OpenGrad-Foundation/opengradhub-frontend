@@ -1,7 +1,8 @@
 "use client";
 
 import { InsightsResponse } from "@/lib/api";
-import { ZONE_LOWER } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, LineElement, PointElement, Tooltip, Legend,
 } from "chart.js";
@@ -17,9 +18,9 @@ const card: React.CSSProperties = {
 };
 
 const entityLabel: Record<InsightsResponse["distribution"]["entity"], string> = {
-  district: `Top ${ZONE_LOWER}s by enrolment`,
-  school:   "Schools — lowest avg score first",
-  course:   "Courses — lowest avg score first",
+  district: msg("Top zones by enrolment"),
+  school:   msg("Schools — lowest avg score first"),
+  course:   msg("Courses — lowest avg score first"),
 };
 
 export function TrendDistribution({
@@ -32,31 +33,32 @@ export function TrendDistribution({
     row: InsightsResponse["distribution"]["rows"][number],
   ) => void;
 }) {
+  const t = useT();
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: "16px", marginBottom: "20px" }}>
       <div style={card}>
         <p style={{ fontSize: "11px", fontWeight: 700, color: "#209379", letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: "12px" }}>
-          12-month trend
+          {t("12-month trend")}
         </p>
         {trend.length === 0 ? (
           <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>
-            Not enough history yet — trend will fill in after first 60 days.
+            {t("Not enough history yet — trend will fill in after first 60 days.")}
           </p>
         ) : (
           <Line
             data={{
-              labels: trend.map((t) => t.month),
+              labels: trend.map((pt) => pt.month),
               datasets: [
                 {
-                  label: "New enrolments",
-                  data: trend.map((t) => t.new_enrolments),
+                  label: t("New enrolments"),
+                  data: trend.map((pt) => pt.new_enrolments),
                   borderColor: "#0abe62",
                   backgroundColor: "rgba(10,190,98,0.1)",
                   yAxisID: "y",
                 },
                 {
-                  label: "Avg score %",
-                  data: trend.map((t) => t.avg_score ?? null),
+                  label: t("Avg score %"),
+                  data: trend.map((pt) => pt.avg_score ?? null),
                   borderColor: "#006d6c",
                   backgroundColor: "rgba(0,109,108,0.1)",
                   yAxisID: "y1",
@@ -76,16 +78,16 @@ export function TrendDistribution({
 
       <div style={card}>
         <p style={{ fontSize: "11px", fontWeight: 700, color: "#209379", letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: "12px" }}>
-          {entityLabel[distribution.entity]}
+          {t(entityLabel[distribution.entity])}
         </p>
         {distribution.rows.length === 0 ? (
-          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>No data yet.</p>
+          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>{t("No data yet.")}</p>
         ) : (
           <Bar
             data={{
               labels: distribution.rows.map((r) => r.name),
               datasets: [{
-                label: "Count",
+                label: t("Count"),
                 data: distribution.rows.map((r) => r.count),
                 backgroundColor: "#209379",
                 borderRadius: 6,

@@ -20,6 +20,8 @@ import { QuizPreviewEditor } from "@/components/quiz-preview-editor";
 import { QuizSourceEditor } from "@/components/quiz-source-editor";
 import { hasStructuralIssue } from "@/lib/quiz-import-diagnostics";
 import { getBackHref } from "@/lib/nav";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import { SearchableSelect } from "@/app/dashboard/analytics/_components/SearchableSelect";
 
 // PDF parsing runs as a background job on the server; the page polls its
@@ -36,13 +38,13 @@ function jobStatusLabel(status: BulkParseJobStatus): string {
   switch (status.status) {
     case "waiting":
     case "delayed":
-      return "Queued — waiting for a worker…";
+      return msg("Queued — waiting for a worker…");
     case "active":
       return status.progress >= 90
-        ? "Finalizing…"
-        : "Extracting text and images…";
+        ? msg("Finalizing…")
+        : msg("Extracting text and images…");
     default:
-      return "Processing…";
+      return msg("Processing…");
   }
 }
 
@@ -132,7 +134,11 @@ const BULK_CSS = `
 @media (prefers-reduced-motion: reduce) { .qbi-drop { transition: none; } .qbi-spinner { animation-duration: 2.4s; } }
 `;
 
+// Appended to a parse error when the extracted PDF text is too large to edit.
+const TOO_LARGE_NOTE = msg("The extracted text was too large to edit in the browser — fix the original document and upload again.");
+
 export default function BulkImportQuizPage() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
 
@@ -169,6 +175,11 @@ export default function BulkImportQuizPage() {
     return () => { stale = true; };
   }, [moduleId]);
   const needsProgramme = !moduleId && programmes.length > 1 && !programmeId;
+  // Errors stay English in state; this translates them (and the note appended to a parse error) when shown.
+  const showError = (e: string): string =>
+    e.endsWith(` ${TOO_LARGE_NOTE}`)
+      ? `${e.slice(0, -(TOO_LARGE_NOTE.length + 1))} ${t(TOO_LARGE_NOTE)}`
+      : t(e);
 
   const destination: QuizDestination = moduleId
     ? { kind: "MODULE", moduleId }
@@ -252,7 +263,7 @@ export default function BulkImportQuizPage() {
     for (;;) {
       if (cancelledRef.current) return null;
       if (Date.now() > deadline) {
-        throw new Error(`${label} timed out. Please try again.`);
+        throw new Error(`${label} timed out. Please try again.`); // keys: "PDF processing timed out. Please try again." / "Quiz saving timed out. Please try again."
       }
       await sleep(POLL_INTERVAL_MS);
       if (cancelledRef.current) return null;
@@ -270,7 +281,7 @@ export default function BulkImportQuizPage() {
 
       if (status.status === "completed") return status;
       if (status.status === "failed") {
-        throw new Error(status.error || `${label} failed.`);
+        throw new Error(status.error || `${label} failed.`); // keys: "PDF processing failed." / "Quiz saving failed."
       }
       onProgress(status);
     }
@@ -281,7 +292,7 @@ export default function BulkImportQuizPage() {
    * status until it completes (or fails / times out).
    */
   async function parsePdfInBackground(pdfFile: File): Promise<void> {
-    setProcessingStatus("Uploading and queuing…");
+    setProcessingStatus(msg("Uploading and queuing…"));
     const { jobId } = await bulkParseQuizFromPdf(pdfFile);
 
     const done = await pollJobUntilDone(jobId, "PDF processing", (status) =>
@@ -307,7 +318,7 @@ export default function BulkImportQuizPage() {
       setError(
         source_text != null
           ? parse_error
-          : `${parse_error} The extracted text was too large to edit in the browser — fix the original document and upload again.`,
+          : `${parse_error} ${TOO_LARGE_NOTE}`,
       );
       return;
     }
@@ -316,14 +327,14 @@ export default function BulkImportQuizPage() {
     setParseSeq((n) => n + 1);
     // Structural problems can only be fixed in the source — land there first.
     setShowSource(source_text != null && hasStructuralIssue(parsed.diagnostics ?? []));
-    setToast("PDF parsed successfully!");
+    setToast(msg("PDF parsed successfully!"));
   }
 
   // From the picker or a drop. A drop skips the input's accept filter, so the
   // extension is checked here; null clears the choice.
   function pickFile(next: File | null) {
     if (next && !/\.(md|txt|pdf)$/i.test(next.name)) {
-      setError("Use a .md, .txt or .pdf file.");
+      setError(msg("Use a .md, .txt or .pdf file."));
       return;
     }
     setFile(next);
@@ -358,7 +369,7 @@ export default function BulkImportQuizPage() {
         }
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to parse file");
+      setError(err instanceof Error ? err.message : msg("Failed to parse file"));
     } finally {
       setParsing(false);
       setProcessingStatus(null);
@@ -375,7 +386,7 @@ export default function BulkImportQuizPage() {
       setPreviewData(parsed);
       setParseSeq((n) => n + 1);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to parse the edited source");
+      setError(err instanceof Error ? err.message : msg("Failed to parse the edited source"));
     } finally {
       setParsing(false);
     }
@@ -384,7 +395,7 @@ export default function BulkImportQuizPage() {
   function handleEditSource() {
     if (sourceText == null) return;
     if (!window.confirm(
-      "Edit the source? Changes made in this preview will be discarded when you reparse — the source becomes the truth again.",
+      t("Edit the source? Changes made in this preview will be discarded when you reparse — the source becomes the truth again."),
     )) return;
     setShowSource(true);
   }
@@ -394,7 +405,7 @@ export default function BulkImportQuizPage() {
   async function handleSave(unresolved: ParseDiagnostic[]) {
     if (!previewData) return;
     if (needsProgramme) {
-      setError("Choose which programme this quiz belongs to.");
+      setError(msg("Choose which programme this quiz belongs to."));
       return;
     }
 
@@ -405,7 +416,7 @@ export default function BulkImportQuizPage() {
       const result = await bulkSaveQuiz(previewData, destination, unresolved);
       // The saved quiz now references the images — they must not be cleaned up.
       setImageKeys([]);
-      setToast("Saving quiz in the background…");
+      setToast(msg("Saving quiz in the background…"));
       // Wait for the job to finish rather than a fixed delay: a large import
       // outlives any guess, and the destination page would then render before
       // the quiz rows exist, leaving it invisible until a manual refresh.
@@ -421,7 +432,7 @@ export default function BulkImportQuizPage() {
         : `/dashboard/test-bank?uploadJobId=${result.jobId}`;
       router.push(getBackHref(fromParam, listHref));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to queue quiz for saving");
+      setError(err instanceof Error ? err.message : msg("Failed to queue quiz for saving"));
       setSaving(false);
     }
   }
@@ -451,25 +462,25 @@ export default function BulkImportQuizPage() {
       <style>{BULK_CSS}</style>
       <div style={S.pageInner}>
         <div style={S.glassCard}>
-          <ol className="qbi-steps" aria-label="Import steps">
-            {["Upload file", "Review & save"].map((label, i) => (
+          <ol className="qbi-steps" aria-label={t("Import steps")}>
+            {[msg("Upload file"), msg("Review & save")].map((label, i) => (
               <li key={label} aria-current={step === i + 1 ? "step" : undefined} data-done={step > i + 1}>
                 <span className="qbi-step-dot" aria-hidden>{step > i + 1 ? "✓" : i + 1}</span>
-                {label}
+                {t(label)}
               </li>
             ))}
           </ol>
 
-          <section className="qbi-dest" aria-label="Destination">
+          <section className="qbi-dest" aria-label={t("Destination")}>
             <div className="qbi-dest-where" role="status">
-              <span className="qbi-eyebrow">Saving to</span>
+              <span className="qbi-eyebrow">{t("Saving to")}</span>
               <span className="qbi-dest-name">
                 <span aria-hidden>{destination.kind === "MODULE" ? "📘" : "🌐"}</span>
                 {destination.kind === "GLOBAL"
-                  ? "Global Test Bank"
+                  ? t("Global Test Bank")
                   : moduleTitle
-                    ? `Module “${moduleTitle}”`
-                    : "Course module"}
+                    ? t("Module “{title}”", { title: moduleTitle })
+                    : t("Course module")}
               </span>
             </div>
 
@@ -479,20 +490,20 @@ export default function BulkImportQuizPage() {
                 it holds its place instead of popping in when the list arrives. */}
             {showProgrammePicker && (
               <div className="qbi-dest-pick">
-                <span className="qbi-eyebrow">Programme *</span>
+                <span className="qbi-eyebrow">{t("Programme *")}</span>
                 <SearchableSelect
-                  ariaLabel="Programme"
+                  ariaLabel={t("Programme")}
                   value={programmeId}
                   onChange={(v) => { setProgrammeId(v); setError(null); }}
                   options={programmes.map((p) => ({ value: p.id, label: p.name }))}
-                  placeholder={programmesLoaded ? "Select a programme…" : "Loading programmes…"}
+                  placeholder={programmesLoaded ? t("Select a programme…") : t("Loading programmes…")}
                   disabled={!programmesLoaded}
                 />
               </div>
             )}
             {showProgrammePicker && (
               <p className="qbi-dest-note">
-                Only this programme will see and use the quiz. Others can duplicate it into their own.
+                {t("Only this programme will see and use the quiz. Others can duplicate it into their own.")}
               </p>
             )}
           </section>
@@ -512,12 +523,11 @@ export default function BulkImportQuizPage() {
           ) : previewData === null ? (
             // ── Step 1: Upload ──────────────────────────────────────────────
             <>
-              <h2 style={S.heading}>Upload a quiz file</h2>
+              <h2 style={S.heading}>{t("Upload a quiz file")}</h2>
               {/* The destination section above states where it saves on every step,
                   so the module-only notice that used to sit here was duplicate. */}
               <p className="qbi-sub">
-                Markdown (.md, .txt) or a typed PDF in the OpenGrad quiz format.
-                You review and edit every question before anything is saved.
+                {t("Markdown (.md, .txt) or a typed PDF in the OpenGrad quiz format. You review and edit every question before anything is saved.")}
               </p>
 
               <form onSubmit={(e) => { void handleParse(e); }} className="qbi-form">
@@ -541,12 +551,12 @@ export default function BulkImportQuizPage() {
                       <span className="qbi-filebadge" aria-hidden>{(file.name.split(".").pop() ?? "").toUpperCase()}</span>
                       <span className="qbi-filemeta">
                         <strong>{file.name}</strong>
-                        <span>{formatSize(file.size)} · click or drop to replace</span>
+                        <span>{t("{size} · click or drop to replace", { size: formatSize(file.size) })}</span>
                       </span>
                       <button
                         type="button"
                         className="qbi-remove"
-                        aria-label="Remove file"
+                        aria-label={t("Remove file")}
                         onClick={(e) => { e.preventDefault(); pickFile(null); }}
                       >
                         ✕
@@ -558,41 +568,41 @@ export default function BulkImportQuizPage() {
                         <path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5" />
                         <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
                       </svg>
-                      <span className="qbi-drop-title">Drop your quiz file here, or <u>browse</u></span>
-                      <span className="qbi-drop-hint">.md · .txt · .pdf (typed, not scanned)</span>
+                      <span className="qbi-drop-title">{t.rich("Drop your quiz file here, or {browse}", { browse: <u>{t("browse")}</u> })}</span>
+                      <span className="qbi-drop-hint">{t(".md · .txt · .pdf (typed, not scanned)")}</span>
                     </>
                   )}
                 </label>
 
                 <div className="qbi-help">
                   <div className="qbi-help-row">
-                    <span>New to the format? Start from the template.</span>
+                    <span>{t("New to the format? Start from the template.")}</span>
                     <a className="qbi-template" href="/templates/opengrad-quiz-template.md" download="opengrad-quiz-template.md">
-                      ↓ Download template (.md)
+                      {t("↓ Download template (.md)")}
                     </a>
                   </div>
                   <details className="qbi-cheat">
-                    <summary>Format cheat-sheet</summary>
+                    <summary>{t("Format cheat-sheet")}</summary>
                     <div style={{ overflowX: "auto", marginTop: "10px" }}>
                   <table style={{ borderCollapse: "collapse", fontSize: "12px", minWidth: "540px" }}>
                     <tbody>
                       {([
-                        ["[TEST TITLE] / [TEST INSTRUCTION] / [TEST DURATION] / [TEST MAXIMUM MARKS]", "Quiz header (title is required)"],
-                        ["[SECTION] name · [SECTION DURATION] · [SECTION MARKS]", "Starts a section"],
-                        ["Q.1) question text", "Starts a question (numbering restarts per section)"],
-                        ["*[A] correct · [B] wrong — or *[1] / [2]", "MCQ options; * marks the correct one"],
-                        ["[QUESTION TYPE] Multi_Choice / Numerical / Fill / Essay", "Defaults to MCQ"],
-                        ["[A] 9.8  or  [A] 9.7_9.9", "Answer for Numerical/Fill (range = value with tolerance)"],
-                        ["[MARKS] · [NEGATIVE MARKS] · [ANSWER TIME]", "Per-question numbers"],
-                        ["[SUBJECT] · [TOPIC] · [DIFFICULTY] EASY/MEDIUM/HARD · [TAG]", "Tags — used by analytics, filters and report cards"],
-                        ["[SOLUTION] · [IMAGE] url", "Explanation shown after submission; inline image"],
-                        ["[START] … [END]", "Wraps any multi-line block, keeping its line breaks"],
-                        ["[GROUP START] … [GROUP END]", "A passage with child questions"],
-                        ["i.1-3) shared instruction", "Stamps an instruction on the next 3 questions"],
+                        ["[TEST TITLE] / [TEST INSTRUCTION] / [TEST DURATION] / [TEST MAXIMUM MARKS]", msg("Quiz header (title is required)")],
+                        ["[SECTION] name · [SECTION DURATION] · [SECTION MARKS]", msg("Starts a section")],
+                        ["Q.1) question text", msg("Starts a question (numbering restarts per section)")],
+                        ["*[A] correct · [B] wrong — or *[1] / [2]", msg("MCQ options; * marks the correct one")],
+                        ["[QUESTION TYPE] Multi_Choice / Numerical / Fill / Essay", msg("Defaults to MCQ")],
+                        ["[A] 9.8  or  [A] 9.7_9.9", msg("Answer for Numerical/Fill (range = value with tolerance)")],
+                        ["[MARKS] · [NEGATIVE MARKS] · [ANSWER TIME]", msg("Per-question numbers")],
+                        ["[SUBJECT] · [TOPIC] · [DIFFICULTY] EASY/MEDIUM/HARD · [TAG]", msg("Tags — used by analytics, filters and report cards")],
+                        ["[SOLUTION] · [IMAGE] url", msg("Explanation shown after submission; inline image")],
+                        ["[START] … [END]", msg("Wraps any multi-line block, keeping its line breaks")],
+                        ["[GROUP START] … [GROUP END]", msg("A passage with child questions")],
+                        ["i.1-3) shared instruction", msg("Stamps an instruction on the next 3 questions")],
                       ] as const).map(([syntax, meaning]) => (
                         <tr key={syntax} style={{ borderBottom: "1px solid rgba(3,72,82,0.08)" }}>
                           <td style={{ padding: "6px 12px 6px 0", whiteSpace: "nowrap" }}><code>{syntax}</code></td>
-                          <td style={{ padding: "6px 0", color: "rgba(3,72,82,0.65)" }}>{meaning}</td>
+                          <td style={{ padding: "6px 0", color: "rgba(3,72,82,0.65)" }}>{t(meaning)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -601,32 +611,32 @@ export default function BulkImportQuizPage() {
                   </details>
                 </div>
 
-                {error && <div className="qbi-alert" data-tone="error" role="alert">{error}</div>}
+                {error && <div className="qbi-alert" data-tone="error" role="alert">{showError(error)}</div>}
 
                 {parsing && processingStatus && (
                   <div className="qbi-alert" data-tone="info" role="status">
                     <span className="qbi-spinner" aria-hidden />
-                    {processingStatus}
+                    {t(processingStatus)}
                   </div>
                 )}
 
                 <div className="qbi-actions">
                   <span className="qbi-actions-hint">
-                    {needsProgramme ? "Choose a programme first." : "Next: review the parsed questions."}
+                    {needsProgramme ? t("Choose a programme first.") : t("Next: review the parsed questions.")}
                   </span>
                   <button
                     type="button"
                     onClick={() => router.back()}
                     style={{ ...S.primaryBtn, background: "transparent", border: "1.5px solid rgba(3,72,82,0.15)", color: "#034852" }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                   <button
                     type="submit"
                     disabled={!file || parsing || needsProgramme}
                     style={{ ...S.primaryBtn, opacity: !file || parsing || needsProgramme ? 0.6 : 1, cursor: !file || parsing || needsProgramme ? "not-allowed" : "pointer" }}
                   >
-                    {parsing ? "Parsing…" : "Parse File →"}
+                    {parsing ? t("Parsing…") : t("Parse File →")}
                   </button>
                 </div>
               </form>
@@ -634,7 +644,7 @@ export default function BulkImportQuizPage() {
           ) : (
             // ── Step 2: Preview & Edit ──────────────────────────────────────
             <>
-              <h2 style={{ ...S.heading, margin: "0 0 24px 0" }}>Review parsed quiz</h2>
+              <h2 style={{ ...S.heading, margin: "0 0 24px 0" }}>{t("Review parsed quiz")}</h2>
               <QuizPreviewEditor
                 // Remount per parse so the diagnostics buckets re-seed.
                 key={parseSeq}
@@ -670,7 +680,7 @@ export default function BulkImportQuizPage() {
             boxShadow: "0 8px 24px rgba(0,109,108,0.35)",
           }}
         >
-          {toast}
+          {t(toast)}
         </div>
       )}
     </div>

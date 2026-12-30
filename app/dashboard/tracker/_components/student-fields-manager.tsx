@@ -15,9 +15,15 @@ import {
 } from "lucide-react";
 import { useCreateStudentField, useStudentFields, useUpdateStudentField, useDeleteStudentField } from "@/lib/queries/tracker";
 import { ApiError } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import type { TrackerFieldType, TrackerStudentFieldDef } from "@/lib/tracker-api";
 
 const FIELD_TYPES: TrackerFieldType[] = ["text", "number", "date", "select", "multiselect", "boolean", "url"];
+const FIELD_TYPE_LABEL: Record<TrackerFieldType, string> = {
+  text: msg("text"), number: msg("number"), date: msg("date"), select: msg("select"),
+  multiselect: msg("multiselect"), boolean: msg("boolean"), url: msg("url"),
+};
 const isChoiceType = (t: TrackerFieldType) => t === "select" || t === "multiselect";
 const parseOptions = (text: string): string[] => text.split(",").map((o) => o.trim()).filter(Boolean);
 
@@ -30,6 +36,7 @@ const inputClass =
  * Gated by the same `canAuthor` signal the page uses for TrackerBuilder.
  */
 export function StudentFieldsManager({ canAuthor }: { canAuthor: boolean }) {
+  const t = useT();
   const [addingField, setAddingField] = useState(false);
   const active = useStudentFields("active", canAuthor);
   const archived = useStudentFields("archived", canAuthor);
@@ -39,7 +46,7 @@ export function StudentFieldsManager({ canAuthor }: { canAuthor: boolean }) {
   return (
     <div>
       <div className="mb-6">
-        <h3 className="text-xl font-semibold text-gray-950">Additional Student Details</h3>
+        <h3 className="text-xl font-semibold text-gray-950">{t("Additional Student Details")}</h3>
       </div>
 
       {addingField ? (
@@ -56,19 +63,19 @@ export function StudentFieldsManager({ canAuthor }: { canAuthor: boolean }) {
             onClick={() => setAddingField(true)}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-gray-300 px-4 py-4 text-sm font-medium text-gray-600 transition-colors hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" /> Add Field
+            <Plus className="h-4 w-4" aria-hidden="true" /> {t("Add Field")}
           </button>
         </div>
       )}
 
       <div>
-        <h4 className="mb-3 text-sm font-semibold text-gray-950">Active fields</h4>
+        <h4 className="mb-3 text-sm font-semibold text-gray-950">{t("Active fields")}</h4>
         {active.isLoading ? (
           <Loading />
         ) : active.error ? (
-          <ErrorLine message={active.error instanceof Error ? active.error.message : "Failed to load fields."} />
+          <ErrorLine message={active.error instanceof Error ? t(active.error.message) : t("Failed to load fields.")} />
         ) : (active.data?.fields.length ?? 0) === 0 ? (
-          <p className="rounded-md border border-gray-100 bg-gray-50 px-3 py-4 text-sm text-gray-500">No fields yet.</p>
+          <p className="rounded-md border border-gray-100 bg-gray-50 px-3 py-4 text-sm text-gray-500">{t("No fields yet.")}</p>
         ) : (
           <ul className="divide-y divide-gray-100 overflow-hidden rounded-md border border-gray-200 bg-white">
             {[...(active.data?.fields ?? [])]
@@ -83,7 +90,7 @@ export function StudentFieldsManager({ canAuthor }: { canAuthor: boolean }) {
       {(archived.data?.fields.length ?? 0) > 0 && (
         <details className="mt-6">
           <summary className="cursor-pointer text-sm font-medium text-gray-500 hover:text-gray-800">
-            Archived fields ({archived.data?.fields.length})
+            {t("Archived fields ({count})", { count: archived.data?.fields.length ?? 0 })}
           </summary>
           <ul className="mt-3 divide-y divide-gray-100 overflow-hidden rounded-md border border-gray-200 bg-white">
             {(archived.data?.fields ?? []).map((f) => (
@@ -97,6 +104,7 @@ export function StudentFieldsManager({ canAuthor }: { canAuthor: boolean }) {
 }
 
 function CreateFieldForm({ nextSort, onSuccess, onCancel }: { nextSort: number; onSuccess: () => void; onCancel: () => void }) {
+  const t = useT();
   const create = useCreateStudentField();
   const [label, setLabel] = useState("");
   const [fieldType, setFieldType] = useState<TrackerFieldType>("text");
@@ -108,12 +116,12 @@ function CreateFieldForm({ nextSort, onSuccess, onCancel }: { nextSort: number; 
   async function submit() {
     setErr(null);
     if (!label.trim()) {
-      setErr("Add a label.");
+      setErr(msg("Add a label."));
       return;
     }
     const options = isChoiceType(fieldType) ? parseOptions(optionsText) : undefined;
     if (isChoiceType(fieldType) && (!options || options.length === 0)) {
-      setErr("Add at least one choice.");
+      setErr(msg("Add at least one choice."));
       return;
     }
     try {
@@ -127,40 +135,40 @@ function CreateFieldForm({ nextSort, onSuccess, onCancel }: { nextSort: number; 
       onSuccess();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setErr("A field with that name already exists. Pick a different label.");
+        setErr(msg("A field with that name already exists. Pick a different label."));
       } else {
-        setErr(e instanceof Error ? e.message : "Could not create the field.");
+        setErr(e instanceof Error ? e.message : msg("Could not create the field."));
       }
     }
   }
 
   return (
     <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
-      <p className="mb-4 text-sm font-semibold text-gray-900">Add a new field</p>
+      <p className="mb-4 text-sm font-semibold text-gray-900">{t("Add a new field")}</p>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col items-start gap-4 md:flex-row md:items-end">
           <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-700 md:flex-1">
-            Label
-            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Date of Birth" className={inputClass} />
+            {t("Label")}
+            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("e.g. Date of Birth")} className={inputClass} />
           </label>
           <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-700 md:w-40 md:shrink-0">
-            Type
+            {t("Type")}
             <select value={fieldType} onChange={(e) => setFieldType(e.target.value as TrackerFieldType)} className={inputClass}>
-              {FIELD_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
+              {FIELD_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t(FIELD_TYPE_LABEL[type])}
                 </option>
               ))}
             </select>
           </label>
           {isChoiceType(fieldType) && (
             <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-700 md:flex-1">
-              Choices (comma separated)
-              <input value={optionsText} onChange={(e) => setOptionsText(e.target.value)} placeholder="e.g. Option A, Option B" className={inputClass} />
+              {t("Choices (comma separated)")}
+              <input value={optionsText} onChange={(e) => setOptionsText(e.target.value)} placeholder={t("e.g. Option A, Option B")} className={inputClass} />
             </label>
           )}
           <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-700 md:w-24 md:shrink-0">
-            Order
+            {t("Order")}
             <input
               type="number"
               value={sortOrder}
@@ -171,11 +179,11 @@ function CreateFieldForm({ nextSort, onSuccess, onCancel }: { nextSort: number; 
           </label>
           <label className="flex items-center gap-2 pb-2.5 text-sm font-medium text-gray-700 md:shrink-0">
             <input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-600" /> 
-            Required
+            {t("Required")}
           </label>
         </div>
         
-        {err && <p className="text-sm font-medium text-red-600">{err}</p>}
+        {err && <p className="text-sm font-medium text-red-600">{t(err)}</p>}
         
         <div className="flex justify-end gap-3 pt-2">
           <button
@@ -183,7 +191,7 @@ function CreateFieldForm({ nextSort, onSuccess, onCancel }: { nextSort: number; 
             onClick={onCancel}
             className="inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-teal-900/20 bg-white px-5 py-2 text-[13px] font-semibold text-teal-950 transition-all hover:bg-teal-50"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -192,7 +200,7 @@ function CreateFieldForm({ nextSort, onSuccess, onCancel }: { nextSort: number; 
             className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-br from-[#0abe62] to-[#006d6c] px-6 py-2 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(10,190,98,0.2)] transition-all hover:opacity-90 disabled:opacity-70"
           >
             {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-            Save field
+            {t("Save field")}
           </button>
         </div>
       </div>
@@ -201,6 +209,7 @@ function CreateFieldForm({ nextSort, onSuccess, onCancel }: { nextSort: number; 
 }
 
 function FieldRow({ field }: { field: TrackerStudentFieldDef }) {
+  const t = useT();
   const update = useUpdateStudentField();
   const del = useDeleteStudentField();
   const [editing, setEditing] = useState(false);
@@ -216,11 +225,11 @@ function FieldRow({ field }: { field: TrackerStudentFieldDef }) {
         <p className="text-sm font-medium text-gray-950">
           {field.label}
           {field.required && (
-            <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-600">Required</span>
+            <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-600">{t("Required")}</span>
           )}
         </p>
         <p className="mt-0.5 text-xs text-gray-500">
-          {field.field_type}
+          {t(FIELD_TYPE_LABEL[field.field_type])}
           {isChoiceType(field.field_type) && field.options?.length ? ` · ${field.options.join(", ")}` : ""}
           {" · "}
           <span className="font-mono">{field.field_key}</span>
@@ -233,7 +242,7 @@ function FieldRow({ field }: { field: TrackerStudentFieldDef }) {
             onClick={() => setEditing(true)}
             className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> {t("Edit")}
           </button>
         )}
         <button
@@ -243,12 +252,12 @@ function FieldRow({ field }: { field: TrackerStudentFieldDef }) {
           className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
           {isArchived ? <ArchiveRestore className="h-3.5 w-3.5" aria-hidden="true" /> : <Archive className="h-3.5 w-3.5" aria-hidden="true" />}
-          {isArchived ? "Unarchive" : "Archive"}
+          {isArchived ? t("Unarchive") : t("Archive")}
         </button>
         <button
           type="button"
           onClick={() => {
-            if (confirm("Delete this field permanently? This will remove all data stored for this field across all students.")) {
+            if (confirm(t("Delete this field permanently? This will remove all data stored for this field across all students."))) {
               del.mutate(field.id);
             }
           }}
@@ -256,7 +265,7 @@ function FieldRow({ field }: { field: TrackerStudentFieldDef }) {
           className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
         >
           {del.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          Delete
+          {t("Delete")}
         </button>
       </div>
     </li>
@@ -264,6 +273,7 @@ function FieldRow({ field }: { field: TrackerStudentFieldDef }) {
 }
 
 function EditFieldRow({ field, onDone }: { field: TrackerStudentFieldDef; onDone: () => void }) {
+  const t = useT();
   const update = useUpdateStudentField();
   const [label, setLabel] = useState(field.label);
   const [optionsText, setOptionsText] = useState((field.options ?? []).join(", "));
@@ -274,12 +284,12 @@ function EditFieldRow({ field, onDone }: { field: TrackerStudentFieldDef; onDone
   async function submit() {
     setErr(null);
     if (!label.trim()) {
-      setErr("Add a label.");
+      setErr(msg("Add a label."));
       return;
     }
     const options = isChoiceType(field.field_type) ? parseOptions(optionsText) : undefined;
     if (isChoiceType(field.field_type) && (!options || options.length === 0)) {
-      setErr("Add at least one choice.");
+      setErr(msg("Add at least one choice."));
       return;
     }
     try {
@@ -294,7 +304,7 @@ function EditFieldRow({ field, onDone }: { field: TrackerStudentFieldDef; onDone
       });
       onDone();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not save the field.");
+      setErr(e instanceof Error ? e.message : msg("Could not save the field."));
     }
   }
 
@@ -302,35 +312,35 @@ function EditFieldRow({ field, onDone }: { field: TrackerStudentFieldDef; onDone
     <li className="bg-teal-50/40 p-4">
       <div className="flex flex-col items-start gap-4 md:flex-row md:items-end">
         <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-700 md:flex-1">
-          Label
+          {t("Label")}
           <input value={label} onChange={(e) => setLabel(e.target.value)} className={inputClass} />
         </label>
         {isChoiceType(field.field_type) && (
           <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-700 md:flex-1">
-            Choices (comma separated)
+            {t("Choices (comma separated)")}
             <input value={optionsText} onChange={(e) => setOptionsText(e.target.value)} className={inputClass} />
           </label>
         )}
         <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-700 md:w-24 md:shrink-0">
-          Order
+          {t("Order")}
           <input type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={inputClass} />
         </label>
         <label className="flex items-center gap-2 pb-2.5 text-sm font-medium text-gray-700 md:shrink-0">
           <input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-600" /> 
-          Required
+          {t("Required")}
         </label>
       </div>
       
       <div className="mt-3 flex items-center justify-between">
-        <p className="text-xs text-gray-500">Type ({field.field_type}) can&apos;t be changed after creation.</p>
+        <p className="text-xs text-gray-500">{t("Type ({type}) can't be changed after creation.", { type: t(FIELD_TYPE_LABEL[field.field_type]) })}</p>
         <div className="flex items-center gap-3">
-          {err && <p className="mr-2 text-sm font-medium text-red-600">{err}</p>}
+          {err && <p className="mr-2 text-sm font-medium text-red-600">{t(err)}</p>}
           <button
             type="button"
             onClick={onDone}
             className="inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-teal-900/20 bg-white px-4 py-2 text-[13px] font-semibold text-teal-950 transition-all hover:bg-teal-50"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -338,7 +348,7 @@ function EditFieldRow({ field, onDone }: { field: TrackerStudentFieldDef; onDone
             disabled={update.isPending}
             className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-br from-[#0abe62] to-[#006d6c] px-5 py-2 text-[13px] font-bold text-white shadow-[0_6px_14px_rgba(10,190,98,0.2)] transition-all hover:opacity-90 disabled:opacity-70"
           >
-            {update.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Save changes
+            {update.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} {t("Save changes")}
           </button>
         </div>
       </div>

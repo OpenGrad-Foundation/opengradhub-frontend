@@ -21,21 +21,29 @@ import { QuestionView, type AnswerMap } from "@/components/question-view";
 import { PassageCard, QuestionReviewCard } from "@/components/question-review-card";
 import { QuestionReportsPanel } from "./QuestionReportsPanel";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Shared constants ───────────────────────────────────────────
 
 export const QUESTION_TYPES = [
-  { value: "MCQ",       label: "Multiple Choice (MCQ)" },
-  { value: "FILL",      label: "Fill in the Blank" },
-  { value: "NUMERICAL", label: "Numerical" },
-  { value: "GROUP",     label: "Group Question" },
-  { value: "ESSAY",     label: "Essay (Manual Grading)" },
+  { value: "MCQ",       label: msg("Multiple Choice (MCQ)") },
+  { value: "FILL",      label: msg("Fill in the Blank") },
+  { value: "NUMERICAL", label: msg("Numerical") },
+  { value: "GROUP",     label: msg("Group Question") },
+  { value: "ESSAY",     label: msg("Essay (Manual Grading)") },
 ] as const;
 
 // Shared source of truth (mirrored to the backend); re-exported so existing
 // imports from this file keep working.
 import { QUESTION_DIFFICULTIES } from "@/lib/question-difficulties";
 export const DIFFICULTIES = QUESTION_DIFFICULTIES;
+/** Display text for the difficulty API values; show with t(DIFFICULTY_LABELS[d] ?? d). */
+export const DIFFICULTY_LABELS: Record<string, string> = {
+  EASY: msg("EASY"),
+  MEDIUM: msg("MEDIUM"),
+  HARD: msg("HARD"),
+};
 
 export type QType = "MCQ" | "FILL" | "NUMERICAL" | "GROUP" | "ESSAY";
 
@@ -140,6 +148,7 @@ export function QuestionSlideOver({
   const isEdit = !!initial;
   const inQuiz = !!quizId;
   const invalidate = useInvalidate();
+  const t = useT();
 
   const [qType, setQType] = useState<QType>((initial?.question_type as QType) ?? "MCQ");
   const [content, setContent] = useState(initial ? initial.content_html : "");
@@ -208,12 +217,12 @@ export function QuestionSlideOver({
   const [formError, setFormError] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
-  function handleTypeChange(t: QType) {
-    setQType(t);
+  function handleTypeChange(type: QType) {
+    setQType(type);
     setCorrectAnswer("");
     setTolerance("");
-    if (t === "MCQ") setOptions([emptyOption(), emptyOption(), emptyOption(), emptyOption()]);
-    if (t === "GROUP") setChildren([emptyChild()]);
+    if (type === "MCQ") setOptions([emptyOption(), emptyOption(), emptyOption(), emptyOption()]);
+    if (type === "GROUP") setChildren([emptyChild()]);
   }
 
   // ── Option helpers ─────────────────────────────────────────────
@@ -233,9 +242,9 @@ export function QuestionSlideOver({
 
   // ── Child helpers ──────────────────────────────────────────────
 
-  const setChildType = (key: number, t: "MCQ" | "FILL" | "NUMERICAL") =>
+  const setChildType = (key: number, type: "MCQ" | "FILL" | "NUMERICAL") =>
     setChildren(p => p.map(c => c._key === key
-      ? { ...c, question_type: t, options: t === "MCQ" ? [emptyOption(), emptyOption(), emptyOption(), emptyOption()] : c.options }
+      ? { ...c, question_type: type, options: type === "MCQ" ? [emptyOption(), emptyOption(), emptyOption(), emptyOption()] : c.options }
       : c));
   const setChildContent = (key: number, text: string) =>
     setChildren(p => p.map(c => c._key === key ? { ...c, content_html: text } : c));
@@ -274,7 +283,7 @@ export function QuestionSlideOver({
       // The backend returns { key: string }. We use this key directly, which gets presigned by /quizzes/images
       setter(res.key);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to upload image.");
+      setFormError(err instanceof Error ? err.message : msg("Failed to upload image."));
     } finally {
       setIsUploadingImage(false);
       e.target.value = ""; // Reset input
@@ -287,22 +296,22 @@ export function QuestionSlideOver({
     e.preventDefault();
     setFormError(null);
 
-    if (!content.trim()) { setFormError("Question content is required."); return; }
+    if (!content.trim()) { setFormError(msg("Question content is required.")); return; }
     if (qType === "MCQ") {
       const filledOptions = options.filter(o => o.option_text.trim());
-      if (filledOptions.length < 2) { setFormError("Provide at least 2 options."); return; }
-      if (!filledOptions.some(o => o.is_correct)) { setFormError("Mark at least one filled-in option as correct."); return; }
+      if (filledOptions.length < 2) { setFormError(msg("Provide at least 2 options.")); return; }
+      if (!filledOptions.some(o => o.is_correct)) { setFormError(msg("Mark at least one filled-in option as correct.")); return; }
     }
     if ((qType === "FILL" || qType === "NUMERICAL") && !correctAnswer.trim()) {
-      setFormError("Correct answer is required."); return;
+      setFormError(msg("Correct answer is required.")); return;
     }
-    if (qType === "GROUP" && children.length === 0) { setFormError("Add at least one child question."); return; }
+    if (qType === "GROUP" && children.length === 0) { setFormError(msg("Add at least one child question.")); return; }
     if (qType === "GROUP") {
       for (const [ci, c] of children.entries()) {
         if (c.question_type !== "MCQ") continue;
         const filled = c.options.filter(o => o.option_text.trim());
-        if (filled.length < 2) { setFormError(`Sub-question ${ci + 1}: provide at least 2 options.`); return; }
-        if (!filled.some(o => o.is_correct)) { setFormError(`Sub-question ${ci + 1}: mark a filled-in option as correct.`); return; }
+        if (filled.length < 2) { setFormError(t("Sub-question {n}: provide at least 2 options.", { n: ci + 1 })); return; }
+        if (!filled.some(o => o.is_correct)) { setFormError(t("Sub-question {n}: mark a filled-in option as correct.", { n: ci + 1 })); return; }
       }
     }
 
@@ -404,7 +413,7 @@ export function QuestionSlideOver({
       }
       onSaved();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Save failed.");
+      setFormError(err instanceof Error ? err.message : msg("Save failed."));
     } finally {
       setSubmitting(false);
     }
@@ -417,7 +426,7 @@ export function QuestionSlideOver({
     snapshot_id: "preview",
     section_id: null,
     question_type: qType,
-    content_html: content || "<p style='color: #aaa'>Question content...</p>",
+    content_html: content || `<p style='color: #aaa'>${t("Question content...")}</p>`,
     instruction_html: instruction || null,
     tolerance: qType === "NUMERICAL" && tolerance ? Number(tolerance) : null,
     image_url: imageUrl || null,
@@ -426,7 +435,7 @@ export function QuestionSlideOver({
       snapshot_id: String(c._key),
       section_id: null,
       question_type: c.question_type,
-      content_html: c.content_html || "<p style='color: #aaa'>Sub-question content...</p>",
+      content_html: c.content_html || `<p style='color: #aaa'>${t("Sub-question content...")}</p>`,
       instruction_html: c.instruction_html ?? null,
       tolerance: c.tolerance ?? null,
       image_url: c.image_url ?? null,
@@ -435,7 +444,7 @@ export function QuestionSlideOver({
     })),
   };
 
-  const panelTitle = isEdit ? "Update question" : inQuiz ? "Add to quiz" : "Add to bank";
+  const panelTitle = isEdit ? t("Update question") : inQuiz ? t("Add to quiz") : t("Add to bank");
 
   return (
     <>
@@ -457,9 +466,9 @@ export function QuestionSlideOver({
           pointerEvents: "auto", maxHeight: "100%", overflowY: "auto"
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-            <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text-muted)", margin: 0 }}>Live preview</p>
+            <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text-muted)", margin: 0 }}>{t("Live preview")}</p>
             
-            <div role="group" aria-label="Preview mode" style={{ display: "flex", gap: "4px", border: "1px solid var(--color-border)", borderRadius: "12px", padding: "4px" }}>
+            <div role="group" aria-label={t("Preview mode")} style={{ display: "flex", gap: "4px", border: "1px solid var(--color-border)", borderRadius: "12px", padding: "4px" }}>
               <button
                 type="button"
                 onClick={() => setPreviewMode("TAKING")}
@@ -469,7 +478,7 @@ export function QuestionSlideOver({
                   background: previewMode === "TAKING" ? "var(--color-success-surface)" : "transparent"
                 }}
               >
-                Taking
+                {t("Taking")}
               </button>
               <button
                 type="button"
@@ -480,7 +489,7 @@ export function QuestionSlideOver({
                   background: previewMode === "REVIEW" ? "var(--color-success-surface)" : "transparent"
                 }}
               >
-                Review
+                {t("Review")}
               </button>
             </div>
           </div>
@@ -490,7 +499,7 @@ export function QuestionSlideOver({
           ) : (
             qType === "GROUP" ? (
               <div>
-                <PassageCard html={content || "<p style='color: #aaa'>Question content...</p>"} imageUrl={imageUrl || null} instructionHtml={instruction || null} />
+                <PassageCard html={content || `<p style='color: #aaa'>${t("Question content...")}</p>`} imageUrl={imageUrl || null} instructionHtml={instruction || null} />
                 {children.map((child, i) => {
                   const studentAns = previewAnswers[String(child._key)] ?? null;
                   let isCorrect: boolean | null = null;
@@ -504,7 +513,7 @@ export function QuestionSlideOver({
                     snapshot_id: String(child._key),
                     section_id: null,
                     question_type: child.question_type,
-                    content_html: child.content_html || "<p style='color: #aaa'>Sub-question content...</p>",
+                    content_html: child.content_html || `<p style='color: #aaa'>${t("Sub-question content...")}</p>`,
                     instruction_html: child.instruction_html ?? null,
                     image_url: child.image_url ?? null,
                     parent_snapshot_id: "preview",
@@ -539,7 +548,7 @@ export function QuestionSlideOver({
                   snapshot_id: "preview",
                   section_id: null,
                   question_type: qType,
-                  content_html: content || "<p style='color: #aaa'>Question content...</p>",
+                  content_html: content || `<p style='color: #aaa'>${t("Question content...")}</p>`,
                   instruction_html: instruction || null,
                   image_url: imageUrl || null,
                   parent_snapshot_id: null,
@@ -574,106 +583,106 @@ export function QuestionSlideOver({
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "20px 24px", borderBottom: "1px solid var(--color-border)" }}>
           <div>
-            <p style={S.label}>{isEdit ? "Edit" : "New"} Question</p>
+            <p style={S.label}>{isEdit ? t("Edit Question") : t("New Question")}</p>
             <h2 style={{ ...S.heading, fontSize: "20px", margin: "4px 0 0" }}>{panelTitle}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "44px", height: "44px", flexShrink: 0, border: "none", borderRadius: "12px", background: "none", color: "var(--color-text-muted)", cursor: "pointer" }}><X size={20} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} aria-label={t("Close")} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "44px", height: "44px", flexShrink: 0, border: "none", borderRadius: "12px", background: "none", color: "var(--color-text-muted)", cursor: "pointer" }}><X size={20} aria-hidden="true" /></button>
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} style={{ flex: 1, padding: "20px 24px 0", display: "flex", flexDirection: "column", gap: "18px" }}>
 
           {/* Type selector */}
-          <FieldGroup label="Question Type *">
+          <FieldGroup label={t("Question Type *")}>
             <select value={qType} onChange={e => handleTypeChange(e.target.value as QType)} disabled={isEdit} style={{ ...S.input, opacity: isEdit ? 0.6 : 1 }}>
-              {QUESTION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              {QUESTION_TYPES.map(qt => <option key={qt.value} value={qt.value}>{t(qt.label)}</option>)}
             </select>
-            {isEdit && <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.45)", margin: "4px 0 0" }}>Type cannot be changed after creation.</p>}
+            {isEdit && <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.45)", margin: "4px 0 0" }}>{t("Type cannot be changed after creation.")}</p>}
           </FieldGroup>
 
           {/* Content */}
-          <FieldGroup label="Content *">
+          <FieldGroup label={t("Content *")}>
             <RichTextEditor
               value={content}
               onChange={setContent}
               minHeight={150}
-              placeholder="Enter question text..."
+              placeholder={t("Enter question text...")}
             />
           </FieldGroup>
 
           {/* Tags */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-            <FieldGroup label="Programme Type">
+            <FieldGroup label={t("Programme Type")}>
               <select value={progType} onChange={e => setProgType(e.target.value)} style={S.input}>
-                <option value="">None</option>
+                <option value="">{t("None")}</option>
                 {PROGRAMME_KINDS.map((k) => (
-                  <option key={k.value} value={k.value}>{k.label}</option>
+                  <option key={k.value} value={k.value}>{t(k.label)}</option>
                 ))}
               </select>
             </FieldGroup>
-            <FieldGroup label="Difficulty">
+            <FieldGroup label={t("Difficulty")}>
               <select value={difficulty} onChange={e => setDifficulty(e.target.value)} style={S.input}>
-                <option value="">None</option>
-                {DIFFICULTIES.map(d => <option key={d} value={d}>{d}</option>)}
+                <option value="">{t("None")}</option>
+                {DIFFICULTIES.map(d => <option key={d} value={d}>{t(DIFFICULTY_LABELS[d])}</option>)}
               </select>
             </FieldGroup>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-            <FieldGroup label="Subject"><input value={subject} onChange={e => setSubject(e.target.value)} style={S.input} placeholder="e.g. Mathematics" /></FieldGroup>
-            <FieldGroup label="Topic"><input value={topic} onChange={e => setTopic(e.target.value)} style={S.input} placeholder="e.g. Arithmetic" /></FieldGroup>
+            <FieldGroup label={t("Subject")}><input value={subject} onChange={e => setSubject(e.target.value)} style={S.input} placeholder={t("e.g. Mathematics")} /></FieldGroup>
+            <FieldGroup label={t("Topic")}><input value={topic} onChange={e => setTopic(e.target.value)} style={S.input} placeholder={t("e.g. Arithmetic")} /></FieldGroup>
           </div>
-          <FieldGroup label="Explanation Video URL (optional)">
+          <FieldGroup label={t("Explanation Video URL (optional)")}>
             <input
               value={explanationVideoUrl}
               onChange={e => setExplanationVideoUrl(e.target.value)}
               style={S.input}
-              placeholder="YouTube URL shown after quiz submission"
+              placeholder={t("YouTube URL shown after quiz submission")}
               type="url"
             />
           </FieldGroup>
 
           {/* New fields: Marks, Negative Marks, Answer Time, Instruction */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
-            <FieldGroup label="Marks"><input type="number" step="any" value={marks} onChange={e => setMarks(e.target.value)} style={S.input} placeholder="Default" /></FieldGroup>
-            <FieldGroup label="Negative Marks"><input type="number" step="any" min="0" value={negativeMarks} onChange={e => setNegativeMarks(e.target.value)} style={S.input} placeholder="Default" /></FieldGroup>
-            <FieldGroup label="Time (min)"><input type="number" step="any" min="0" value={answerTime} onChange={e => setAnswerTime(e.target.value)} style={S.input} placeholder="Optional" /></FieldGroup>
+            <FieldGroup label={t("Marks")}><input type="number" step="any" value={marks} onChange={e => setMarks(e.target.value)} style={S.input} placeholder={t("Default")} /></FieldGroup>
+            <FieldGroup label={t("Negative Marks")}><input type="number" step="any" min="0" value={negativeMarks} onChange={e => setNegativeMarks(e.target.value)} style={S.input} placeholder={t("Default")} /></FieldGroup>
+            <FieldGroup label={t("Time (min)")}><input type="number" step="any" min="0" value={answerTime} onChange={e => setAnswerTime(e.target.value)} style={S.input} placeholder={t("Optional")} /></FieldGroup>
           </div>
           
-          <FieldGroup label="Question Instruction (optional)">
+          <FieldGroup label={t("Question Instruction (optional)")}>
             <RichTextEditor
               minHeight={70}
               value={instruction}
               onChange={setInstruction}
-              placeholder="e.g. Read the passage and answer..."
+              placeholder={t("e.g. Read the passage and answer...")}
               disableImageUpload
             />
           </FieldGroup>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-            <FieldGroup label="Tag">
-              <input value={tag} onChange={e => setTag(e.target.value.toUpperCase())} style={S.input} placeholder="e.g. FUNCTIONS" />
+            <FieldGroup label={t("Tag")}>
+              <input value={tag} onChange={e => setTag(e.target.value.toUpperCase())} style={S.input} placeholder={t("e.g. FUNCTIONS")} />
             </FieldGroup>
             <div></div>
           </div>
 
-          <FieldGroup label="Solution (optional)">
+          <FieldGroup label={t("Solution (optional)")}>
             <RichTextEditor
               minHeight={100}
               value={solution}
               onChange={setSolution}
-              placeholder="Explanation shown after quiz completion..."
+              placeholder={t("Explanation shown after quiz completion...")}
             />
           </FieldGroup>
 
           {/* MCQ options */}
           {qType === "MCQ" && (
             <div>
-              <p style={S.sectionLabel}>Options — click radio to mark correct</p>
+              <p style={S.sectionLabel}>{t("Options — click radio to mark correct")}</p>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 {options.map((opt, i) => (
                   <div key={opt._key} style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
-                    <input type="radio" name="correct-option" value={String(opt._key)} checked={opt.is_correct} onChange={() => setOptionCorrect(opt._key)} onClick={() => setOptionCorrect(opt._key)} style={{ accentColor: "#0abe62", width: "16px", height: "16px", flexShrink: 0, cursor: "pointer", marginTop: "32px" }} title="Mark as correct" />
+                    <input type="radio" name="correct-option" value={String(opt._key)} checked={opt.is_correct} onChange={() => setOptionCorrect(opt._key)} onClick={() => setOptionCorrect(opt._key)} style={{ accentColor: "#0abe62", width: "16px", height: "16px", flexShrink: 0, cursor: "pointer", marginTop: "32px" }} title={t("Mark as correct")} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <RichTextEditor minHeight={50} value={opt.option_text} onChange={v => setOptionText(opt._key, v)} placeholder={`Option ${i + 1}`} disableImageUpload />
+                      <RichTextEditor minHeight={50} value={opt.option_text} onChange={v => setOptionText(opt._key, v)} placeholder={t("Option {n}", { n: i + 1 })} disableImageUpload />
                     </div>
                     {options.length > 2 && (
                       <button type="button" onClick={() => removeOption(opt._key)} style={{ background: "none", border: "none", color: "rgba(220,38,38,0.6)", cursor: "pointer", fontSize: "16px", padding: "0 4px", marginTop: "28px" }}>✕</button>
@@ -681,20 +690,20 @@ export function QuestionSlideOver({
                   </div>
                 ))}
               </div>
-              <button type="button" onClick={addOption} style={{ ...S.ghost, marginTop: "8px" }}>+ Add option</button>
+              <button type="button" onClick={addOption} style={{ ...S.ghost, marginTop: "8px" }}>{t("+ Add option")}</button>
             </div>
           )}
 
           {/* Fill */}
           {qType === "FILL" && (
-            <FieldGroup label="Correct Answer *">
+            <FieldGroup label={t("Correct Answer *")}>
               <MathTextEditor
                 compact
                 rows={1}
                 value={correctAnswer}
                 onChange={setCorrectAnswer}
-                placeholder="Expected answer"
-                hint="Math renders for display; grading compares the raw text."
+                placeholder={t("Expected answer")}
+                hint={t("Math renders for display; grading compares the raw text.")}
               />
             </FieldGroup>
           )}
@@ -702,14 +711,14 @@ export function QuestionSlideOver({
           {/* Numerical */}
           {qType === "NUMERICAL" && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <FieldGroup label="Correct Answer *"><input type="number" step="any" value={correctAnswer} onChange={e => setCorrectAnswer(e.target.value)} style={S.input} placeholder="e.g. 42.5" /></FieldGroup>
-              <FieldGroup label="Tolerance (±)"><input type="number" step="any" min="0" value={tolerance} onChange={e => setTolerance(e.target.value)} style={S.input} placeholder="e.g. 0.5" /></FieldGroup>
+              <FieldGroup label={t("Correct Answer *")}><input type="number" step="any" value={correctAnswer} onChange={e => setCorrectAnswer(e.target.value)} style={S.input} placeholder={t("e.g. 42.5")} /></FieldGroup>
+              <FieldGroup label={t("Tolerance (±)")}><input type="number" step="any" min="0" value={tolerance} onChange={e => setTolerance(e.target.value)} style={S.input} placeholder={t("e.g. 0.5")} /></FieldGroup>
             </div>
           )}
 
           {/* Essay */}
           {qType === "ESSAY" && (
-            <FieldGroup label="Evaluation Criteria (Optional)">
+            <FieldGroup label={t("Evaluation Criteria (Optional)")}>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 {evaluationCriteria.map((c, i) => (
                   <div key={c._key} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -718,96 +727,96 @@ export function QuestionSlideOver({
                       value={c.criteria} 
                       onChange={e => updateEvalCriterion(c._key, "criteria", e.target.value)} 
                       style={{ ...S.input, flex: 1 }} 
-                      placeholder="e.g. Grammar and clarity" 
+                      placeholder={t("e.g. Grammar and clarity")} 
                     />
                     <input 
                       type="number" 
                       value={c.percentage} 
                       onChange={e => updateEvalCriterion(c._key, "percentage", e.target.value)} 
                       style={{ ...S.input, width: "80px" }} 
-                      placeholder="Weight %" 
+                      placeholder={t("Weight %")} 
                     />
                     <button type="button" onClick={() => removeEvalCriterion(c._key)} style={{ background: "none", border: "none", color: "rgba(220,38,38,0.6)", cursor: "pointer", padding: "0 4px" }}>✕</button>
                   </div>
                 ))}
               </div>
-              <button type="button" onClick={addEvalCriterion} style={{ ...S.ghost, marginTop: "8px" }}>+ Add criterion</button>
+              <button type="button" onClick={addEvalCriterion} style={{ ...S.ghost, marginTop: "8px" }}>{t("+ Add criterion")}</button>
             </FieldGroup>
           )}
 
           {/* Group children */}
           {qType === "GROUP" && (
             <div>
-              <p style={S.sectionLabel}>Sub-Questions ({children.length})</p>
+              <p style={S.sectionLabel}>{t("Sub-Questions ({count})", { count: children.length })}</p>
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 {children.map((child, ci) => (
                   <div key={child._key} style={{ background: "rgba(3,72,82,0.03)", border: "1px solid rgba(3,72,82,0.08)", borderRadius: "12px", padding: "14px 16px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                      <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text)" }}>Sub-question {ci + 1}</span>
-                      <button type="button" onClick={() => removeChild(child._key)} style={{ background: "none", border: "none", color: "rgba(220,38,38,0.6)", cursor: "pointer", fontSize: "14px" }}>Remove</button>
+                      <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-text)" }}>{t("Sub-question {n}", { n: ci + 1 })}</span>
+                      <button type="button" onClick={() => removeChild(child._key)} style={{ background: "none", border: "none", color: "rgba(220,38,38,0.6)", cursor: "pointer", fontSize: "14px" }}>{t("Remove")}</button>
                     </div>
                     <div style={{ display: "grid", gap: "10px" }}>
                       <select value={child.question_type} onChange={e => setChildType(child._key, e.target.value as "MCQ" | "FILL" | "NUMERICAL")} style={S.input}>
-                        <option value="MCQ">MCQ</option>
-                        <option value="FILL">Fill in the Blank</option>
-                        <option value="NUMERICAL">Numerical</option>
+                        <option value="MCQ">{t("MCQ")}</option>
+                        <option value="FILL">{t("Fill in the Blank")}</option>
+                        <option value="NUMERICAL">{t("Numerical")}</option>
                       </select>
-                      <RichTextEditor minHeight={70} value={child.content_html} onChange={v => setChildContent(child._key, v)} placeholder="Sub-question content…" />
+                      <RichTextEditor minHeight={70} value={child.content_html} onChange={v => setChildContent(child._key, v)} placeholder={t("Sub-question content…")} />
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                        <input type="number" step="any" value={child.marks ?? ""} onChange={e => setChildMarks(child._key, e.target.value)} style={S.input} placeholder="Marks (default: 1)" />
-                        <input type="number" step="any" min="0" value={child.negative_marks ?? ""} onChange={e => setChildNegativeMarks(child._key, e.target.value)} style={S.input} placeholder="Negative Marks" />
+                        <input type="number" step="any" value={child.marks ?? ""} onChange={e => setChildMarks(child._key, e.target.value)} style={S.input} placeholder={t("Marks (default: 1)")} />
+                        <input type="number" step="any" min="0" value={child.negative_marks ?? ""} onChange={e => setChildNegativeMarks(child._key, e.target.value)} style={S.input} placeholder={t("Negative Marks")} />
                       </div>
                       
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                        <input type="text" value={child.subject ?? ""} onChange={e => setChildField(child._key, "subject", e.target.value)} style={S.input} placeholder="Subject" />
-                        <input type="text" value={child.topic ?? ""} onChange={e => setChildField(child._key, "topic", e.target.value)} style={S.input} placeholder="Topic" />
+                        <input type="text" value={child.subject ?? ""} onChange={e => setChildField(child._key, "subject", e.target.value)} style={S.input} placeholder={t("Subject")} />
+                        <input type="text" value={child.topic ?? ""} onChange={e => setChildField(child._key, "topic", e.target.value)} style={S.input} placeholder={t("Topic")} />
                       </div>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                         <select value={child.difficulty ?? ""} onChange={e => setChildField(child._key, "difficulty", e.target.value)} style={S.input}>
-                          <option value="">Difficulty (Optional)</option>
-                          {DIFFICULTIES.map(d => <option key={d} value={d}>{d}</option>)}
+                          <option value="">{t("Difficulty (Optional)")}</option>
+                          {DIFFICULTIES.map(d => <option key={d} value={d}>{t(DIFFICULTY_LABELS[d])}</option>)}
                         </select>
-                        <input type="text" value={child.tag ?? ""} onChange={e => setChildField(child._key, "tag", e.target.value)} style={S.input} placeholder="Tag (e.g., Comprehension)" />
+                        <input type="text" value={child.tag ?? ""} onChange={e => setChildField(child._key, "tag", e.target.value)} style={S.input} placeholder={t("Tag (e.g., Comprehension)")} />
                       </div>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px" }}>
-                        <input type="text" value={child.explanation_video_url ?? ""} onChange={e => setChildField(child._key, "explanation_video_url", e.target.value)} style={S.input} placeholder="Video URL (Optional)" />
+                        <input type="text" value={child.explanation_video_url ?? ""} onChange={e => setChildField(child._key, "explanation_video_url", e.target.value)} style={S.input} placeholder={t("Video URL (Optional)")} />
                       </div>
-                      <RichTextEditor minHeight={70} value={child.solution ?? ""} onChange={v => setChildField(child._key, "solution", v)} placeholder="Solution (Optional)…" />
+                      <RichTextEditor minHeight={70} value={child.solution ?? ""} onChange={v => setChildField(child._key, "solution", v)} placeholder={t("Solution (Optional)…")} />
 
                       {(child.question_type === "FILL" || child.question_type === "NUMERICAL") && (
-                        <input value={child.correct_answer ?? ""} onChange={e => setChildAnswer(child._key, e.target.value)} style={S.input} placeholder="Correct answer" />
+                        <input value={child.correct_answer ?? ""} onChange={e => setChildAnswer(child._key, e.target.value)} style={S.input} placeholder={t("Correct answer")} />
                       )}
                       {child.question_type === "MCQ" && (
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                           {child.options.map((opt, oi) => (
                             <div key={opt._key} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                               <input type="radio" name={`child-${child._key}-correct`} value={String(opt._key)} checked={opt.is_correct} onChange={() => setChildOptCorrect(child._key, opt._key)} onClick={() => setChildOptCorrect(child._key, opt._key)} style={{ accentColor: "#0abe62", width: "14px", height: "14px", flexShrink: 0, cursor: "pointer" }} />
-                              <input value={opt.option_text} onChange={e => setChildOptText(child._key, opt._key, e.target.value)} style={{ ...S.input, fontSize: "13px" }} placeholder={`Option ${oi + 1}`} />
+                              <input value={opt.option_text} onChange={e => setChildOptText(child._key, opt._key, e.target.value)} style={{ ...S.input, fontSize: "13px" }} placeholder={t("Option {n}", { n: oi + 1 })} />
                               {child.options.length > 2 && (
                                 <button type="button" onClick={() => removeChildOpt(child._key, opt._key)} style={{ background: "none", border: "none", color: "rgba(220,38,38,0.6)", cursor: "pointer", fontSize: "16px", padding: "0 4px" }}>✕</button>
                               )}
                             </div>
                           ))}
-                          <button type="button" onClick={() => addChildOpt(child._key)} style={{ ...S.ghost, alignSelf: "flex-start" }}>+ Add option</button>
+                          <button type="button" onClick={() => addChildOpt(child._key)} style={{ ...S.ghost, alignSelf: "flex-start" }}>{t("+ Add option")}</button>
                         </div>
                       )}
                     </div>
                   </div>
                 ))}
               </div>
-              <button type="button" onClick={addChild} style={{ ...S.ghost, marginTop: "10px" }}>+ Add sub-question</button>
+              <button type="button" onClick={addChild} style={{ ...S.ghost, marginTop: "10px" }}>{t("+ Add sub-question")}</button>
             </div>
           )}
 
           {/* Reports only exist for a saved question. */}
           {initial && <QuestionReportsPanel questionId={initial.id} />}
 
-          {formError && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{formError}</p>}
+          {formError && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(formError)}</p>}
 
           <div style={{ position: "sticky", bottom: 0, display: "flex", gap: "10px", margin: "auto -24px 0", padding: "16px 24px", borderTop: "1px solid var(--color-border)", background: "var(--color-surface)" }}>
-            <button type="button" onClick={onClose} style={{ ...S.primary, flex: 1, background: "var(--color-surface)", borderColor: "var(--color-border)", color: "var(--color-text)" }}>Cancel</button>
+            <button type="button" onClick={onClose} style={{ ...S.primary, flex: 1, background: "var(--color-surface)", borderColor: "var(--color-border)", color: "var(--color-text)" }}>{t("Cancel")}</button>
             <button type="submit" disabled={submitting} style={{ ...S.primary, flex: 2, opacity: submitting ? 0.6 : 1 }}>
-              {submitting ? "Saving…" : isEdit ? "Save Changes" : inQuiz ? "Add to Quiz" : "Add to Bank"}
+              {submitting ? t("Saving…") : isEdit ? t("Save Changes") : inQuiz ? t("Add to Quiz") : t("Add to Bank")}
             </button>
           </div>
         </form>

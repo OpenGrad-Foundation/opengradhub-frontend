@@ -3,6 +3,7 @@
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 type RefreshButtonProps = {
   queryKey: readonly unknown[];
@@ -14,6 +15,7 @@ type RefreshButtonProps = {
 };
 
 export default function RefreshButton({ queryKey, onRefresh }: RefreshButtonProps) {
+  const t = useT();
   const qc = useQueryClient();
   const [busy, setBusy] = React.useState(false);
 
@@ -37,14 +39,14 @@ export default function RefreshButton({ queryKey, onRefresh }: RefreshButtonProp
   return (
     <button
       type="button"
-      aria-label="Refresh"
+      aria-label={t("Refresh")}
       aria-busy={busy}
       disabled={busy}
       onClick={handleClick}
       className="flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
     >
       <RefreshCw size={12} className={busy ? 'animate-spin' : undefined} />
-      {busy ? 'Refreshing' : 'Refresh'}
+      {busy ? t('Refreshing') : t('Refresh')}
     </button>
   );
 }

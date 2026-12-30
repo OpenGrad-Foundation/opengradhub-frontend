@@ -9,8 +9,10 @@ import { openMeetingTab } from "@/lib/meeting-tab";
 import { useNextLiveClass } from "@/lib/queries/live-classes";
 import { retryAfterAt } from "@/lib/queries/retry";
 import { useRetryCountdown } from "@/hooks/use-retry-countdown";
+import { useT } from "@/lib/i18n";
 
 export default function NextLiveClassHero({ studentId }: { studentId: string }) {
+  const t = useT();
   const nextClass = useNextLiveClass(studentId);
   const [now,       setNow]       = useState(0);
   const [joining,   setJoining]   = useState(false);
@@ -35,9 +37,9 @@ export default function NextLiveClassHero({ studentId }: { studentId: string }) 
     if (!nextClass.isError || nextClass.fetchStatus !== "idle") return null;
     return (
       <p className="mb-6 text-sm text-zinc-500">
-        Couldn&apos;t check for your next class.{" "}
+        {t("Couldn't check for your next class.")}{" "}
         <Link href="/dashboard/live-classes" className="font-semibold text-[var(--teal)] underline">
-          Open Live Classes
+          {t("Open Live Classes")}
         </Link>
       </p>
     );
@@ -51,18 +53,21 @@ export default function NextLiveClassHero({ studentId }: { studentId: string }) 
   const canJoin     = msUntil <= 15 * 60_000 && now < endsMs;
 
   function countdown(ms: number): string {
-    if (ms <= 0) return "Starting now";
+    if (ms <= 0) return t("Starting now");
     const h = Math.floor(ms / 3_600_000);
     const m = Math.floor((ms % 3_600_000) / 60_000);
     const s = Math.floor((ms % 60_000) / 1_000);
-    if (h > 0)  return `${h}h ${m}m`;
-    if (m >= 2) return `${m}m ${s}s`;
-    return `${m}m ${s}s`;
+    if (h > 0)  return t("{h}h {m}m", { h, m });
+    if (m >= 2) return t("{m}m {s}s", { m, s });
+    return t("{m}m {s}s", { m, s });
   }
 
   function formatDatetime(iso: string) {
     const d = new Date(iso);
-    return `${d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    return t("{date} at {time}", {
+      date: d.toLocaleDateString(t.dateLocale(), { weekday: "short", month: "short", day: "numeric" }),
+      time: d.toLocaleTimeString(t.dateLocale(), { hour: "2-digit", minute: "2-digit" }),
+    });
   }
 
   async function handleJoin(liveClassId: string) {
@@ -108,7 +113,7 @@ export default function NextLiveClassHero({ studentId }: { studentId: string }) 
         {isLive ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: 700, letterSpacing: "0.08em", background: "rgba(229,62,62,0.9)", padding: "4px 10px", borderRadius: "100px" }}>
             <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#fff", display: "inline-block", boxShadow: "0 0 0 3px rgba(255,255,255,0.3)" }} />
-            LIVE
+            {t("LIVE")}
           </span>
         ) : (
           <VideoIcon className="h-7 w-7 text-[var(--teal)]" />
@@ -118,12 +123,12 @@ export default function NextLiveClassHero({ studentId }: { studentId: string }) 
       {/* Info */}
       <div style={{ flex: 1, minWidth: "200px" }}>
         <p style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", opacity: 0.7, margin: "0 0 4px" }}>
-          Your Next Live Session
+          {t("Your Next Live Session")}
         </p>
         <p style={{ fontFamily: "var(--font-heading)", fontSize: "18px", fontWeight: 700, margin: 0 }}>{liveClass.title}</p>
         <p style={{ fontSize: "13px", opacity: 0.75, margin: "4px 0 0" }}>
-          {isLive ? `Live now · ends in ${countdown(endsMs - now)}` : formatDatetime(liveClass.scheduled_at)}
-          {liveClass.duration_minutes && !isLive ? ` · ${liveClass.duration_minutes} min` : ""}
+          {isLive ? t("Live now · ends in {time}", { time: countdown(endsMs - now) }) : formatDatetime(liveClass.scheduled_at)}
+          {liveClass.duration_minutes && !isLive ? ` · ${t("{n} min", { n: liveClass.duration_minutes })}` : ""}
         </p>
       </div>
 
@@ -142,11 +147,11 @@ export default function NextLiveClassHero({ studentId }: { studentId: string }) 
               backdropFilter: "blur(8px)",
             }}
           >
-            {joining ? "Opening…" : joined ? "Opened ✓" : isLive ? "Join Now →" : "Join Early →"}
+            {joining ? t("Opening…") : joined ? t("Opened ✓") : isLive ? t("Join Now →") : t("Join Early →")}
           </button>
         ) : (
           <div style={{ textAlign: "center" }}>
-            <p style={{ fontSize: "11px", opacity: 0.6, margin: "0 0 2px", textTransform: "uppercase", letterSpacing: "0.1em" }}>Starts in</p>
+            <p style={{ fontSize: "11px", opacity: 0.6, margin: "0 0 2px", textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("Starts in")}</p>
             <p style={{ fontFamily: "var(--font-heading)", fontSize: "22px", fontWeight: 700, margin: 0 }}>
               {countdown(msUntil)}
             </p>
@@ -155,7 +160,7 @@ export default function NextLiveClassHero({ studentId }: { studentId: string }) 
       </div>
       {joinError && (
         <p role="alert" className="w-full text-sm">
-          {joinWait ? `Could not join yet. Try again in ${joinWait} s.` : joinError.message}
+          {joinWait ? t("Could not join yet. Try again in {s} s.", { s: joinWait }) : t(joinError.message)}
         </p>
       )}
     </div>

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePermissions } from "@/hooks/use-permission";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import { PERM } from "@/lib/permissions";
 import {
   downloadAnalyticsStudentsCsv,
@@ -45,13 +47,15 @@ const EMPTY_FILTERS: FilterState = {
 };
 
 export default function StudentExportPage() {
+  const t = useT();
   const { has, isLoading } = usePermissions();
   if (isLoading) return <LoadingState />;
-  if (!has(PERM.student_export.view) || !has(PERM.students.view)) return <p>You do not have permission to view this roster.</p>;
+  if (!has(PERM.student_export.view) || !has(PERM.students.view)) return <p>{t("You do not have permission to view this roster.")}</p>;
   return <StudentExportContent />;
 }
 
 function StudentExportContent() {
+  const t = useT();
   const canDownload = usePermissions().has(PERM.student_export.run);
 
   const [filters, setFilters] = useState<FilterState>({ ...EMPTY_FILTERS });
@@ -82,7 +86,7 @@ function StudentExportContent() {
     getAnalyticsSchools()
       .then((data) => setSchools(data))
       .catch((err) => {
-        setErrorMsg(err instanceof Error ? err.message : "Failed to load schools.");
+        setErrorMsg(err instanceof Error ? err.message : msg("Failed to load schools."));
       })
       .finally(() => setSchoolsLoading(false));
   }, []);
@@ -95,7 +99,7 @@ function StudentExportContent() {
     getAnalyticsStudents(filtersForApi)
       .then((rows) => setStudents(rows))
       .catch((err) => {
-        setErrorMsg(err instanceof Error ? err.message : "Failed to load students.");
+        setErrorMsg(err instanceof Error ? err.message : msg("Failed to load students."));
       })
       .finally(() => setStudentsLoading(false));
   }, [activeFilters, filtersForApi]);
@@ -116,11 +120,11 @@ function StudentExportContent() {
       a.remove();
       URL.revokeObjectURL(url);
 
-      setToastMessage("CSV download started.");
+      setToastMessage(msg("CSV download started."));
       window.setTimeout(() => setToastMessage(null), 2400);
     } catch (err) {
       setDownloadError(
-        err instanceof Error ? err.message : "Download failed. Please try again.",
+        err instanceof Error ? err.message : msg("Download failed. Please try again."),
       );
     } finally {
       setDownloading(false);
@@ -140,11 +144,11 @@ function StudentExportContent() {
     >
       <td style={cellStyle}>{student.name}</td>
       <td style={cellStyle}>{student.email ?? "-"}</td>
-      <td style={cellStyle}>{student.role}</td>
+      <td style={cellStyle}>{t(student.role)}</td>
       <td style={cellStyle}>{student.programme_type ?? "-"}</td>
       <td style={cellStyle}>{student.school_name ?? "-"}</td>
       <td style={cellStyle}>{student.zone ?? "-"}</td>
-      <td style={cellStyle}>{student.status}</td>
+      <td style={cellStyle}>{t(student.status)}</td>
       <td style={cellStyle}>{formatDate(student.created_at)}</td>
     </tr>
   ));
@@ -153,61 +157,61 @@ function StudentExportContent() {
     <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
       <div style={{ marginBottom: "32px" }}>
         <h1 style={{ ...titleStyle, fontSize: "28px", margin: "4px 0 0" }}>
-          Student Export
+          {t("Student Export")}
         </h1>
       </div>
 
       <div style={filterCard}>
         <div style={filterGrid}>
           {(
-            <FilterField label="Role">
+            <FilterField label={t("Role")}>
               <select
                 value={filters.role}
                 onChange={(e) => setFilters({ ...filters, role: e.target.value })}
                 style={inputStyle}
               >
-                <option value="">All roles</option>
+                <option value="">{t("All roles")}</option>
                 {ROLE_OPTIONS.map((role) => (
                   <option key={role} value={role}>
-                    {role.replace(/_/g, " ")}
+                    {t(role.replace(/_/g, " "))}
                   </option>
                 ))}
               </select>
             </FilterField>
           )}
 
-          <FilterField label="Programme Type">
+          <FilterField label={t("Programme Type")}>
             <select
               value={filters.programme_type}
               onChange={(e) => setFilters({ ...filters, programme_type: e.target.value })}
               style={inputStyle}
             >
-              <option value="">All</option>
+              <option value="">{t("All")}</option>
               {PROGRAMME_KINDS.map((k) => (
-                <option key={k.value} value={k.value}>{k.label}</option>
+                <option key={k.value} value={k.value}>{t(k.label)}</option>
               ))}
             </select>
           </FilterField>
 
-          <FilterField label="Status">
+          <FilterField label={t("Status")}>
             <select
               value={filters.status}
               onChange={(e) => setFilters({ ...filters, status: e.target.value })}
               style={inputStyle}
             >
-              <option value="">All</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
+              <option value="">{t("All")}</option>
+              <option value="ACTIVE">{t("Active")}</option>
+              <option value="INACTIVE">{t("Inactive")}</option>
             </select>
           </FilterField>
 
-          <FilterField label="School">
+          <FilterField label={t("School")}>
             <select
               value={filters.school_id}
               onChange={(e) => setFilters({ ...filters, school_id: e.target.value })}
               style={inputStyle}
             >
-              <option value="">All schools</option>
+              <option value="">{t("All schools")}</option>
               {schools.map((school) => (
                 <option key={school.id} value={school.id}>
                   {school.name}
@@ -215,12 +219,12 @@ function StudentExportContent() {
               ))}
             </select>
             {schoolsLoading && (
-              <div style={helperText}>Loading schools...</div>
+              <div style={helperText}>{t("Loading schools...")}</div>
             )}
           </FilterField>
 
           {(
-            <FilterField label="Zone">
+            <FilterField label={t("Zone")}>
               <input
                 type="text"
                 value={filters.zone}
@@ -231,7 +235,7 @@ function StudentExportContent() {
             </FilterField>
           )}
 
-          <FilterField label="From">
+          <FilterField label={t("From")}>
             <input
               type="date"
               value={filters.from}
@@ -240,7 +244,7 @@ function StudentExportContent() {
             />
           </FilterField>
 
-          <FilterField label="To">
+          <FilterField label={t("To")}>
             <input
               type="date"
               value={filters.to}
@@ -256,7 +260,7 @@ function StudentExportContent() {
             onClick={handleApplyFilters}
             style={applyButton}
           >
-            Apply Filters
+            {t("Apply Filters")}
           </button>
         </div>
       </div>
@@ -264,11 +268,11 @@ function StudentExportContent() {
       <div style={tableCard}>
         <div style={tableHeader}>
           <div>
-            <p style={labelStyle}>Preview</p>
+            <p style={labelStyle}>{t("Preview")}</p>
             <p style={{ ...subtitleStyle, marginTop: "6px" }}>
               {studentsLoading
-                ? "Loading students..."
-                : `Showing ${students.length} students`}
+                ? t("Loading students...")
+                : t("Showing {count} students", { count: students.length })}
             </p>
           </div>
           {canDownload && <button
@@ -281,19 +285,19 @@ function StudentExportContent() {
               cursor: downloading ? "not-allowed" : "pointer",
             }}
           >
-            {downloading ? "Preparing..." : "Download CSV"}
+            {downloading ? t("Preparing...") : t("Download CSV")}
           </button>}
         </div>
 
         {downloadError && (
           <div style={errorBanner}>
-            <span>{downloadError}</span>
+            <span>{t(downloadError)}</span>
           </div>
         )}
 
         {errorMsg && (
           <div style={errorBanner}>
-            <span>{errorMsg}</span>
+            <span>{t(errorMsg)}</span>
           </div>
         )}
 
@@ -301,21 +305,21 @@ function StudentExportContent() {
           <table style={tableStyle}>
             <thead>
               <tr style={tableHeaderRow}>
-                <th style={headerCellStyle}>Name</th>
-                <th style={headerCellStyle}>Email</th>
-                <th style={headerCellStyle}>Role</th>
-                <th style={headerCellStyle}>Programme</th>
-                <th style={headerCellStyle}>School</th>
-                <th style={headerCellStyle}>Zone</th>
-                <th style={headerCellStyle}>Status</th>
-                <th style={headerCellStyle}>Joined</th>
+                <th style={headerCellStyle}>{t("Name")}</th>
+                <th style={headerCellStyle}>{t("Email")}</th>
+                <th style={headerCellStyle}>{t("Role")}</th>
+                <th style={headerCellStyle}>{t("Programme")}</th>
+                <th style={headerCellStyle}>{t("School")}</th>
+                <th style={headerCellStyle}>{t("Zone")}</th>
+                <th style={headerCellStyle}>{t("Status")}</th>
+                <th style={headerCellStyle}>{t("Joined")}</th>
               </tr>
             </thead>
             <tbody>
               {students.length === 0 && !studentsLoading ? (
                 <tr>
                   <td style={{ ...cellStyle, padding: "24px" }} colSpan={8}>
-                    No students match your filters.
+                    {t("No students match your filters.")}
                   </td>
                 </tr>
               ) : (
@@ -328,7 +332,7 @@ function StudentExportContent() {
 
       {toastMessage && (
         <div style={toastStyle}>
-          {toastMessage}
+          {t(toastMessage)}
         </div>
       )}
     </div>
@@ -345,14 +349,15 @@ function FilterField({ label, children }: { label: string; children: React.React
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ ...glassCard, textAlign: "center" }}>
-        <p style={labelStyle}>Loading</p>
+        <p style={labelStyle}>{t("Loading")}</p>
         <p style={{ marginTop: "12px", fontSize: "22px", fontWeight: 700, color: "#034852" }}>
-          Student Export
+          {t("Student Export")}
         </p>
-        <p style={{ ...subtitleStyle, marginTop: "8px" }}>Please wait...</p>
+        <p style={{ ...subtitleStyle, marginTop: "8px" }}>{t("Please wait...")}</p>
       </div>
     </div>
   );

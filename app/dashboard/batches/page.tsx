@@ -7,9 +7,11 @@ import { useCurrentUrl } from "@/lib/useCurrentUrl";
 import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { useBatches } from "@/lib/queries/batches";
+import { useT } from "@/lib/i18n";
 import { BatchFormModal } from "./BatchFormModal";
 
 export default function BatchesPage() {
+  const t = useT();
   const router = useRouter();
   const currentUrl = useCurrentUrl();
   const { has } = usePermissions();
@@ -33,11 +35,11 @@ export default function BatchesPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-7">
         <div>
-          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>Batches</h1>
+          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>{t("Batches")}</h1>
         </div>
         {canCreate && (
           <button onClick={() => setShowAdd(true)} style={primaryButton}>
-            + Add Batch
+            {t("+ Add Batch")}
           </button>
         )}
       </div>
@@ -51,10 +53,10 @@ export default function BatchesPage() {
       )}
 
       {isLoading ? (
-        <p style={{ color: "rgba(3,72,82,0.6)" }}>Loading batches…</p>
+        <p style={{ color: "rgba(3,72,82,0.6)" }}>{t("Loading batches…")}</p>
       ) : error ? (
         <p style={{ color: "#c53030", fontWeight: 600 }}>
-          {error instanceof Error ? error.message : "Failed to load batches."}
+          {t(error instanceof Error ? error.message : "Failed to load batches.")}
         </p>
       ) : (
         <>
@@ -64,8 +66,8 @@ export default function BatchesPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search name, school, or programme…"
-                aria-label="Search batches"
+                placeholder={t("Search name, school, or programme…")}
+                aria-label={t("Search batches")}
                 style={{ ...inputStyle, paddingLeft: "36px" }}
               />
               <span aria-hidden="true" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "rgba(3,72,82,0.45)", fontSize: "14px", pointerEvents: "none" }}>⌕</span>
@@ -73,15 +75,15 @@ export default function BatchesPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "ACTIVE" | "ARCHIVED" | "all")}
-              aria-label="Filter by status"
+              aria-label={t("Filter by status")}
               style={{ ...inputStyle, width: "auto", minWidth: "140px" }}
             >
-              <option value="ACTIVE">Active</option>
-              <option value="ARCHIVED">Archived</option>
-              <option value="all">All</option>
+              <option value="ACTIVE">{t("Active")}</option>
+              <option value="ARCHIVED">{t("Archived")}</option>
+              <option value="all">{t("All")}</option>
             </select>
             <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-              {q ? `${visibleBatches.length} of ${batches.length}` : `${batches.length} batch${batches.length === 1 ? "" : "es"}`}
+              {q ? t("{shown} of {total}", { shown: visibleBatches.length, total: batches.length }) : t.n(batches.length, "{count} batch", "{count} batches")}
             </span>
           </div>
 
@@ -89,21 +91,21 @@ export default function BatchesPage() {
             <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "14px" }}>
               <thead>
                 <tr style={{ background: "rgba(3,72,82,0.05)", textAlign: "left" }}>
-                  <th style={thStyle}>Name</th>
-                  <th style={thStyle}>School</th>
-                  <th style={thStyle}>Programme</th>
-                  <th style={thStyle}>Status</th>
-                  <th style={thStyle}>Dates</th>
-                  <th style={thStyle}>Students</th>
-                  <th style={thStyle}>Content</th>
+                  <th style={thStyle}>{t("Name")}</th>
+                  <th style={thStyle}>{t("School")}</th>
+                  <th style={thStyle}>{t("Programme")}</th>
+                  <th style={thStyle}>{t("Status")}</th>
+                  <th style={thStyle}>{t("Dates")}</th>
+                  <th style={thStyle}>{t("Students")}</th>
+                  <th style={thStyle}>{t("Content")}</th>
                   {canEdit && <th style={thStyle} />}
                 </tr>
               </thead>
               <tbody>
                 {batches.length === 0 ? (
-                  <tr><td colSpan={canEdit ? 8 : 7} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>No batches yet.</td></tr>
+                  <tr><td colSpan={canEdit ? 8 : 7} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>{t("No batches yet.")}</td></tr>
                 ) : visibleBatches.length === 0 ? (
-                  <tr><td colSpan={canEdit ? 8 : 7} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>No batches match &ldquo;{query}&rdquo;.</td></tr>
+                  <tr><td colSpan={canEdit ? 8 : 7} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>{t("No batches match “{query}”.", { query })}</td></tr>
                 ) : visibleBatches.map((b) => (
                   <tr
                     key={b.id}
@@ -113,7 +115,7 @@ export default function BatchesPage() {
                     <td style={{ ...tdStyle, color: "#034852", fontWeight: 600 }}>
                       {b.name}
                     </td>
-                    <td style={tdStyle}>{b.school_name ?? <em style={{ color: "rgba(3,72,82,0.5)" }}>Independent</em>}</td>
+                    <td style={tdStyle}>{b.school_name ?? <em style={{ color: "rgba(3,72,82,0.5)" }}>{t("Independent")}</em>}</td>
                     <td style={tdStyle}>{b.programme_type ?? "—"}</td>
                     <td style={tdStyle}>
                       <span style={{
@@ -121,7 +123,7 @@ export default function BatchesPage() {
                         background: b.status === "ACTIVE" ? "rgba(10,190,98,0.1)" : "rgba(3,72,82,0.08)",
                         color: b.status === "ACTIVE" ? "#0abe62" : "rgba(3,72,82,0.6)",
                       }}>
-                        {b.status}
+                        {t(b.status)}
                       </span>
                     </td>
                     <td style={tdStyle}>
@@ -131,7 +133,7 @@ export default function BatchesPage() {
                     </td>
                     <td style={tdStyle}>{b.member_count}</td>
                     <td style={tdStyle}>
-                      {b.course_count} courses · {b.bundle_count} bundles · {b.test_count} tests
+                      {t("{courses} courses · {bundles} bundles · {tests} tests", { courses: b.course_count, bundles: b.bundle_count, tests: b.test_count })}
                     </td>
                     {canEdit && (
                       <td style={{ ...tdStyle, textAlign: "right" }}>
@@ -142,7 +144,7 @@ export default function BatchesPage() {
                           }}
                           style={linkBtnStyle}
                         >
-                          Edit
+                          {t("Edit")}
                         </button>
                       </td>
                     )}

@@ -19,10 +19,12 @@ import ListCard from "@/components/dashboard/primitives/ListCard";
 import WidgetError from "@/components/dashboard/primitives/WidgetError";
 import { useRegisterGaps } from "@/lib/queries/attendance";
 import type { RegisterGapRow } from "@/lib/attendance-api";
+import { useT } from "@/lib/i18n";
+import { english, type Translate } from "@/lib/i18n/core";
 
-function monthLabel(month: string): string {
+function monthLabel(month: string, t: Translate = english): string {
   const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-GB", {
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString(t.dateLocale("en-GB"), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -30,26 +32,27 @@ function monthLabel(month: string): string {
 }
 
 /** Why this school is listed, in the fewest words that stay true. */
-function gapReason(row: RegisterGapRow, dueMonth: string): string {
-  if (row.last_month === null) return "never submitted";
+function gapReason(row: RegisterGapRow, dueMonth: string, t: Translate = english): string {
+  if (row.last_month === null) return t("never submitted");
   // A later month exists but the due one was skipped — saying "behind" would
   // misdescribe it, so name the hole instead.
-  if (row.last_month > dueMonth) return `${monthLabel(dueMonth)} missing`;
-  return `nothing since ${monthLabel(row.last_month)}`;
+  if (row.last_month > dueMonth) return t("{month} missing", { month: monthLabel(dueMonth, t) });
+  return t("nothing since {month}", { month: monthLabel(row.last_month, t) });
 }
 
 export default function RegisterGaps() {
+  const t = useT();
   const { has } = usePermissions();
   const canUseRegisters = has(PERM.attendance.view) && has(PERM.attendance.manage) && has(PERM.students.view) && (has(PERM.schools.view) || has(PERM.user_management.create));
   const { data, isLoading, error, refetch } = useRegisterGaps(canUseRegisters);
   if (!canUseRegisters) return null;
 
   if (error) {
-    return <WidgetError message="Could not load register status." onRetry={() => void refetch()} />;
+    return <WidgetError message={t("Could not load register status.")} onRetry={() => void refetch()} />;
   }
 
   const dueMonth = data?.due_month ?? null;
-  const title = dueMonth ? `Registers · ${monthLabel(dueMonth)}` : "Registers";
+  const title = dueMonth ? t("Registers · {month}", { month: monthLabel(dueMonth, t) }) : t("Registers");
   const rows = data?.schools ?? [];
   const hidden = (data?.behind_total ?? 0) - rows.length;
 
@@ -60,18 +63,23 @@ export default function RegisterGaps() {
       emptyHelper={
         data
           ? data.total === 0
-            ? "No schools assigned to you yet"
-            : `All ${data.total} schools submitted ${dueMonth ? monthLabel(dueMonth) : "on time"}`
+            ? t("No schools assigned to you yet")
+            : dueMonth
+              ? t("All {total} schools submitted {month}", { total: data.total, month: monthLabel(dueMonth, t) })
+              : t("All {total} schools submitted on time", { total: data.total })
           : undefined
       }
     >
       {rows.length > 0
         ? [
             <p key="summary" className="text-sm text-[rgba(3,72,82,0.6)]">
-              <span className="font-bold text-[var(--dark-teal)]">
-                {data!.behind_total} of {data!.total}
-              </span>{" "}
-              schools have not submitted
+              {t.rich("{counts} schools have not submitted", {
+                counts: (
+                  <span className="font-bold text-[var(--dark-teal)]">
+                    {t("{behind} of {total}", { behind: data!.behind_total, total: data!.total })}
+                  </span>
+                ),
+              })}
             </p>,
             ...rows.map((row) => (
               <Link
@@ -81,14 +89,14 @@ export default function RegisterGaps() {
               >
                 <span className="truncate font-medium text-[var(--dark-teal)]">{row.school_name}</span>
                 <span className="shrink-0 text-xs text-[rgba(3,72,82,0.55)]">
-                  {gapReason(row, data!.due_month)}
+                  {gapReason(row, data!.due_month, t)}
                 </span>
               </Link>
             )),
             ...(hidden > 0
               ? [
                   <p key="more" className="px-3 pt-1 text-xs text-[rgba(3,72,82,0.5)]">
-                    Showing {rows.length} of {data!.behind_total}
+                    {t("Showing {shown} of {total}", { shown: rows.length, total: data!.behind_total })}
                   </p>,
                 ]
               : []),

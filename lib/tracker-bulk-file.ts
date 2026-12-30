@@ -4,6 +4,7 @@
  *  and so SheetJS is only ever pulled in by the code paths that actually touch a file — it is
  *  a couple of megabytes and no other part of the dashboard needs it.
  */
+import { english, type Translate } from "./i18n/core";
 import type { TrackerField, TrackerGridRow } from "./tracker-api";
 import {
   MAX_UPLOAD_BYTES, MAX_UPLOAD_ROWS, RECORD_ID_HEADER,
@@ -69,10 +70,12 @@ export function cellText(v: unknown): string {
  *  before any row is built, so an oversized or maliciously compressed workbook is rejected
  *  rather than locking up the tab. Every cell comes back as text; type conversion happens
  *  later against the field definitions. */
-export async function parseSheetFile(file: File): Promise<{ headers: string[]; rows: SheetRow[] }> {
+export async function parseSheetFile(file: File, t: Translate = english): Promise<{ headers: string[]; rows: SheetRow[] }> {
   if (file.size > MAX_UPLOAD_BYTES)
     throw new SheetReadError(
-      `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`,
+      t("That file is {size} MB. The limit is {limit} MB.", {
+        size: (file.size / 1024 / 1024).toFixed(1), limit: MAX_UPLOAD_BYTES / 1024 / 1024,
+      }),
     );
 
   const XLSX = await import("xlsx");
@@ -83,19 +86,23 @@ export async function parseSheetFile(file: File): Promise<{ headers: string[]; r
     book = XLSX.read(await file.arrayBuffer(), { type: "array", raw: false, cellDates: true, dense: true });
   } catch (err) {
     throw new SheetReadError(
-      `That file could not be read as a spreadsheet: ${err instanceof Error ? err.message : "unreadable"}`,
+      t("That file could not be read as a spreadsheet: {reason}", {
+        reason: err instanceof Error ? err.message : t("unreadable"),
+      }),
     );
   }
 
   const sheetName = book.SheetNames[0];
   const sheet = sheetName ? book.Sheets[sheetName] : undefined;
-  if (!sheet) throw new SheetReadError("That file has no sheets in it.");
+  if (!sheet) throw new SheetReadError(t("That file has no sheets in it."));
 
   // Refuse an over-large sheet from its declared range, before rows are materialised.
   const range = sheet["!ref"] ? XLSX.utils.decode_range(sheet["!ref"]) : null;
   if (range && range.e.r - range.s.r > MAX_UPLOAD_ROWS)
     throw new SheetReadError(
-      `That sheet has more than ${MAX_UPLOAD_ROWS.toLocaleString()} rows. Filter the grid and export a smaller batch.`,
+      t("That sheet has more than {limit} rows. Filter the grid and export a smaller batch.", {
+        limit: MAX_UPLOAD_ROWS.toLocaleString(),
+      }),
     );
 
   // defval keeps blank cells present as empty strings, so a cleared cell is distinguishable
@@ -103,7 +110,9 @@ export async function parseSheetFile(file: File): Promise<{ headers: string[]; r
   const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: false });
   if (raw.length > MAX_UPLOAD_ROWS)
     throw new SheetReadError(
-      `That sheet has ${raw.length.toLocaleString()} rows. The limit is ${MAX_UPLOAD_ROWS.toLocaleString()}.`,
+      t("That sheet has {count} rows. The limit is {limit}.", {
+        count: raw.length.toLocaleString(), limit: MAX_UPLOAD_ROWS.toLocaleString(),
+      }),
     );
 
   const headers = raw.length
@@ -120,7 +129,9 @@ export async function parseSheetFile(file: File): Promise<{ headers: string[]; r
 
   if (!headers.some((h) => h.trim() === RECORD_ID_HEADER))
     throw new SheetReadError(
-      `That file has no "${RECORD_ID_HEADER}" column. Upload the file you downloaded from this task, with your answers filled in.`,
+      t('That file has no "{column}" column. Upload the file you downloaded from this task, with your answers filled in.', {
+        column: RECORD_ID_HEADER,
+      }),
     );
 
   return { headers: headers.map((h) => h.trim()), rows };

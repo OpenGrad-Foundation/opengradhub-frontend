@@ -12,6 +12,8 @@ import { SchoolSearchPicker } from "@/components/SchoolSearchPicker";
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import { useProgrammes, useProgrammeSchools } from "@/lib/queries/programmes";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 export type BatchFormProps = {
   mode: "create" | "edit";
@@ -31,6 +33,7 @@ export type BatchFormProps = {
  * area, the Settings tab puts the button under the fields.
  */
 export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSaved }: BatchFormProps) {
+  const t = useT();
   const [name, setName] = useState(batch?.name ?? "");
   const [schoolId, setSchoolId] = useState<string>(batch?.school_id ?? defaultSchoolId ?? "");
   // The owning programme, not the old UG/PG/CAT kind: the API scopes batch
@@ -80,13 +83,13 @@ export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSa
   }, [mode, programmeId, programmes]);
 
   async function save() {
-    if (!name.trim()) { setErr("Name is required."); return; }
+    if (!name.trim()) { setErr(msg("Name is required.")); return; }
     if (!deliveryMode) {
-      setErr("Choose whether this batch is online or school-based.");
+      setErr(msg("Choose whether this batch is online or school-based."));
       return;
     }
     if (startsOn && endsOn && startsOn > endsOn) {
-      setErr("Start date must be before end date.");
+      setErr(msg("Start date must be before end date."));
       return;
     }
     setSaving(true);
@@ -112,7 +115,7 @@ export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSa
       invalidate('batches');
       onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Save failed.");
+      setErr(e instanceof Error ? e.message : msg("Save failed."));
     } finally {
       setSaving(false);
     }
@@ -121,19 +124,19 @@ export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSa
   const fields = (
     <div style={{ display: "grid", gap: "14px" }}>
       <div>
-        <label style={formLabelStyle}>Name *</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} style={inputStyle} autoFocus={autoFocusName} placeholder="e.g. Grade 11 — 2026 or IPMAT 2026" />
+        <label style={formLabelStyle}>{t("Name *")}</label>
+        <input value={name} onChange={(e) => setName(e.target.value)} style={inputStyle} autoFocus={autoFocusName} placeholder={t("e.g. Grade 11 — 2026 or IPMAT 2026")} />
       </div>
       <div>
-        <label style={formLabelStyle}>Programme</label>
+        <label style={formLabelStyle}>{t("Programme")}</label>
         <select
           value={programmeId}
           onChange={(e) => setProgrammeId(e.target.value)}
           disabled={mode === "edit"}
           style={{ ...inputStyle, opacity: mode === "edit" ? 0.6 : 1 }}
-          aria-label="Programme"
+          aria-label={t("Programme")}
         >
-          <option value="">{mode === "edit" ? "— (no programme)" : "Choose a programme…"}</option>
+          <option value="">{mode === "edit" ? t("— (no programme)") : t("Choose a programme…")}</option>
           {programmes.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
@@ -141,8 +144,8 @@ export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSa
       </div>
       {!programmeId && (
         <div>
-          <label style={formLabelStyle}>Kind (batches without a programme)</label>
-          <select value={kind} onChange={(e) => setKind(e.target.value)} style={inputStyle} aria-label="Kind">
+          <label style={formLabelStyle}>{t("Kind (batches without a programme)")}</label>
+          <select value={kind} onChange={(e) => setKind(e.target.value)} style={inputStyle} aria-label={t("Kind")}>
             <option value="">—</option>
             {PROGRAMME_KINDS.map((k) => (
               <option key={k.value} value={k.value}>{k.label}</option>
@@ -151,9 +154,9 @@ export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSa
         </div>
       )}
       <div>
-        <label style={formLabelStyle}>Host School (leave empty for an independent batch)</label>
+        <label style={formLabelStyle}>{t("Host School (leave empty for an independent batch)")}</label>
         {programmeSchools && !hostSchools.length && (
-          <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.55)", margin: "0 0 4px" }}>This programme has no schools attached yet.</p>
+          <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.55)", margin: "0 0 4px" }}>{t("This programme has no schools attached yet.")}</p>
         )}
         <SchoolSearchPicker
           schools={hostSchools}
@@ -167,52 +170,52 @@ export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSa
             onClick={() => setSchoolId("")}
             style={{ ...linkBtnStyle, marginTop: "4px", padding: 0 }}
           >
-            Clear school (make independent)
+            {t("Clear school (make independent)")}
           </button>
         )}
       </div>
       <div>
-        <label style={formLabelStyle}>Attendance *</label>
+        <label style={formLabelStyle}>{t("Attendance *")}</label>
         <select
           value={deliveryMode}
           onChange={(e) => setDeliveryMode(e.target.value)}
           disabled={modeLocked}
           style={{ ...inputStyle, opacity: modeLocked ? 0.6 : 1 }}
-          aria-label="Attendance"
+          aria-label={t("Attendance")}
         >
-          <option value="">Choose…</option>
-          <option value="ONLINE">Online — joining the class marks attendance</option>
-          <option value="SCHOOL_BASED">School-based — the school register is the record</option>
+          <option value="">{t("Choose…")}</option>
+          <option value="ONLINE">{t("Online — joining the class marks attendance")}</option>
+          <option value="SCHOOL_BASED">{t("School-based — the school register is the record")}</option>
         </select>
         <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.55)", margin: "4px 0 0" }}>
           {modeLocked
-            ? "This batch already has attendance history, so this can no longer change."
-            : "Decides which record counts as this batch's attendance. It cannot be changed once attendance exists."}
+            ? t("This batch already has attendance history, so this can no longer change.")
+            : t("Decides which record counts as this batch's attendance. It cannot be changed once attendance exists.")}
         </p>
       </div>
       {mode === "edit" && (
         <div>
-          <label style={formLabelStyle}>Status</label>
+          <label style={formLabelStyle}>{t("Status")}</label>
           <select value={status} onChange={(e) => setStatus(e.target.value)} style={inputStyle}>
-            <option value="ACTIVE">Active</option>
-            <option value="ARCHIVED">Archived</option>
+            <option value="ACTIVE">{t("Active")}</option>
+            <option value="ARCHIVED">{t("Archived")}</option>
           </select>
           <p style={{ fontSize: "11px", color: "rgba(3,72,82,0.55)", margin: "4px 0 0" }}>
-            Archiving blocks membership and content changes. Students keep the access they already have.
+            {t("Archiving blocks membership and content changes. Students keep the access they already have.")}
           </p>
         </div>
       )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
         <div>
-          <label style={formLabelStyle}>Starts on</label>
+          <label style={formLabelStyle}>{t("Starts on")}</label>
           <input type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} style={inputStyle} />
         </div>
         <div>
-          <label style={formLabelStyle}>Ends on</label>
+          <label style={formLabelStyle}>{t("Ends on")}</label>
           <input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} style={inputStyle} />
         </div>
       </div>
-      {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: 0 }} role="alert">{err}</p>}
+      {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: 0 }} role="alert">{t(err)}</p>}
     </div>
   );
 
@@ -223,14 +226,15 @@ export function useBatchForm({ mode, batch, defaultSchoolId, autoFocusName, onSa
  * Inline batch editor — the fields with their own save button, for hosts that
  * render the form in the flow of a page rather than in a panel.
  */
-export function BatchForm({ submitLabel = "Save", ...props }: BatchFormProps & { submitLabel?: string }) {
+export function BatchForm({ submitLabel, ...props }: BatchFormProps & { submitLabel?: string }) {
+  const t = useT();
   const { fields, save, saving } = useBatchForm(props);
   return (
     <div>
       {fields}
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "20px" }}>
         <button onClick={() => void save()} disabled={saving} style={{ ...primaryButton, opacity: saving ? 0.5 : 1 }}>
-          {saving ? "Saving…" : submitLabel}
+          {saving ? t("Saving…") : (submitLabel ?? t("Save"))}
         </button>
       </div>
     </div>

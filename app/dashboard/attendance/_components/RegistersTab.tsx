@@ -1,5 +1,6 @@
 "use client";
 import { ZONE_LOWER } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
 
 /**
  * Stream 2 staff view: printable sheet, then upload → preview → commit.
@@ -42,6 +43,7 @@ function pickFiles(fileList: FileList | null): File[] {
 }
 
 export function RegistersTab({ canManage }: { canManage: boolean }) {
+  const t = useT();
   const [schoolId, setSchoolId] = useState("");
   const [images, setImages] = useState<File[]>([]);
   const [draft, setDraft] = useState<UploadDetail | null>(null);
@@ -85,21 +87,21 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
 
   const doUpload = () => {
     if (!schoolId || images.length === 0) {
-      toast.error("Pick a school and a file first.");
+      toast.error(t("Pick a school and a file first."));
       return;
     }
     upload.mutate(
       { school_id: schoolId, images },
       {
         onSuccess: (detail) => {
-          toast.success("Uploaded — review the extracted grid");
+          toast.success(t("Uploaded — review the extracted grid"));
           setImages([]);
           // The input keeps its own value; without this the cleared selection
           // still reads as "register.jpg" and re-uploading looks like a no-op.
           if (fileInput.current) fileInput.current.value = "";
           setDraft(detail);
         },
-        onError: (e) => toast.error(e.message),
+        onError: (e) => toast.error(t(e.message)),
       },
     );
   };
@@ -107,8 +109,7 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
   if (!canManage) {
     return (
       <p className="text-sm text-slate-500">
-        You can view attendance in the Records tab. Uploading a register needs the
-        attendance manage permission.
+        {t("You can view attendance in the Records tab. Uploading a register needs the attendance manage permission.")}
       </p>
     );
   }
@@ -122,12 +123,11 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
           uploading both act on it, so it lives above the sections, not inside one. */}
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <label className="block text-[11px] font-medium uppercase tracking-wide text-slate-400">
-          School
+          {t("School")}
         </label>
         {schoolsFailed ? (
           <p className="mt-2 text-sm text-red-600">
-            Can&apos;t load the school list — your role may not have permission to view schools.
-            Ask an admin.
+            {t("Can't load the school list — your role may not have permission to view schools. Ask an admin.")}
           </p>
         ) : (
           <div className="mt-1.5">
@@ -136,7 +136,7 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
               value={schoolId}
               onChange={setSchoolId}
               disabled={schoolsLoading}
-              placeholder={schoolsLoading ? "Loading schools…" : `Search school by name, code or ${ZONE_LOWER}…`}
+              placeholder={schoolsLoading ? t("Loading schools…") : t("Search school by name, code or {zone}…", { zone: t(ZONE_LOWER) })}
             />
           </div>
         )}
@@ -147,12 +147,11 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
           className="font-semibold text-[var(--dark-teal)]"
           style={{ fontFamily: "var(--font-heading)" }}
         >
-          Print register
+          {t("Print register")}
         </h3>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-xs text-slate-500">
-            Opens the pre-filled sheet in a new tab. The school writes the month and day numbers
-            and marks each student ✓ present / ✗ absent.
+            {t("Opens the pre-filled sheet in a new tab. The school writes the month and day numbers and marks each student ✓ present / ✗ absent.")}
           </p>
           <Link
             href={schoolId ? `/print/register?school_id=${encodeURIComponent(schoolId)}` : "#"}
@@ -160,7 +159,7 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
             rel="noopener"
             className={PRIMARY_BTN}
           >
-            Print / download ↗
+            {t("Print / download ↗")}
           </Link>
         </div>
       </div>
@@ -170,7 +169,7 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
           className="font-semibold text-[var(--dark-teal)]"
           style={{ fontFamily: "var(--font-heading)" }}
         >
-          Upload register
+          {t("Upload register")}
         </h3>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input
@@ -182,22 +181,16 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
             className="text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-medium"
           />
           <button disabled={upload.isPending} onClick={doUpload} className={PRIMARY_BTN}>
-            {upload.isPending ? "Extracting…" : "Upload & extract"}
+            {upload.isPending ? t("Extracting…") : t("Upload & extract")}
           </button>
         </div>
         {images.length > 1 && (
           <p className="mt-2 text-xs text-slate-500">
-            {images.length} pages selected, in this order:{" "}
-            {images.map((f) => f.name).join(" → ")}
+            {t("{count} pages selected, in this order: {files}", { count: images.length, files: images.map((f) => f.name).join(" → ") })}
           </p>
         )}
         <p className="mt-2 text-xs text-slate-400">
-          Photo (JPEG/PNG/WebP/HEIC), PDF, CSV or Excel, max 25 MB each. A register that runs to
-          several pages can be photographed page by page — select up to {MAX_REGISTER_PAGES} photos
-          at once and they are read as one register. Photos and PDFs of the printed sheet are
-          extracted automatically (ticks, crosses and day numbers); spreadsheets are read directly
-          and need full dates in their headers. Either way you review and correct before anything
-          is saved.
+          {t("Photo (JPEG/PNG/WebP/HEIC), PDF, CSV or Excel, max 25 MB each. A register that runs to several pages can be photographed page by page — select up to {max} photos at once and they are read as one register. Photos and PDFs of the printed sheet are extracted automatically (ticks, crosses and day numbers); spreadsheets are read directly and need full dates in their headers. Either way you review and correct before anything is saved.", { max: MAX_REGISTER_PAGES })}
         </p>
       </div>
 
@@ -209,7 +202,7 @@ export function RegistersTab({ canManage }: { canManage: boolean }) {
         />
       ) : (
         <div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-400">
-          Upload a register to review it here.
+          {t("Upload a register to review it here.")}
         </div>
       )}
     </div>

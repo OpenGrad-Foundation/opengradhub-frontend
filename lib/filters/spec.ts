@@ -38,6 +38,8 @@ export type FilterDef<Row = unknown> = {
   label: string;
   kind: FilterKind;
   options?: FilterOption[];
+  /** Label and options come from data (a task's own fields), so the filter bar shows them as they are. */
+  literal?: boolean;
   /** Hide a control that cannot apply to this viewer — e.g. a ZM filtering by ZM. */
   visibleFor?: (ctx: { role: string }) => boolean;
   /**

@@ -10,6 +10,8 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { PassageCard, QuestionReviewCard } from "@/components/question-review-card";
 import { MathContent } from "@/app/dashboard/_components/MathContent";
 import { ReportQuestionButton } from "@/components/report-question-modal";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -24,6 +26,7 @@ const primaryBtn: React.CSSProperties = { ...secondaryBtn, border: "1px solid va
 // ── Section header ────────────────────────────────────────────────────────────
 
 function SectionHeader({ section }: { section: AttemptReviewSection }) {
+  const t = useT();
   return (
     <div style={{
       display: "flex",
@@ -59,7 +62,7 @@ function SectionHeader({ section }: { section: AttemptReviewSection }) {
             background: section.passed ? "rgba(10,190,98,0.1)" : "rgba(184,50,50,0.1)",
             color: section.passed ? "#08784a" : "#b83232",
           }}>
-            {section.passed ? "Passed" : "Failed"}
+            {section.passed ? t("Passed") : t("Failed")}
           </span>
         )}
       </div>
@@ -74,6 +77,7 @@ export default function AttemptReviewPage() {
   const router = useRouter();
   const from = useSearchParams().get("from");
   const currentUrl = useCurrentUrl();
+  const t = useT();
 
   const { data: userData } = useCurrentUser();
   const [review, setReview] = useState<AttemptReview | null>(null);
@@ -84,7 +88,7 @@ export default function AttemptReviewPage() {
   useEffect(() => {
     getAttemptReview(attemptId)
       .then(setReview)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load review."))
+      .catch((e) => setError(e instanceof Error ? e.message : msg("Failed to load review.")))
       .finally(() => setLoading(false));
   }, [attemptId]);
 
@@ -104,15 +108,15 @@ export default function AttemptReviewPage() {
 
   if (loading) return (
     <div style={{ ...page, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-      <p style={{ color: "var(--color-text-muted)", fontSize: "14px" }}>Loading review…</p>
+      <p style={{ color: "var(--color-text-muted)", fontSize: "14px" }}>{t("Loading review…")}</p>
     </div>
   );
 
   if (error) return (
     <div style={page}>
       <div style={card}>
-        <p style={{ color: "#b83232", fontSize: "15px", fontWeight: 600 }}>{error}</p>
-        <button onClick={() => router.push(getBackHref(from, `/dashboard/quiz/${quizId}`))} style={{ ...secondaryBtn, marginTop: "16px" }}>Go back</button>
+        <p style={{ color: "#b83232", fontSize: "15px", fontWeight: 600 }}>{t(error)}</p>
+        <button onClick={() => router.push(getBackHref(from, `/dashboard/quiz/${quizId}`))} style={{ ...secondaryBtn, marginTop: "16px" }}>{t("Go back")}</button>
       </div>
     </div>
   );
@@ -171,7 +175,7 @@ export default function AttemptReviewPage() {
             q={q}
             idx={questionNumber - 1}
             allowRetry
-            questionLabel={`Part ${partNum}`}
+            questionLabel={t("Part {n}", { n: partNum })}
             reportButton={reportButtonFor(q.snapshot_id)}
           />
         );
@@ -197,12 +201,12 @@ export default function AttemptReviewPage() {
         onClick={() => router.push(getBackHref(from, `/dashboard/quiz/${quizId}`))}
         style={{ ...secondaryBtn, marginBottom: "20px" }}
       >
-        <ArrowLeft size={16} aria-hidden="true" />Back to Quiz
+        <ArrowLeft size={16} aria-hidden="true" />{t("Back to Quiz")}
       </button>
 
       {/* Summary card */}
       <div style={card}>
-        <p style={label}>Post-quiz review</p>
+        <p style={label}>{t("Post-quiz review")}</p>
         <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", marginTop: "16px" }}>
           <div style={{ textAlign: "center" }}>
             <p style={{ fontSize: "40px", fontWeight: 900, color: "var(--color-text)", margin: 0 }}>
@@ -211,10 +215,10 @@ export default function AttemptReviewPage() {
             {pct !== null && <p style={{ fontSize: "16px", color: "var(--color-text-muted)", margin: "2px 0 0" }}>{pct}%</p>}
           </div>
           <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }}>
-            <Stat label="Correct"  value={correct}  color="#08784a" />
-            <Stat label="Wrong"    value={wrong}    color="#b83232" />
-            <Stat label="Skipped"  value={skipped}  color="var(--color-text-muted)" />
-            {totalTime > 0 && <Stat label="Total time" value={`${Math.round(totalTime / 60)}m ${totalTime % 60}s`} color="var(--color-text)" />}
+            <Stat label={t("Correct")}  value={correct}  color="#08784a" />
+            <Stat label={t("Wrong")}  value={wrong}    color="#b83232" />
+            <Stat label={t("Skipped")}  value={skipped}  color="var(--color-text-muted)" />
+            {totalTime > 0 && <Stat label={t("Total time")} value={t("{m}m {s}s", { m: Math.round(totalTime / 60), s: totalTime % 60 })} color="var(--color-text)" />}
           </div>
         </div>
       </div>
@@ -223,14 +227,14 @@ export default function AttemptReviewPage() {
       {review.description != null && review.description.trim() !== "" && (
         <div style={{ ...card, background: "var(--color-surface-sunken)", borderLeft: "3px solid var(--green)" }}>
           <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--color-text-muted)", margin: "0 0 8px" }}>
-            Test instructions
+            {t("Test instructions")}
           </p>
           <MathContent html={review.description} style={{ fontSize: "14px", lineHeight: 1.7, color: "var(--color-text)" }} />
         </div>
       )}
 
       <p style={{ fontSize: "13px", color: "var(--color-text-muted)", margin: "0 0 16px" }}>
-        Try each question again, then select View answer to check it. Practice does not change your submitted score.
+        {t("Try each question again, then select View answer to check it. Practice does not change your submitted score.")}
       </p>
 
       {/* Question-by-question */}
@@ -253,14 +257,14 @@ export default function AttemptReviewPage() {
             onClick={() => router.push(withFrom(`/dashboard/quiz/${quizId}/leaderboard`, currentUrl))}
             style={primaryBtn}
           >
-            View Leaderboard
+            {t("View Leaderboard")}
           </button>
         )}
         <button
           onClick={() => router.push("/dashboard/assessments")}
           style={secondaryBtn}
         >
-          Back to Quizzes
+          {t("Back to Quizzes")}
         </button>
       </div>
     </div>

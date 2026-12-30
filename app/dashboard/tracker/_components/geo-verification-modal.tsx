@@ -12,6 +12,8 @@ import {
 import type {
   GeoRejectionReason, TrackerGeoVerification, TrackerGridRow, TrackerTemplate,
 } from "@/lib/tracker-api";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 
 /**
  * A visit is owed per school BY A PERSON: the server stores one verification per
@@ -80,6 +82,7 @@ export function GeoStatusChip({
   rows: TrackerGridRow[];
   onOpen: () => void;
 }) {
+  const t = useT();
   const enabled = Boolean(template.require_geo_verification);
   const { data } = useTemplateGeoVerifications(template.id, enabled);
   const targets = useMemo(() => visitTargetsOf(rows), [rows]);
@@ -88,7 +91,7 @@ export function GeoStatusChip({
   if (!enabled) return null;
 
   // Counted per (school, doer): a school two In-Charges work is two visits owed, not one.
-  const verified = targets.filter((t) => byTarget.get(t.key)?.accepted).length;
+  const verified = targets.filter((x) => byTarget.get(x.key)?.accepted).length;
   const allDone = targets.length > 0 && verified === targets.length;
   const tone = allDone
     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
@@ -98,12 +101,12 @@ export function GeoStatusChip({
     <button
       type="button"
       onClick={onOpen}
-      aria-label="Visit verification"
-      title="School visit verification"
+      aria-label={t("Visit verification")}
+      title={t("School visit verification")}
       className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium ${tone}`}
     >
       <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-      Visit verification
+      {t("Visit verification")}
       <span className="font-semibold">
         {verified}/{targets.length}
       </span>
@@ -144,10 +147,11 @@ export function GeoVerificationModal({
   canOverride?: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const enabled = Boolean(template.require_geo_verification);
   const { data, isLoading } = useTemplateGeoVerifications(template.id, enabled);
   const upload = useUploadGeoVerification(template.id);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, unknown>>({});
   const [busySchoolId, setBusySchoolId] = useState<string | null>(null);
   const [overrideFor, setOverrideFor] = useState<string | null>(null);
 
@@ -183,15 +187,15 @@ export function GeoVerificationModal({
       // An out-of-range result stays on screen: the fellow has to see why it failed.
       if (blocking && schoolId === initialSchoolId && result?.accepted) onClose();
     } catch (err) {
-      setErrors((s) => ({ ...s, [schoolId]: messageFor(err) }));
+      setErrors((s) => ({ ...s, [schoolId]: err }));
     } finally {
       setBusySchoolId(null);
     }
   }
 
-  const rowsForTarget = (t: VisitTarget) =>
-    rows.filter((r) => r.school_id === t.schoolId && (r.doer_id ?? null) === t.doerId).length;
-  const entryWord = template.target_type === "student" ? "students" : "entries";
+  const rowsForTarget = (tg: VisitTarget) =>
+    rows.filter((r) => r.school_id === tg.schoolId && (r.doer_id ?? null) === tg.doerId).length;
+  const forStudents = template.target_type === "student";
   /**
    * A photo is only worth taking while some row it would cover can still be completed.
    * Once every open row for the school is overdue, nothing but a manager's extension
@@ -199,8 +203,8 @@ export function GeoVerificationModal({
    * that cannot be used. A row that is merely `done` does not withdraw it: replacing the
    * photo behind a finished visit is still legitimate.
    */
-  const inTime = (t: VisitTarget) =>
-    rows.some((r) => r.school_id === t.schoolId && (r.doer_id ?? null) === t.doerId
+  const inTime = (tg: VisitTarget) =>
+    rows.some((r) => r.school_id === tg.schoolId && (r.doer_id ?? null) === tg.doerId
       && r.lifecycle !== "overdue");
 
   return (
@@ -211,19 +215,19 @@ export function GeoVerificationModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="School visit verification"
+        aria-label={t("School visit verification")}
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-xl bg-white shadow-xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3">
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-teal-600" aria-hidden="true" />
-            <h2 className="text-base font-semibold text-gray-950">School visit verification</h2>
+            <h2 className="text-base font-semibold text-gray-950">{t("School visit verification")}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close verification"
+            aria-label={t("Close verification")}
             className="rounded p-1 text-gray-400 hover:text-gray-700"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -233,22 +237,22 @@ export function GeoVerificationModal({
         <div className="flex-1 overflow-y-auto px-4 py-3">
           {blocking && (
             <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              Verify this school visit before you can mark its {entryWord} done.
+              {t(forStudents ? "Verify this school visit before you can mark its students done." : "Verify this school visit before you can mark its entries done.")}
             </p>
           )}
 
           <p className="text-xs text-gray-500">
-            One photo covers all {entryWord} for this school. Take it at the school with
-            location switched on, or upload one you took there earlier. We read the location
-            the camera saved inside the photo — we never ask your browser for your location.
+            {t(forStudents
+              ? "One photo covers all students for this school. Take it at the school with location switched on, or upload one you took there earlier. We read the location the camera saved inside the photo — we never ask your browser for your location."
+              : "One photo covers all entries for this school. Take it at the school with location switched on, or upload one you took there earlier. We read the location the camera saved inside the photo — we never ask your browser for your location.")}
           </p>
 
           {isLoading ? (
             <p className="mt-3 flex items-center gap-2 text-xs text-gray-500">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading verification…
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t("Loading verification…")}
             </p>
           ) : targets.length === 0 ? (
-            <p className="mt-3 text-xs text-gray-500">No schools in view.</p>
+            <p className="mt-3 text-xs text-gray-500">{t("No schools in view.")}</p>
           ) : (
             <div className="mt-3 flex flex-col gap-3">
               {targets.map((school) => {
@@ -271,11 +275,11 @@ export function GeoVerificationModal({
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                       <span className="text-sm font-medium text-gray-900">{school.schoolName}</span>
                       {school.doerName && !school.canUpload && (
-                        <span className="text-xs text-gray-500">{school.doerName}&apos;s visit</span>
+                        <span className="text-xs text-gray-500">{t("{name}'s visit", { name: school.doerName })}</span>
                       )}
                       <StateBadge verification={v} />
                       <span className="text-xs text-gray-400">
-                        {count} {count === 1 ? "entry" : "entries"}
+                        {t.n(count, "{count} entry", "{count} entries")}
                       </span>
                     </div>
 
@@ -285,28 +289,26 @@ export function GeoVerificationModal({
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={v.preview_url}
-                            alt={`Visit photo for ${school.schoolName}`}
+                            alt={t("Visit photo for {school}", { school: school.schoolName })}
                             className="h-14 w-14 shrink-0 rounded border border-gray-200 object-cover"
                           />
                         )}
                         <p className="text-xs text-gray-500">
-                          {formatDistance(v.distance_m)} from school · captured{" "}
-                          {formatTime(v.exif_captured_at)}
+                          {t("{distance} from school · captured {time}", { distance: formatDistance(v.distance_m), time: formatTime(v.exif_captured_at, t) })}
                           {v.accuracy_m == null
-                            ? " · accuracy not reported"
+                            ? ` · ${t("accuracy not reported")}`
                             : ` · ±${Math.round(v.accuracy_m)} m`}
                         </p>
                       </div>
                     )}
 
                     {v?.override_reason && (
-                      <p className="mt-2 text-xs text-amber-800">Overridden: {v.override_reason}</p>
+                      <p className="mt-2 text-xs text-amber-800">{t("Overridden: {reason}", { reason: v.override_reason })}</p>
                     )}
 
                     {!readOnly && mayUpload && outOfTime && (
                       <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                        Past its due date, so no new photo can be added. Ask your ZM or PM for an
-                        extension — the upload comes back while it lasts.
+                        {t("Past its due date, so no new photo can be added. Ask your ZM or PM for an extension — the upload comes back while it lasts.")}
                       </p>
                     )}
 
@@ -314,7 +316,7 @@ export function GeoVerificationModal({
                       <div className="mt-3">
                         {busy ? (
                           <p className="inline-flex items-center gap-2 text-sm text-gray-600">
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking photo…
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t("Checking photo…")}
                           </p>
                         ) : (
                           <div className="flex flex-wrap items-center gap-2">
@@ -328,14 +330,14 @@ export function GeoVerificationModal({
                               className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700"
                             >
                               <Camera className="h-4 w-4" aria-hidden="true" />
-                              {v ? "Retake photo" : "Take photo"}
+                              {v ? t("Retake photo") : t("Take photo")}
                             </label>
                             <label
                               htmlFor={`geo-photo-library-${school.key}`}
                               className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                             >
                               <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                              Choose existing photo
+                              {t("Choose existing photo")}
                             </label>
                           </div>
                         )}
@@ -346,7 +348,7 @@ export function GeoVerificationModal({
                           capture="environment"
                           onChange={(e) => void onPick(school.schoolId, e)}
                           className="sr-only"
-                          aria-label={`Take visit photo for ${school.schoolName} with the camera`}
+                          aria-label={t("Take visit photo for {school} with the camera", { school: school.schoolName })}
                         />
                         <input
                           id={`geo-photo-library-${school.key}`}
@@ -356,7 +358,7 @@ export function GeoVerificationModal({
                           accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*"
                           onChange={(e) => void onPick(school.schoolId, e)}
                           className="sr-only"
-                          aria-label={`Choose an existing photo for ${school.schoolName}`}
+                          aria-label={t("Choose an existing photo for {school}", { school: school.schoolName })}
                         />
                       </div>
                     )}
@@ -367,7 +369,7 @@ export function GeoVerificationModal({
                         onClick={() => setOverrideFor(overrideFor === v.id ? null : v.id)}
                         className="mt-3 rounded border border-amber-300 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-50"
                       >
-                        Override
+                        {t("Override")}
                       </button>
                     )}
 
@@ -375,8 +377,8 @@ export function GeoVerificationModal({
                       <OverrideForm verificationId={v.id} onDone={() => setOverrideFor(null)} />
                     )}
 
-                    {errors[school.schoolId] && (
-                      <p className="mt-2 text-xs text-red-700">{errors[school.schoolId]}</p>
+                    {errors[school.schoolId] != null && (
+                      <p className="mt-2 text-xs text-red-700">{messageFor(errors[school.schoolId], t)}</p>
                     )}
                   </section>
                 );
@@ -391,7 +393,7 @@ export function GeoVerificationModal({
             onClick={onClose}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            Close
+            {t("Close")}
           </button>
         </div>
       </div>
@@ -400,45 +402,47 @@ export function GeoVerificationModal({
 }
 
 function StateBadge({ verification }: { verification: TrackerGeoVerification | undefined }) {
+  const t = useT();
   if (!verification) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
-        Not uploaded
+        {t("Not uploaded")}
       </span>
     );
   }
   if (verification.override_by) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
-        <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> Overridden
+        <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> {t("Overridden")}
       </span>
     );
   }
   if (verification.status === "verified") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-        <Check className="h-3.5 w-3.5" aria-hidden="true" /> Verified
+        <Check className="h-3.5 w-3.5" aria-hidden="true" /> {t("Verified")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
-      <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" /> Outside radius
+      <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" /> {t("Outside radius")}
     </span>
   );
 }
 
 /** Supervisor override. A reason is mandatory — the backend rejects a blank one too. */
 function OverrideForm({ verificationId, onDone }: { verificationId: string; onDone: () => void }) {
+  const t = useT();
   const override = useOverrideGeoVerification();
   const [reason, setReason] = useState("");
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<unknown>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const text = reason.trim();
     if (!text) {
-      setErr("A reason is required.");
+      setErr(new Error(msg("A reason is required.")));
       return;
     }
     setErr(null);
@@ -446,18 +450,18 @@ function OverrideForm({ verificationId, onDone }: { verificationId: string; onDo
       await override.mutateAsync({ verificationId, reason: text });
       onDone();
     } catch (x) {
-      setErr(messageFor(x));
+      setErr(x);
     }
   }
 
   return (
     <form
       onSubmit={submit}
-      aria-label="Override verification"
+      aria-label={t("Override verification")}
       className="mt-2 flex w-full flex-col gap-2 rounded-md border border-amber-200 bg-amber-50/60 p-2"
     >
       <label htmlFor={`reason-${verificationId}`} className="text-xs font-medium text-gray-700">
-        Reason for accepting this visit
+        {t("Reason for accepting this visit")}
       </label>
       <textarea
         id={`reason-${verificationId}`}
@@ -466,21 +470,21 @@ function OverrideForm({ verificationId, onDone }: { verificationId: string; onDo
         rows={2}
         className="w-full rounded border border-gray-300 px-2 py-1 text-xs outline-none focus:border-amber-500"
       />
-      {err && <p className="text-xs text-red-700">{err}</p>}
+      {err != null && <p className="text-xs text-red-700">{messageFor(err, t)}</p>}
       <div className="flex items-center gap-2">
         <button
           type="submit"
           disabled={override.isPending}
           className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
         >
-          Confirm override
+          {t("Confirm override")}
         </button>
         <button
           type="button"
           onClick={onDone}
           className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-white"
         >
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
     </form>
@@ -489,29 +493,29 @@ function OverrideForm({ verificationId, onDone }: { verificationId: string; onDo
 
 /** Reason codes the fellow can act on; anything else falls back to the server message. */
 const REASON_HINTS: Partial<Record<GeoRejectionReason, string>> = {
-  no_gps: "Turn on location for your camera, then take a new photo at the school.",
-  no_capture_time: "Take a new photo — this one has no capture time saved.",
-  accuracy_too_poor: "Try again outdoors, away from the building.",
-  outside_period: "Use a photo taken during this task's period.",
+  no_gps: msg("Turn on location for your camera, then take a new photo at the school."),
+  no_capture_time: msg("Take a new photo — this one has no capture time saved."),
+  accuracy_too_poor: msg("Try again outdoors, away from the building."),
+  outside_period: msg("Use a photo taken during this task's period."),
 };
 
-function messageFor(err: unknown): string {
+function messageFor(err: unknown, t: Translate): string {
   const reason = (err as { reason?: GeoRejectionReason })?.reason;
-  const base = err instanceof Error ? err.message : "Could not verify that photo.";
+  const base = t(err instanceof Error ? err.message : "Could not verify that photo.");
   // A school with no coordinates is a SETUP problem, not the fellow's failure — so it
   // never gets a "take another photo" hint.
   const hint = reason ? REASON_HINTS[reason] : undefined;
-  return hint ? `${base} ${hint}` : base;
+  return hint ? `${base} ${t(hint)}` : base;
 }
 
 function formatDistance(m: number): string {
   return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
 }
 
-function formatTime(value: string): string {
+function formatTime(value: string, t: Translate): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(t.dateLocale(), {
     day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   });
 }

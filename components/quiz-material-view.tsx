@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MathContent } from "@/app/dashboard/_components/MathContent";
 import { QuizStudentPreview } from "@/components/quiz-student-preview";
 import type { Question, Quiz } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 /**
  * A quiz, read the way a quiz reads.
@@ -21,6 +22,7 @@ import type { Question, Quiz } from "@/lib/api";
  * than being the only way to read the questions.
  */
 export function QuizMaterialView({ quiz }: { quiz: Quiz }) {
+  const t = useT();
   const [previewOpen, setPreviewOpen] = useState(false);
   const sectioned = quiz.is_sectioned && quiz.sections.length > 0;
   const flatCount = sectioned
@@ -32,7 +34,7 @@ export function QuizMaterialView({ quiz }: { quiz: Quiz }) {
       <section style={card}>
         <div style={{ display: "flex", gap: "16px", alignItems: "flex-start", flexWrap: "wrap" }}>
           <div style={{ flex: 1, minWidth: "240px" }}>
-            <p style={label}>Read only</p>
+            <p style={label}>{t("Read only")}</p>
             <h1 style={{ ...heading, fontSize: "24px", margin: "6px 0 8px" }}>{quiz.title}</h1>
             {quiz.description && (
               <div style={{ fontSize: "14px", color: "rgba(3,72,82,0.65)", lineHeight: 1.6 }}>
@@ -40,45 +42,45 @@ export function QuizMaterialView({ quiz }: { quiz: Quiz }) {
               </div>
             )}
             <div style={{ display: "flex", gap: "6px", marginTop: "10px", flexWrap: "wrap" }}>
-              <Tag>{quiz.effective_scope_mode === "GLOBAL" ? "Shared with all programmes" : quiz.owner_programme_name ?? "Unassigned"}</Tag>
-              <Tag>{quiz.published ? "Published" : "Draft"}</Tag>
-              <Tag>{flatCount} question{flatCount === 1 ? "" : "s"}</Tag>
+              <Tag>{quiz.effective_scope_mode === "GLOBAL" ? t("Shared with all programmes") : quiz.owner_programme_name ?? t("Unassigned")}</Tag>
+              <Tag>{quiz.published ? t("Published") : t("Draft")}</Tag>
+              <Tag>{t.n(flatCount, "{count} question", "{count} questions")}</Tag>
             </div>
           </div>
           <button type="button" onClick={() => setPreviewOpen(true)} style={outlineBtn}>
-            Preview as student
+            {t("Preview as student")}
           </button>
         </div>
 
         <dl style={settingsGrid}>
-          <Setting k="Duration" v={quiz.duration_minutes ? `${quiz.duration_minutes} min` : "Untimed"} />
-          <Setting k="Attempts" v={quiz.max_attempts ? String(quiz.max_attempts) : "Unlimited"} />
-          <Setting k="Pass mark" v={quiz.pass_threshold_percent != null ? `${quiz.pass_threshold_percent}%` : "—"} />
+          <Setting k={t("Duration")} v={quiz.duration_minutes ? t("{n} min", { n: quiz.duration_minutes }) : t("Untimed")} />
+          <Setting k={t("Attempts")} v={quiz.max_attempts ? String(quiz.max_attempts) : t("Unlimited")} />
+          <Setting k={t("Pass mark")} v={quiz.pass_threshold_percent != null ? `${quiz.pass_threshold_percent}%` : "—"} />
           {/* The marking scheme is the number an author actually compares; a
               bare "Yes" for negative marking says nothing useful. */}
-          <Setting k="Marking" v={quiz.negative_marking ? `+${quiz.correct_marks} / −${quiz.wrong_marks}` : `+${quiz.correct_marks}`} />
-          <Setting k="Sections" v={sectioned ? `${quiz.sections.length}${quiz.sequential_sections ? " (in order)" : ""}` : "None"} />
-          <Setting k="Shuffled" v={quiz.shuffle_questions ? "Yes" : "No"} />
-          <Setting k="Answers shown after" v={quiz.show_answers_after ? "Yes" : "No"} />
-          <Setting k="Fullscreen" v={quiz.require_fullscreen ? "Required" : "No"} />
+          <Setting k={t("Marking")} v={quiz.negative_marking ? `+${quiz.correct_marks} / −${quiz.wrong_marks}` : `+${quiz.correct_marks}`} />
+          <Setting k={t("Sections")} v={sectioned ? (quiz.sequential_sections ? t("{count} (in order)", { count: quiz.sections.length }) : String(quiz.sections.length)) : t("None")} />
+          <Setting k={t("Shuffled")} v={quiz.shuffle_questions ? t("Yes") : t("No")} />
+          <Setting k={t("Answers shown after")} v={quiz.show_answers_after ? t("Yes") : t("No")} />
+          <Setting k={t("Fullscreen")} v={quiz.require_fullscreen ? t("Required") : t("No")} />
         </dl>
       </section>
 
       {flatCount === 0 ? (
         <section style={card}>
-          <p style={{ margin: 0, ...muted }}>This quiz has no questions yet.</p>
+          <p style={{ margin: 0, ...muted }}>{t("This quiz has no questions yet.")}</p>
         </section>
       ) : sectioned ? (
         quiz.sections.map((section, sectionIndex) => (
           <section key={section.id} style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", flexWrap: "wrap" }}>
               <h2 style={{ ...heading, fontSize: "17px", margin: 0 }}>
-                Section {sectionIndex + 1} · {section.title}
+                {t("Section {n} · {title}", { n: sectionIndex + 1, title: section.title })}
               </h2>
               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                {section.duration_minutes != null && <Tag>{section.duration_minutes} min</Tag>}
-                {section.pass_threshold_percent != null && <Tag>Pass {section.pass_threshold_percent}%</Tag>}
-                <Tag>{section.questions.length} question{section.questions.length === 1 ? "" : "s"}</Tag>
+                {section.duration_minutes != null && <Tag>{t("{n} min", { n: section.duration_minutes })}</Tag>}
+                {section.pass_threshold_percent != null && <Tag>{t("Pass {percent}%", { percent: section.pass_threshold_percent })}</Tag>}
+                <Tag>{t.n(section.questions.length, "{count} question", "{count} questions")}</Tag>
               </div>
             </div>
             <QuestionList questions={section.questions} />
@@ -106,9 +108,10 @@ export function QuizQuestions({ sections, questions }: {
   sections?: { id: string; title: string; duration_minutes: number | null; pass_threshold_percent: number | null; questions: Question[] }[];
   questions?: Question[];
 }) {
+  const t = useT();
   const hasSections = !!sections?.length;
   if (!hasSections && !questions?.length) {
-    return <p style={{ margin: 0, ...muted, fontSize: "13px" }}>This quiz has no questions yet.</p>;
+    return <p style={{ margin: 0, ...muted, fontSize: "13px" }}>{t("This quiz has no questions yet.")}</p>;
   }
   if (!hasSections) return <QuestionList questions={questions ?? []} />;
   return (
@@ -116,10 +119,10 @@ export function QuizQuestions({ sections, questions }: {
       {sections!.map((section, index) => (
         <div key={section.id}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "10px", flexWrap: "wrap" }}>
-            <h4 style={{ ...heading, fontSize: "14px", margin: 0 }}>Section {index + 1} · {section.title}</h4>
+            <h4 style={{ ...heading, fontSize: "14px", margin: 0 }}>{t("Section {n} · {title}", { n: index + 1, title: section.title })}</h4>
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-              {section.duration_minutes != null && <Tag>{section.duration_minutes} min</Tag>}
-              {section.pass_threshold_percent != null && <Tag>Pass {section.pass_threshold_percent}%</Tag>}
+              {section.duration_minutes != null && <Tag>{t("{n} min", { n: section.duration_minutes })}</Tag>}
+              {section.pass_threshold_percent != null && <Tag>{t("Pass {percent}%", { percent: section.pass_threshold_percent })}</Tag>}
             </div>
           </div>
           <QuestionList questions={section.questions} />
@@ -145,7 +148,8 @@ function QuestionBlock({ question, index, isLast, nested = false }: {
   isLast: boolean;
   nested?: boolean;
 }) {
-  const marks = question.marks != null ? ` · ${question.marks} mark${question.marks === 1 ? "" : "s"}` : "";
+  const t = useT();
+  const marks = question.marks != null ? ` · ${t.n(question.marks, "{count} mark", "{count} marks")}` : "";
   // Two endpoints feed this: the quiz preview returns a full question row, the
   // course preview a leaner projection that may omit either collection.
   const options = question.options ?? [];
@@ -158,7 +162,7 @@ function QuestionBlock({ question, index, isLast, nested = false }: {
       marginLeft: nested ? "8px" : undefined,
     }}>
       <p style={{ ...muted, fontSize: "12px", fontWeight: 600, margin: 0 }}>
-        {nested ? `Part ${index + 1}` : `Q${index + 1}`} · {question.question_type}{marks}
+        {nested ? t("Part {n}", { n: index + 1 }) : `Q${index + 1}`} · {question.question_type}{marks}
       </p>
 
       {question.instruction_html && (
@@ -193,19 +197,19 @@ function QuestionBlock({ question, index, isLast, nested = false }: {
 
       {options.length === 0 && question.correct_answer != null && (
         <p style={{ margin: "10px 0 0", fontSize: "13px", color: "rgba(3,72,82,0.75)" }}>
-          Answer: <strong style={{ color: "#0abe62" }}>{question.correct_answer}</strong>
+          {t("Answer:")} <strong style={{ color: "#0abe62" }}>{question.correct_answer}</strong>
         </p>
       )}
 
       {question.solution && (
         <div style={{ marginTop: "10px", fontSize: "13px", color: "rgba(3,72,82,0.75)" }}>
-          <strong>Solution: </strong><MathContent inline html={question.solution} />
+          <strong>{t("Solution:")} </strong><MathContent inline html={question.solution} />
         </div>
       )}
 
       {question.explanation_video_url && isHttpUrl(question.explanation_video_url) && (
         <a href={question.explanation_video_url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: "8px", fontSize: "13px", color: "#209379", fontWeight: 600 }}>
-          Explanation video ↗
+          {t("Explanation video ↗")}
         </a>
       )}
 

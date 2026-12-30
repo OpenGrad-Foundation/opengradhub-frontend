@@ -11,6 +11,7 @@
  * data gets IN — a whole-school confirmation, and a paper register.
  */
 import { usePermissions } from "@/hooks/use-permission";
+import { useT } from "@/lib/i18n";
 import { PERM } from "@/lib/permissions";
 import { Tabs } from "../_components/Tabs";
 import { RecordsTab } from "./_components/RecordsTab";
@@ -19,10 +20,11 @@ import { RegistersTab } from "./_components/RegistersTab";
 import { StudentView } from "./_components/StudentView";
 
 export default function AttendancePage() {
+  const t = useT();
   const { has, isLoading } = usePermissions();
 
   if (isLoading) {
-    return <div className="p-6 text-slate-500">Loading…</div>;
+    return <div className="p-6 text-slate-500">{t("Loading…")}</div>;
   }
 
   const staff = has(PERM.attendance.view);
@@ -31,7 +33,7 @@ export default function AttendancePage() {
   if (!staff && !studentOnly) {
     return (
       <div className="p-6">
-        <p className="text-slate-600">You don&apos;t have access to Attendance.</p>
+        <p className="text-slate-600">{t("You don't have access to Attendance.")}</p>
       </div>
     );
   }
@@ -43,7 +45,7 @@ export default function AttendancePage() {
           className="text-2xl font-bold text-[var(--dark-teal)] mb-4"
           style={{ fontFamily: "var(--font-heading)" }}
         >
-          My Attendance
+          {t("My Attendance")}
         </h1>
         <StudentView />
       </div>
@@ -61,16 +63,16 @@ export default function AttendancePage() {
         className="text-2xl font-bold text-[var(--dark-teal)]"
         style={{ fontFamily: "var(--font-heading)" }}
       >
-        Attendance
+        {t("Attendance")}
       </h1>
 
       <div className="mt-4">
         <Tabs
-          ariaLabel="Attendance tabs"
+          ariaLabel={t("Attendance tabs")}
           tabs={[
-            { key: "records", label: "Records", panel: canViewStudents ? <RecordsTab /> : <p>View Students permission is required to read attendance records.</p> },
-            { key: "confirmations", label: "School confirmations", panel: canViewClasses ? <SchoolConfirmationsTab canManage={canManage} /> : <p>View Live Classes permission is required to open school confirmations.</p> },
-            { key: "registers", label: "Registers", panel: !canViewStudents ? <p>View Students permission is required to use registers.</p> : canManage && !canChooseSchools ? <p>View Schools permission is required to choose a register school.</p> : <RegistersTab canManage={canManage} /> },
+            { key: "records", label: t("Records"), panel: canViewStudents ? <RecordsTab /> : <p>{t("View Students permission is required to read attendance records.")}</p> },
+            { key: "confirmations", label: t("School confirmations"), panel: canViewClasses ? <SchoolConfirmationsTab canManage={canManage} /> : <p>{t("View Live Classes permission is required to open school confirmations.")}</p> },
+            { key: "registers", label: t("Registers"), panel: !canViewStudents ? <p>{t("View Students permission is required to use registers.")}</p> : canManage && !canChooseSchools ? <p>{t("View Schools permission is required to choose a register school.")}</p> : <RegistersTab canManage={canManage} /> },
           ]}
         />
       </div>

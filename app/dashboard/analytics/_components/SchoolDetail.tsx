@@ -16,6 +16,8 @@ import {
   downloadAnalyticsStudentsCsv,
   type SchoolDetail as SchoolDetailType,
 } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
 
@@ -42,6 +44,7 @@ type Props = {
 };
 
 export default function SchoolDetail({ schoolId, onBack }: Props) {
+  const t = useT();
   const [detail, setDetail] = useState<SchoolDetailType | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -52,7 +55,7 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
     setLoading(true);
     getSchoolDetail(schoolId, selectedCourse || undefined)
       .then(setDetail)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load."))
+      .catch((e) => setError(e instanceof Error ? e.message : msg("Failed to load.")))
       .finally(() => setLoading(false));
   }, [schoolId, selectedCourse]);
 
@@ -91,13 +94,13 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
           marginBottom: "20px",
         }}
       >
-        ← Back to schools
+        {t("← Back to schools")}
       </button>
 
       {loading || !detail ? (
         <Spinner />
       ) : error ? (
-        <div style={{ padding: "24px", color: "#c0392b", fontSize: "14px" }}>Error: {error}</div>
+        <div style={{ padding: "24px", color: "#c0392b", fontSize: "14px" }}>{t("Error: {message}", { message: t(error) })}</div>
       ) : (
         <>
           {/* Header */}
@@ -112,7 +115,7 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
                 marginBottom: "4px",
               }}
             >
-              School Analytics
+              {t("School Analytics")}
             </p>
             <h2
               style={{
@@ -135,14 +138,14 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
                 marginBottom: "24px",
               }}
             >
-              <MiniCard label="Enrolled Students" value={detail.enrolled_students} accent={BRAND.green} />
+              <MiniCard label={t("Enrolled Students")} value={detail.enrolled_students} accent={BRAND.green} />
               <MiniCard
-                label="Avg Completion"
+                label={t("Avg Completion")}
                 value={`${detail.avg_completion}%`}
                 accent={BRAND.teal}
               />
               <MiniCard
-                label="At-Risk Students"
+                label={t("At-Risk Students")}
                 value={detail.at_risk_count}
                 accent={detail.at_risk_count > 0 ? BRAND.yellow : BRAND.mid}
               />
@@ -165,7 +168,7 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
                     outline: "none",
                   }}
                 >
-                  <option value="">All Courses</option>
+                  <option value="">{t("All Courses")}</option>
                   {detail.courses.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title}
@@ -188,7 +191,7 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
                   cursor: exporting ? "not-allowed" : "pointer",
                 }}
               >
-                {exporting ? "Exporting…" : "Student CSV"}
+                {exporting ? t("Exporting…") : t("Student CSV")}
               </button>
             </div>
           </div>
@@ -207,7 +210,7 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
                   marginBottom: "4px",
                 }}
               >
-                Avg Score by Section
+                {t("Avg Score by Section")}
               </p>
               {detail.section_scores.length === 0 ? (
                 <EmptyChart />
@@ -217,7 +220,7 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
                     labels: detail.section_scores.map((s) => s.section),
                     datasets: [
                       {
-                        label: "Avg Score (%)",
+                        label: t("Avg Score (%)"),
                         data: detail.section_scores.map((s) => s.avg_score),
                         backgroundColor: BRAND.mid,
                         borderRadius: 6,
@@ -261,7 +264,7 @@ export default function SchoolDetail({ schoolId, onBack }: Props) {
                   marginBottom: "12px",
                 }}
               >
-                Score Distribution
+                {t("Score Distribution")}
               </p>
               {detail.score_distribution.every((d) => d.count === 0) ? (
                 <EmptyChart />
@@ -355,6 +358,7 @@ function MiniCard({
 }
 
 function EmptyChart() {
+  const t = useT();
   return (
     <div
       style={{
@@ -364,12 +368,13 @@ function EmptyChart() {
         fontSize: "13px",
       }}
     >
-      No data yet
+      {t("No data yet")}
     </div>
   );
 }
 
 function Spinner() {
+  const t = useT();
   return (
     <div
       style={{
@@ -379,7 +384,7 @@ function Spinner() {
         justifyContent: "center",
       }}
     >
-      <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "14px" }}>Loading…</p>
+      <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "14px" }}>{t("Loading…")}</p>
     </div>
   );
 }

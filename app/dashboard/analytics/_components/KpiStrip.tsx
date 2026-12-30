@@ -1,6 +1,7 @@
 "use client";
 
 import { InsightsResponse } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 
 const card: React.CSSProperties = {
   background: "#ffffff",
@@ -43,6 +44,7 @@ function Sparkline({ data }: { data: number[] | null }) {
 }
 
 export function KpiStrip({ kpis }: { kpis: InsightsResponse["kpis"] }) {
+  const t = useT();
   return (
     <div
       style={{
@@ -53,16 +55,16 @@ export function KpiStrip({ kpis }: { kpis: InsightsResponse["kpis"] }) {
       }}
     >
       <div style={card}>
-        <div style={labelStyle}>Students reached</div>
+        <div style={labelStyle}>{t("Students reached")}</div>
         <div style={{ fontSize: "30px", fontWeight: 700, color: "#034852", marginTop: "4px" }}>
-          {kpis.students_reached.value.toLocaleString()}
+          {kpis.students_reached.value.toLocaleString(t.dateLocale())}
           <Delta pct={kpis.students_reached.delta_pct} />
         </div>
         <Sparkline data={kpis.students_reached.sparkline} />
       </div>
 
       <div style={card}>
-        <div style={labelStyle}>Avg programme score</div>
+        <div style={labelStyle}>{t("Avg programme score")}</div>
         <div style={{ fontSize: "30px", fontWeight: 700, color: "#034852", marginTop: "4px" }}>
           {kpis.avg_score.value}%
           <Delta pct={kpis.avg_score.delta_pct} />

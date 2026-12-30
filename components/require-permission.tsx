@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePermissions } from "@/hooks/use-permission";
 import { canAccessDashboardPath } from "@/lib/permissions";
 import DashboardLoading from "@/app/dashboard/loading";
+import { useT } from "@/lib/i18n";
 
 // ── Reusable wrapper ─────────────────────────────────────────────────────────
 // Gates a subtree behind one or more permission codes (ANY-of). While the
@@ -56,19 +57,19 @@ export function DashboardRouteGuard({ children }: { children: React.ReactNode })
 // ── Deny state ───────────────────────────────────────────────────────────────
 
 function NoAccess() {
+  const t = useT();
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center">
       <ShieldAlert className="h-10 w-10 text-gray-400" aria-hidden="true" />
-      <h2 className="text-lg font-semibold text-gray-900">No access</h2>
+      <h2 className="text-lg font-semibold text-gray-900">{t("No access")}</h2>
       <p className="max-w-sm text-sm text-gray-500">
-        You don&apos;t have permission to view this page. If you think this is a
-        mistake, ask your administrator to grant the required permission.
+        {t("You don't have permission to view this page. If you think this is a mistake, ask your administrator to grant the required permission.")}
       </p>
       <Link
         href="/dashboard"
         className="mt-2 rounded-lg bg-[var(--teal)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--dark-teal)]"
       >
-        Back to dashboard
+        {t("Back to dashboard")}
       </Link>
     </div>
   );

@@ -15,7 +15,14 @@ export type OverviewWidgets = {
   };
 };
 
-export type FeedRow = { ts: string; kind: "quiz" | "doubt" | "announcement"; text: string; href: string };
+/** `tpl` is the English template behind `text`, so the display layer can translate it. */
+export type FeedRow = {
+  ts: string;
+  kind: "quiz" | "doubt" | "announcement";
+  text: string;
+  href: string;
+  tpl?: { text: string; params: Record<string, string> };
+};
 
 type Role = "FELLOW" | "PROGRAM_MANAGER" | "ZONAL_MANAGER" | "SUPER_ADMIN" | "GOVERNMENT" | "FUNDING_PARTNER";
 

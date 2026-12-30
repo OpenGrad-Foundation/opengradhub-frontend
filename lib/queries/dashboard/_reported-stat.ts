@@ -1,4 +1,5 @@
 import type { OverviewWidgets } from "@/lib/queries/dashboard/_shared";
+import { msg } from "@/lib/i18n/core";
 
 /**
  * Appends the "Reported Questions" StatCard to an overview widget set.
@@ -16,10 +17,10 @@ export function withReportedStat(
       ...widgets.stats,
       {
         key: "reported",
-        label: "Reported Questions",
+        label: msg("Reported Questions"),
         value: opts.count,
         href: "/dashboard/test-bank?reports=open",
-        helper: "None open",
+        helper: msg("None open"),
         tone: opts.count > 0 ? "danger" : undefined,
       },
     ],

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { usePermissions } from "@/hooks/use-permission";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import { StaffReportsView } from "@/components/reports/StaffReportsView";
 import {
   getAvailableQuizzes,
@@ -45,6 +47,7 @@ type CompletedQuiz = { id: string; title: string };
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ReportsPage() {
+  const t = useT();
   const { isLoading: userLoading } = useCurrentUser();
   const perms = usePermissions();
   const isStaffReportsUser = perms.hasAny(
@@ -78,7 +81,7 @@ export default function ReportsPage() {
   const historyError = historyIsError
     ? historyErrorObj instanceof Error
       ? historyErrorObj.message
-      : "Failed to load performance history."
+      : msg("Failed to load performance history.")
     : null;
 
   // Load the student's enrolled courses and the quizzes they have completed at
@@ -140,7 +143,7 @@ export default function ReportsPage() {
         openPdf(await downloadStudentTestReportPdf("me", selectedQuizId));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to download report.");
+      setError(e instanceof Error ? e.message : msg("Failed to download report."));
     } finally {
       setDownloading(false);
     }
@@ -149,7 +152,7 @@ export default function ReportsPage() {
   if (userLoading || perms.isLoading) {
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "rgba(3,72,82,0.5)", fontSize: "14px" }}>Loading…</p>
+        <p style={{ color: "rgba(3,72,82,0.5)", fontSize: "14px" }}>{t("Loading…")}</p>
       </div>
     );
   }
@@ -162,7 +165,7 @@ export default function ReportsPage() {
     return (
       <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <p style={{ color: "rgba(3,72,82,0.5)", fontSize: "14px" }}>
-          You don&apos;t have access to reports.
+          {t("You don't have access to reports.")}
         </p>
       </div>
     );
@@ -178,44 +181,44 @@ export default function ReportsPage() {
       {/* Page header */}
       <div style={{ ...glassCard, marginBottom: "28px" }}>
         <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.28em", color: "#209379", marginBottom: "8px" }}>
-          Reports
+          {t("Reports")}
         </p>
         <h1 style={{ fontFamily: "var(--font-heading)", fontSize: "28px", fontWeight: 700, color: "#034852", margin: 0 }}>
-          Reports
+          {t("Reports")}
         </h1>
       </div>
 
       {error && (
         <div style={{ ...glassCard, marginBottom: "20px", padding: "16px 20px", background: "rgba(229,62,62,0.07)", border: "1px solid rgba(229,62,62,0.2)" }}>
-          <p style={{ color: "#c53030", fontSize: "14px", margin: 0 }}>{error}</p>
+          <p style={{ color: "#c53030", fontSize: "14px", margin: 0 }}>{t(error)}</p>
         </div>
       )}
 
       {/* Generate a report */}
       <div style={{ ...glassCard, padding: "28px 32px" }}>
         <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.28em", color: "#209379", margin: "0 0 4px" }}>
-          Generate a report
+          {t("Generate a report")}
         </p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" }}>
           {/* Scope selector */}
           <label style={fieldLabel}>
-            Report scope
+            {t("Report scope")}
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as Scope)}
               style={selectStyle}
             >
-              <option value="month">This month</option>
-              <option value="course">By course</option>
-              <option value="test">By quiz</option>
+              <option value="month">{t("This month")}</option>
+              <option value="course">{t("By course")}</option>
+              <option value="test">{t("By quiz")}</option>
             </select>
           </label>
 
           {/* Course selector */}
           {scope === "course" && (
             <label style={fieldLabel}>
-              Course
+              {t("Course")}
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -223,9 +226,9 @@ export default function ReportsPage() {
                 style={selectStyle}
               >
                 {picklistsLoading ? (
-                  <option value="">Loading courses…</option>
+                  <option value="">{t("Loading courses…")}</option>
                 ) : courses.length === 0 ? (
-                  <option value="">No courses</option>
+                  <option value="">{t("No courses")}</option>
                 ) : (
                   courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -240,7 +243,7 @@ export default function ReportsPage() {
           {/* Test selector */}
           {scope === "test" && (
             <label style={fieldLabel}>
-              Quiz
+              {t("Quiz")}
               <select
                 value={selectedQuizId}
                 onChange={(e) => setSelectedQuizId(e.target.value)}
@@ -248,9 +251,9 @@ export default function ReportsPage() {
                 style={selectStyle}
               >
                 {picklistsLoading ? (
-                  <option value="">Loading quizzes…</option>
+                  <option value="">{t("Loading quizzes…")}</option>
                 ) : completedQuizzes.length === 0 ? (
-                  <option value="">No completed quizzes yet</option>
+                  <option value="">{t("No completed quizzes yet")}</option>
                 ) : (
                   completedQuizzes.map((q) => (
                     <option key={q.id} value={q.id}>
@@ -273,33 +276,33 @@ export default function ReportsPage() {
               cursor: downloadDisabled ? "not-allowed" : "pointer",
             }}
           >
-            {downloading ? "Preparing…" : "Download report (PDF)"}
+            {downloading ? t("Preparing…") : t("Download report (PDF)")}
           </button>
         </div>
 
         {/* Inline hints for empty pick-lists */}
         {scope === "course" && !picklistsLoading && courses.length === 0 && (
-          <p style={hintText}>You are not enrolled in any courses yet.</p>
+          <p style={hintText}>{t("You are not enrolled in any courses yet.")}</p>
         )}
         {scope === "test" && !picklistsLoading && completedQuizzes.length === 0 && (
-          <p style={hintText}>Complete a quiz to generate a quiz report.</p>
+          <p style={hintText}>{t("Complete a quiz to generate a quiz report.")}</p>
         )}
       </div>
 
       {/* Performance History */}
       <div style={{ ...glassCard, marginTop: "28px" }}>
         <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.28em", color: "#209379", margin: "0 0 4px" }}>
-          Performance History
+          {t("Performance History")}
         </p>
 
         {historyLoading ? (
-          <p style={{ color: "rgba(3,72,82,0.5)", fontSize: "14px", margin: "12px 0 0" }}>Loading…</p>
+          <p style={{ color: "rgba(3,72,82,0.5)", fontSize: "14px", margin: "12px 0 0" }}>{t("Loading…")}</p>
         ) : historyError ? (
           <p style={{ color: "#b91c1c", background: "#fef2f2", padding: "8px 12px", borderRadius: "8px", fontSize: "14px", margin: "12px 0 0" }}>
-            {historyError}
+            {t(historyError)}
           </p>
         ) : historyRows.length === 0 ? (
-          <p style={{ color: "rgba(3,72,82,0.5)", fontSize: "14px", margin: "12px 0 0" }}>No completed attempts yet.</p>
+          <p style={{ color: "rgba(3,72,82,0.5)", fontSize: "14px", margin: "12px 0 0" }}>{t("No completed attempts yet.")}</p>
         ) : (
           <PerformanceHistoryTable rows={historyRows} />
         )}

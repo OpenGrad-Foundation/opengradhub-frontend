@@ -5,6 +5,8 @@ import {
   reportQuestion, REPORT_CATEGORIES, REPORT_CATEGORY_LABELS,
   type ReportCategory, type QuestionReport,
 } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 const NOTE_MAX = 1000;
 
@@ -22,6 +24,7 @@ export function ReportQuestionButton({
   alreadyReported?: boolean;
   onReported?: (r: QuestionReport) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState(false);
   const [category, setCategory] = useState<ReportCategory>("WRONG_ANSWER");
@@ -41,7 +44,7 @@ export function ReportQuestionButton({
       setNote("");
       onReported?.(r);
     } catch {
-      setError("Could not submit. Please try again.");
+      setError(msg("Could not submit. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -53,7 +56,7 @@ export function ReportQuestionButton({
         type="button"
         onClick={() => !isReported && setOpen(true)}
         disabled={isReported}
-        title={isReported ? "You already reported this question" : "Report an issue with this question"}
+        title={isReported ? t("You already reported this question") : t("Report an issue with this question")}
         style={{
           background: "transparent",
           color: isReported ? "rgba(3,72,82,0.35)" : "rgba(3,72,82,0.5)",
@@ -68,14 +71,14 @@ export function ReportQuestionButton({
           gap: "6px",
         }}
       >
-        ⚐ {isReported ? "Reported" : "Report issue"}
+        ⚐ {isReported ? t("Reported") : t("Report issue")}
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Report an issue with this question"
+          aria-label={t("Report an issue with this question")}
           onClick={() => !saving && setOpen(false)}
           style={{
             position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)",
@@ -90,7 +93,7 @@ export function ReportQuestionButton({
             }}
           >
             <p style={{ margin: "0 0 16px", fontSize: "16px", fontWeight: 800, color: "#034852" }}>
-              What&apos;s wrong with this question?
+              {t("What's wrong with this question?")}
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "16px" }}>
@@ -104,7 +107,7 @@ export function ReportQuestionButton({
                     onChange={() => setCategory(c)}
                     style={{ accentColor: "#006d6c" }}
                   />
-                  {REPORT_CATEGORY_LABELS[c]}
+                  {t(REPORT_CATEGORY_LABELS[c])}
                 </label>
               ))}
             </div>
@@ -113,7 +116,7 @@ export function ReportQuestionButton({
               value={note}
               maxLength={NOTE_MAX}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Add details (optional)"
+              placeholder={t("Add details (optional)")}
               rows={3}
               style={{
                 width: "100%", padding: "8px", fontSize: "14px", borderRadius: "8px",
@@ -124,7 +127,7 @@ export function ReportQuestionButton({
               {note.length}/{NOTE_MAX}
             </p>
 
-            {error && <p style={{ margin: "0 0 12px", fontSize: "13px", color: "#e53e3e" }}>{error}</p>}
+            {error && <p style={{ margin: "0 0 12px", fontSize: "13px", color: "#e53e3e" }}>{t(error)}</p>}
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
               <button
@@ -136,7 +139,7 @@ export function ReportQuestionButton({
                   borderRadius: "8px", padding: "8px 16px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
                 }}
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
@@ -148,7 +151,7 @@ export function ReportQuestionButton({
                   cursor: saving ? "default" : "pointer", opacity: saving ? 0.6 : 1,
                 }}
               >
-                {saving ? "Sending..." : "Submit report"}
+                {saving ? t("Sending...") : t("Submit report")}
               </button>
             </div>
           </div>

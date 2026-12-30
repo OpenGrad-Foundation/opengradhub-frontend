@@ -7,6 +7,8 @@ import {
   type StudentForBulk,
 } from "@/lib/api";
 import { useInvalidate } from "@/lib/mutations/invalidation";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import {
   labelStyle, titleStyle, secondaryButton, closeBtnStyle, inputStyle, linkBtnStyle,
 } from "../styles";
@@ -26,6 +28,7 @@ export function AddStudentsPanel({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<StudentForBulk[]>([]);
   const [searching, setSearching] = useState(false);
@@ -43,7 +46,7 @@ export function AddStudentsPanel({
     let cancelled = false;
     setSearching(true);
     setErr(null);
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       getStudentsForBulk(q ? { search: q } : {})
         .then((page) => {
           if (cancelled) return;
@@ -52,10 +55,10 @@ export function AddStudentsPanel({
           // it were every match.
           setOmitted(page.has_more ? page.total - page.items.length : 0);
         })
-        .catch((e) => { if (!cancelled) setErr(e instanceof Error ? e.message : "Search failed."); })
+        .catch((e) => { if (!cancelled) setErr(e instanceof Error ? e.message : msg("Search failed.")); })
         .finally(() => { if (!cancelled) setSearching(false); });
     }, q ? 300 : 0);
-    return () => { cancelled = true; clearTimeout(t); };
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [query]);
 
   const excluded = new Set([...currentStudentIds, ...addedIds]);
@@ -73,7 +76,7 @@ export function AddStudentsPanel({
       setAddedIds((prev) => new Set(prev).add(student.id));
       onChanged();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to add student.");
+      setErr(e instanceof Error ? e.message : msg("Failed to add student."));
     } finally {
       setAddingId(null);
     }
@@ -88,7 +91,7 @@ export function AddStudentsPanel({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Add students to school"
+        aria-label={t("Add students to school")}
         style={{
           position: "fixed", top: 0, right: 0, bottom: 0, width: "min(520px, 100vw)",
           background: "#ffffff", borderLeft: "1px solid rgba(3,72,82,0.1)",
@@ -99,10 +102,10 @@ export function AddStudentsPanel({
         {/* Header */}
         <div style={{ padding: "24px 28px 16px", borderBottom: "1px solid rgba(3,72,82,0.08)", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexShrink: 0 }}>
           <div style={{ minWidth: 0 }}>
-            <p style={labelStyle}>Add Students</p>
+            <p style={labelStyle}>{t("Add Students")}</p>
             <h2 style={{ ...titleStyle, fontSize: "20px", margin: "4px 0 2px" }}>{schoolName}</h2>
           </div>
-          <button onClick={onClose} style={closeBtnStyle} aria-label="Close panel">✕</button>
+          <button onClick={onClose} style={closeBtnStyle} aria-label={t("Close panel")}>✕</button>
         </div>
 
         {/* Body */}
@@ -112,22 +115,22 @@ export function AddStudentsPanel({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search students by name or roll number…"
-            aria-label="Search students"
+            placeholder={t("Search students by name or roll number…")}
+            aria-label={t("Search students")}
             style={inputStyle}
           />
-          {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: "10px 0 0" }}>{err}</p>}
+          {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: "10px 0 0" }}>{t(err)}</p>}
           {omitted > 0 && (
             <p style={{ margin: "10px 0 0", fontSize: "12px", fontWeight: 600, color: "#9b2c2c" }}>
-              {omitted} more student{omitted !== 1 ? "s" : ""} match but were not loaded — narrow the search.
+              {t.n(omitted, "{count} more student matches but was not loaded — narrow the search.", "{count} more students match but were not loaded — narrow the search.", { count: omitted })}
             </p>
           )}
 
           <div style={{ marginTop: "14px", display: "grid", gap: "8px" }}>
             {searching ? (
-              <p style={hintStyle}>Searching…</p>
+              <p style={hintStyle}>{t("Searching…")}</p>
             ) : candidates.length === 0 ? (
-              <p style={hintStyle}>No matching students (already-assigned students are hidden).</p>
+              <p style={hintStyle}>{t("No matching students (already-assigned students are hidden).")}</p>
             ) : candidates.map((st) => (
               <div
                 key={st.id}
@@ -139,8 +142,8 @@ export function AddStudentsPanel({
                   </p>
                   <p style={{ margin: 0, fontSize: "12px", color: st.school_name ? "#b7791f" : "rgba(3,72,82,0.55)" }}>
                     {st.school_name
-                      ? `Currently at ${st.school_name} — will be moved`
-                      : "No school assigned"}
+                      ? t("Currently at {school} — will be moved", { school: st.school_name })
+                      : t("No school assigned")}
                     {st.programme_type ? ` · ${st.programme_type}` : ""}
                   </p>
                 </div>
@@ -149,13 +152,13 @@ export function AddStudentsPanel({
                   disabled={addingId === st.id}
                   style={{ ...linkBtnStyle, opacity: addingId === st.id ? 0.5 : 1 }}
                 >
-                  {addingId === st.id ? "Adding…" : "Add"}
+                  {addingId === st.id ? t("Adding…") : t("Add")}
                 </button>
               </div>
             ))}
             {addedIds.size > 0 && (
               <p style={{ ...hintStyle, color: "#209379", fontWeight: 600 }}>
-                {addedIds.size} student{addedIds.size === 1 ? "" : "s"} added.
+                {t.n(addedIds.size, "{count} student added.", "{count} students added.", { count: addedIds.size })}
               </p>
             )}
           </div>
@@ -163,7 +166,7 @@ export function AddStudentsPanel({
 
         {/* Footer */}
         <div style={{ padding: "16px 28px 24px", borderTop: "1px solid rgba(3,72,82,0.08)", flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>
-          <button onClick={onClose} style={secondaryButton}>Done</button>
+          <button onClick={onClose} style={secondaryButton}>{t("action::Done")}</button>
         </div>
       </div>
     </>

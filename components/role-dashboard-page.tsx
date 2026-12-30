@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { roleCodeBySlug } from "@/lib/role-dashboard";
 import ProfileError from "@/components/dashboard/ProfileError";
+import { useT } from "@/lib/i18n";
 
 type RoleDashboardPageProps = {
   roleSlug: keyof typeof roleCodeBySlug;
 };
 
 export function RoleDashboardPage({ roleSlug }: RoleDashboardPageProps) {
+  const t = useT();
   const router = useRouter();
   const profile = useCurrentUser();
   const { data, error, errorKind, isLoading } = profile;
@@ -35,13 +37,13 @@ export function RoleDashboardPage({ roleSlug }: RoleDashboardPageProps) {
       <div className="grid min-h-screen place-items-center bg-[var(--color-ink)] px-6 text-white">
         <div className="w-full max-w-xl rounded-[2rem] border border-white/12 bg-white/6 p-8 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--color-sun)]">
-            Loading
+            {t("Loading")}
           </p>
           <h1 className="font-display mt-4 text-3xl font-semibold">
-            Preparing your dashboard
+            {t("Preparing your dashboard")}
           </h1>
           <p className="mt-3 text-sm text-white/70">
-            Fetching your local OpenGradHub profile and permissions.
+            {t("Fetching your local OpenGradHub profile and permissions.")}
           </p>
         </div>
       </div>

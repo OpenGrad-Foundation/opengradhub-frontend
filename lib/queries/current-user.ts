@@ -1,5 +1,6 @@
 'use client';
 
+import { msg } from "@/lib/i18n/core";
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@clerk/nextjs';
@@ -18,7 +19,7 @@ const profileCooldowns = new WeakMap<object, ApiError>();
  * failed is Clerk's own bootstrap, and retrying is the useful advice.
  */
 const CLERK_BOOT_TIMEOUT_MESSAGE =
-  'Could not reach the sign-in service. Check your connection and reload the page.';
+  msg('Could not reach the sign-in service. Check your connection and reload the page.');
 
 function profileErrorKind(error: Error | null | undefined) {
   if (!error) return null;
@@ -108,16 +109,16 @@ export function useCurrentUser() {
     try {
       token = await clerkAuth.getToken({ skipCache });
     } catch (cause) {
-      throw new Error('Could not reach the sign-in service. Please try again.', { cause });
+      throw new Error(msg('Could not reach the sign-in service. Please try again.'), { cause });
     }
-    if (!token) throw new Error('Could not get a token from the sign-in service.');
+    if (!token) throw new Error(msg('Could not get a token from the sign-in service.'));
     return token;
   }
 
   async function loadProfile() {
     if (!clerkMode) {
       const token = getStoredAuthToken();
-      if (!token) throw new ApiError('Please sign in to continue.', 401);
+      if (!token) throw new ApiError(msg('Please sign in to continue.'), 401);
       return fetchCurrentUser(token);
     }
     const token = await getClerkToken();
@@ -173,7 +174,7 @@ export function useCurrentUser() {
   if (!clerkLoaded || clerkSignedOut) {
     return {
       data: null,
-      error: clerkSignedOut ? 'Your session has ended. Reload to continue.' : bootTimedOut ? CLERK_BOOT_TIMEOUT_MESSAGE : null,
+      error: clerkSignedOut ? msg('Your session has ended. Reload to continue.') : bootTimedOut ? CLERK_BOOT_TIMEOUT_MESSAGE : null,
       errorKind: clerkSignedOut ? 'signed-out' as const : bootTimedOut ? 'bootstrap' as const : null,
       errorStatus: null,
       retryAt: undefined,

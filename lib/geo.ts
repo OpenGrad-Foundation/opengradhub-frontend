@@ -5,11 +5,11 @@ export const ALL_STATE = "ALL";
 
 /** Single source of truth for the state dropdown everywhere. */
 export const STATES: StateOption[] = [
-  { value: "KERALA",       label: "Kerala" },
-  { value: "KARNATAKA",    label: "Karnataka" },
-  { value: "TAMIL_NADU",   label: "Tamil Nadu" },
-  { value: "CHHATTISGARH", label: "Chhattisgarh" },
-  { value: ALL_STATE,      label: "All" },
+  { value: "KERALA",       label: "Kerala" }, // i18n-ignore
+  { value: "KARNATAKA",    label: "Karnataka" }, // i18n-ignore
+  { value: "TAMIL_NADU",   label: "Tamil Nadu" }, // i18n-ignore
+  { value: "CHHATTISGARH", label: "Chhattisgarh" }, // i18n-ignore
+  { value: ALL_STATE,      label: "All" }, // i18n-ignore
 ];
 
 /**

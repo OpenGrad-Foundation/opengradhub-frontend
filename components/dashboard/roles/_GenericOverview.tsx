@@ -7,6 +7,7 @@ import RefreshButton from "@/components/dashboard/primitives/RefreshButton";
 import WidgetError from "@/components/dashboard/primitives/WidgetError";
 import { qk } from "@/lib/queries/keys";
 import type { OverviewWidgets } from "@/lib/queries/dashboard/_shared";
+import { useT } from "@/lib/i18n";
 
 type Role = "FELLOW" | "PROGRAM_MANAGER" | "ZONAL_MANAGER" | "SUPER_ADMIN" | "GOVERNMENT" | "FUNDING_PARTNER";
 
@@ -19,7 +20,15 @@ type Props = {
 };
 
 export default function GenericOverview({ role, widgets, isLoading, error, refetch }: Props) {
-  if (error) return <WidgetError message={error} onRetry={refetch} />;
+  const t = useT();
+  const chartData = React.useMemo(
+    () => ({
+      ...widgets.chart.data,
+      datasets: widgets.chart.data.datasets.map((d) => ({ ...d, label: t(d.label) })),
+    }),
+    [widgets.chart.data, t],
+  );
+  if (error) return <WidgetError message={t(error)} onRetry={refetch} />;
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
@@ -29,21 +38,21 @@ export default function GenericOverview({ role, widgets, isLoading, error, refet
         {widgets.stats.map((s) => (
           <StatCard
             key={s.key}
-            label={s.label}
+            label={t(s.label)}
             value={s.value}
             isLoading={isLoading}
-            helperText={s.value === 0 ? s.helper : undefined}
+            helperText={s.value === 0 && s.helper ? t(s.helper) : undefined}
             href={s.href}
             tone={s.tone}
           />
         ))}
       </div>
       <ChartCard
-        title={widgets.chart.title}
+        title={t(widgets.chart.title)}
         variant={widgets.chart.variant}
-        data={widgets.chart.data}
+        data={chartData}
         isLoading={isLoading}
-        emptyHelper={widgets.chart.emptyHelper}
+        emptyHelper={t(widgets.chart.emptyHelper)}
       />
     </div>
   );

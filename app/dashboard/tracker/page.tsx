@@ -34,6 +34,8 @@ import {
 import type { TrackerBlocker, TrackerEvent, TrackerGrid, TrackerTaskSummaryRow, TrackerTemplate } from "@/lib/tracker-api";
 import { roleLabel, TRACKER_NAME } from "@/lib/labels";
 import { getBackHref } from "@/lib/nav";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 import { TrackerBuilder, type TrackerAssignPrefill } from "./_components/tracker-builder";
 import { StudentFieldsManager } from "./_components/student-fields-manager";
 import { TrackerEditableGrid } from "./_components/tracker-grid";
@@ -65,15 +67,16 @@ const MY_TASKS_URL_SPEC = [...myTasksGroupFilterSpec, ...myTasksRecordFilterSpec
 type TrackerTab = "allTasks" | "myTasks" | "blockers" | "builder" | "studentDetails" | "myStudents";
 
 const tabLabels: Record<TrackerTab, string> = {
-  allTasks: "All Tasks",
-  myTasks: "Tasks",
-  blockers: "Blockers",
-  myStudents: "Team & Students",
-  builder: "New task",
-  studentDetails: "Fields Setup",
+  allTasks: msg("All Tasks"),
+  myTasks: msg("Tasks"),
+  blockers: msg("Blockers"),
+  myStudents: msg("Team & Students"),
+  builder: msg("New task"),
+  studentDetails: msg("Fields Setup"),
 };
 
 export default function TrackerPage() {
+  const t = useT();
   const { data: currentUser, isLoading: userLoading } = useCurrentUser();
   const { has, isLoading: permLoading } = usePermissions();
   const canAuthor = has(PERM.tracker.author);
@@ -266,14 +269,14 @@ export default function TrackerPage() {
       {isManagerView && <PushNudge />}
       <header className="flex flex-col gap-4 border-b border-gray-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="mt-2 text-3xl font-semibold text-gray-950">{TRACKER_NAME}</h1>
+          <h1 className="mt-2 text-3xl font-semibold text-gray-950">{t(TRACKER_NAME)}</h1>
           <p className="mt-2 text-sm text-gray-500">
-            {roleLabel(currentUser?.role.name, "Team")} workspace
+            {t("{role} workspace", { role: t(roleLabel(currentUser?.role.name, "Team")) })}
           </p>
         </div>
       </header>
 
-      <nav className="flex gap-2 overflow-x-auto border-b border-gray-200" aria-label={`${TRACKER_NAME} sections`}>
+      <nav className="flex gap-2 overflow-x-auto border-b border-gray-200" aria-label={t("{name} sections", { name: t(TRACKER_NAME) })}>
         {tabs.map((tab) => (
           <button
             key={tab}
@@ -288,14 +291,14 @@ export default function TrackerPage() {
             }
           >
             <TabIcon tab={tab} />
-            {tabLabels[tab]}
+            {t(tabLabels[tab])}
           </button>
         ))}
       </nav>
 
       <section key={sectionVersion}>
       {templatesError ? (
-        <ErrorPanel message={templatesError instanceof Error ? templatesError.message : "Failed to load tracker."} />
+        <ErrorPanel message={templatesError instanceof Error ? t(templatesError.message) : t("Failed to load tracker.")} />
       ) : safeActiveTab === "allTasks" ? (
         <>
         {fillTemplateId && (
@@ -306,10 +309,10 @@ export default function TrackerPage() {
                  different task inside the tracker, the origin is no longer where "back"
                  means, and the normal in-tracker back applies. */
               active={fillTemplateId === deepLinkTask}
-              label={currentDrill ? `Back to ${currentDrill.name}` : "Back to all tasks"}
+              label={currentDrill ? t("Back to {name}", { name: currentDrill.name }) : t("Back to all tasks")}
               onStay={closeTask}
             />
-            <GridPanel template={templates.find((t) => t.id === fillTemplateId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? "this team member" } : null} />
+            <GridPanel template={templates.find((tpl) => tpl.id === fillTemplateId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? t("this team member") } : null} />
           </div>
         )}
         {currentDrill ? (
@@ -327,8 +330,8 @@ export default function TrackerPage() {
           </div>
         ) : fillTemplateId ? null : deepLinkDrill ? (
           <div className="flex flex-col gap-3">
-            <button type="button" onClick={() => openDrill(null)} className="self-start text-sm text-teal-700">Back to all tasks</button>
-            {drillTemplate.isLoading ? <TrackerLoading /> : <ErrorPanel message="Could not load this task." />}
+            <button type="button" onClick={() => openDrill(null)} className="self-start text-sm text-teal-700">{t("Back to all tasks")}</button>
+            {drillTemplate.isLoading ? <TrackerLoading /> : <ErrorPanel message={t("Could not load this task.")} />}
           </div>
         ) : (
           <AllTasksPanel
@@ -348,10 +351,10 @@ export default function TrackerPage() {
                  different task inside the tracker, the origin is no longer where "back"
                  means, and the normal in-tracker back applies. */
               active={fillTemplateId === deepLinkTask}
-              label={fillFellowId ? "Back to team tasks" : "Back to my tasks"}
+              label={fillFellowId ? t("Back to team tasks") : t("Back to my tasks")}
               onStay={closeTask}
             />
-            <GridPanel template={templates.find((t) => t.id === fillTemplateId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? "this team member" } : null} />
+            <GridPanel template={templates.find((tpl) => tpl.id === fillTemplateId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? t("this team member") } : null} />
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -371,11 +374,11 @@ export default function TrackerPage() {
                       tool, not a third way of listing people. */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex rounded-lg border border-gray-200 bg-white p-1">
-                      <button type="button" onClick={() => selectTeamView("my")} className={"rounded-md px-3 py-1.5 text-sm font-medium transition " + (teamView === "my" ? "bg-teal-600 text-white" : "text-gray-600 hover:text-gray-900")}>My tasks</button>
-                      <button type="button" onClick={() => selectTeamView("team")} className={"rounded-md px-3 py-1.5 text-sm font-medium transition " + (teamView === "team" ? "bg-teal-600 text-white" : "text-gray-600 hover:text-gray-900")}>By team</button>
+                      <button type="button" onClick={() => selectTeamView("my")} className={"rounded-md px-3 py-1.5 text-sm font-medium transition " + (teamView === "my" ? "bg-teal-600 text-white" : "text-gray-600 hover:text-gray-900")}>{t("My tasks")}</button>
+                      <button type="button" onClick={() => selectTeamView("team")} className={"rounded-md px-3 py-1.5 text-sm font-medium transition " + (teamView === "team" ? "bg-teal-600 text-white" : "text-gray-600 hover:text-gray-900")}>{t("By team")}</button>
                     </div>
                     <button type="button" onClick={() => selectTeamView("manage")} aria-pressed={teamView === "manage"} className={"inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition " + (teamView === "manage" ? "border-teal-600 bg-teal-600 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50")}>
-                      <Settings2 className="h-4 w-4" aria-hidden="true" /> Manage tasks
+                      <Settings2 className="h-4 w-4" aria-hidden="true" /> {t("Manage tasks")}
                     </button>
                   </div>
                   {teamView === "manage" ? (
@@ -454,10 +457,11 @@ function TasksPanel({
   selectedId: string | undefined;
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   const overview = useTrackerOverview();
   if (loading) return <TrackerLoading />;
   if (templates.length === 0) {
-    return <EmptyPanel title="No tasks yet" detail="Create your first one in the “New task” tab, then assign it to staff, schools, or students." />;
+    return <EmptyPanel title={t("No tasks yet")} detail={t("Create your first one in the “New task” tab, then assign it to staff, schools, or students.")} />;
   }
 
   const perTask = new Map((overview.data?.perTask ?? []).map((p) => [p.template_id, p]));
@@ -469,14 +473,14 @@ function TasksPanel({
           <table className="w-full border-collapse text-left text-sm">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-4 py-3 font-semibold">Task</th>
-                <th className="px-4 py-3 font-semibold">Priority</th>
-                <th className="px-4 py-3 font-semibold">Due by</th>
-                <th className="px-4 py-3 font-semibold">Done</th>
-                <th className="px-4 py-3 font-semibold">Pending</th>
-                <th className="px-4 py-3 font-semibold">Blocked</th>
-                <th className="px-4 py-3 font-semibold">Overdue</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 font-semibold">{t("Task")}</th>
+                <th className="px-4 py-3 font-semibold">{t("Priority")}</th>
+                <th className="px-4 py-3 font-semibold">{t("Due by")}</th>
+                <th className="px-4 py-3 font-semibold">{t("Done")}</th>
+                <th className="px-4 py-3 font-semibold">{t("Pending")}</th>
+                <th className="px-4 py-3 font-semibold">{t("Blocked")}</th>
+                <th className="px-4 py-3 font-semibold">{t("Overdue")}</th>
+                <th className="px-4 py-3 font-semibold">{t("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -492,14 +496,14 @@ function TasksPanel({
                     }
                   >
                     <td className="px-4 py-3 font-medium text-gray-950">{template.name}</td>
-                    <td className="px-4 py-3"><span className="text-xs font-semibold capitalize text-gray-600">{template.priority}</span></td>
-                    <td className="px-4 py-3 text-gray-600">{template.deadline ? formatDate(template.deadline) : "—"}</td>
+                    <td className="px-4 py-3"><span className="text-xs font-semibold capitalize text-gray-600">{t(template.priority)}</span></td>
+                    <td className="px-4 py-3 text-gray-600">{template.deadline ? formatDate(template.deadline, t) : "—"}</td>
                     <td className="px-4 py-3 text-gray-700">{c?.done ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-700">{c?.pending ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-700">{c?.blocked ?? "—"}</td>
                     <td className="px-4 py-3 text-gray-700">{c?.overdue ?? "—"}</td>
                     <td className="px-4 py-3">
-                      <StatusPill label={TEMPLATE_STATUS_LABEL[template.status]} tone={template.status === "active" ? "green" : "gray"} />
+                      <StatusPill label={t(TEMPLATE_STATUS_LABEL[template.status])} tone={template.status === "active" ? "green" : "gray"} />
                     </td>
                   </tr>
                 );
@@ -549,6 +553,7 @@ function ManageTasksPanel({ canAuthor, canShareExternally, canFill, canClear, ca
   detailId: string | null;
   onDetailChange: (id: string | null) => void;
 }) {
+  const t = useT();
   const [listView, setListView] = useState<"active" | "archived">("active");
   const { data: templates = [], isLoading } = useTrackerTemplates(listView === "archived" ? "archived" : undefined);
   const [gridId, setGridId] = useState<string | null>(null);
@@ -561,9 +566,9 @@ function ManageTasksPanel({ canAuthor, canShareExternally, canFill, canClear, ca
     return (
       <div className="flex flex-col gap-3">
         <button type="button" onClick={() => setGridId(null)} className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-gray-600 hover:text-gray-900">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to task
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t("Back to task")}
         </button>
-        <GridPanel template={templates.find((t) => t.id === gridId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} embedded />
+        <GridPanel template={templates.find((tpl) => tpl.id === gridId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} embedded />
       </div>
     );
   }
@@ -571,7 +576,7 @@ function ManageTasksPanel({ canAuthor, canShareExternally, canFill, canClear, ca
     return (
       <TaskDetailRoute
         templateId={detailId}
-        fallback={templates.find((t) => t.id === detailId) ?? null}
+        fallback={templates.find((tpl) => tpl.id === detailId) ?? null}
         canAuthor={canAuthor}
         canShareExternally={canShareExternally}
         onBack={() => onDetailChange(null)}
@@ -583,8 +588,8 @@ function ManageTasksPanel({ canAuthor, canShareExternally, canFill, canClear, ca
   return (
     <div className="flex flex-col gap-4">
       <div className="inline-flex self-start rounded-lg border border-gray-200 bg-white p-1">
-        <button type="button" onClick={() => setListView("active")} className={tabCls(listView === "active")}>Active</button>
-        <button type="button" onClick={() => setListView("archived")} className={tabCls(listView === "archived")}>Ended</button>
+        <button type="button" onClick={() => setListView("active")} className={tabCls(listView === "active")}>{t("Active")}</button>
+        <button type="button" onClick={() => setListView("archived")} className={tabCls(listView === "archived")}>{t("Ended")}</button>
       </div>
       <TasksPanel templates={templates} loading={isLoading} selectedId={undefined} onSelect={onDetailChange} />
     </div>
@@ -609,6 +614,7 @@ function TaskDetailRoute({
   onBack: () => void;
   onOpenGrid: () => void;
 }) {
+  const t = useT();
   const { data, isLoading, error } = useTrackerTemplate(templateId);
   const template = data?.template ?? fallback;
 
@@ -617,9 +623,9 @@ function TaskDetailRoute({
     return (
       <div className="flex flex-col gap-3">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-gray-600 hover:text-gray-900">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to tasks
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t("Back to tasks")}
         </button>
-        <ErrorPanel message={error instanceof Error ? error.message : "Could not open that task."} />
+        <ErrorPanel message={error instanceof Error ? t(error.message) : t("Could not open that task.")} />
       </div>
     );
   }
@@ -651,22 +657,23 @@ function OverviewFilteredTasks({
   onOpen: (templateId: string) => void;
   onClear: () => void;
 }) {
+  const t = useT();
   const overview = useTrackerOverview();
   const meta = TASK_STATE_META[state];
-  const tasks = (overview.data?.perTask ?? []).filter((t) => rollupFromCounts(t) === state);
+  const tasks = (overview.data?.perTask ?? []).filter((row) => rollupFromCounts(row) === state);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-950">{meta.label} tasks</h3>
+        <h3 className="text-sm font-semibold text-gray-950">{t("{status} tasks", { status: t(meta.label) })}</h3>
         <button type="button" onClick={onClear} className="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900">
-          <X className="h-4 w-4" aria-hidden="true" /> Clear filter
+          <X className="h-4 w-4" aria-hidden="true" /> {t("Clear filter")}
         </button>
       </div>
       {overview.isLoading ? (
         <TrackerLoading />
       ) : tasks.length === 0 ? (
-        <EmptyPanel title={`No ${meta.label.toLowerCase()} tasks`} detail="Nothing matches this status right now." />
+        <EmptyPanel title={t("No {status} tasks", { status: t(meta.label).toLowerCase() })} detail={t("Nothing matches this status right now.")} />
       ) : (
         <ul className="overflow-hidden rounded-lg border border-gray-200 bg-white">
           {tasks.map((task) => {
@@ -680,10 +687,10 @@ function OverviewFilteredTasks({
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-gray-950">{task.name}</p>
-                    <p className="mt-0.5 text-xs text-gray-500">{task.done}/{total} done · {total} target{total === 1 ? "" : "s"}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{t.n(total, "{done}/{total} done · {count} target", "{done}/{total} done · {count} targets", { done: task.done, total })}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <StatusPill label={meta.label} tone={meta.tone} />
+                    <StatusPill label={t(meta.label)} tone={meta.tone} />
                     <ChevronRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
                   </div>
                 </button>
@@ -714,6 +721,7 @@ function BackFromTask({
   label: string;
   onStay: () => void;
 }) {
+  const t = useT();
   const className =
     "inline-flex items-center gap-1.5 self-start text-sm font-medium text-gray-600 hover:text-gray-900";
   if (active && from) {
@@ -721,7 +729,7 @@ function BackFromTask({
     if (href) {
       return (
         <Link href={href} className={className}>
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t("Back")}
         </Link>
       );
     }
@@ -758,6 +766,7 @@ function GridPanel({
   /** Who those rows belong to, for the fill-on-behalf banner. */
   owner?: { id: string; name: string } | null;
 }) {
+  const t = useT();
   const perms = usePermissions();
   const canOverrideGeo = perms.has(PERM.tracker.geo_override);
   const canGrantExtension = perms.has(PERM.tracker.extension_grant);
@@ -765,13 +774,13 @@ function GridPanel({
   // reporting pull, and it carries every row plus its audit trail.
   const canExport = perms.has(PERM.tracker.author) || perms.has(PERM.tracker.admin)
     || perms.has(PERM.tracker.blocker_clear);
-  if (!template) return <EmptyPanel title="No task selected" detail="Choose a task type to view rows." />;
+  if (!template) return <EmptyPanel title={t("No task selected")} detail={t("Choose a task type to view rows.")} />;
   if (loading) return <TrackerLoading />;
-  if (error) return <ErrorPanel message={error instanceof Error ? error.message : "Failed to load grid."} />;
+  if (error) return <ErrorPanel message={error instanceof Error ? t(error.message) : t("Failed to load grid.")} />;
   // A repeating task keeps its list (and the earlier-day picker) even when today has no rows —
   // e.g. after its end date — so past days stay viewable and exportable.
   if (!grid || (grid.rows.length === 0 && !template.recurrence_frequency))
-    return <EmptyPanel title="No rows" detail="Assigned rows will appear here." />;
+    return <EmptyPanel title={t("No rows")} detail={t("Assigned rows will appear here.")} />;
 
   return (
     <GridPanelBody
@@ -801,9 +810,10 @@ function GridPanelBody({
   /** True where this grid is not the page's main surface and must not own the URL. */
   embedded?: boolean;
 }) {
+  const t = useT();
   const spec = useMemo(
-    () => gridFilterSpec(grid.rows, grid.columns, template),
-    [grid.rows, grid.columns, template],
+    () => gridFilterSpec(grid.rows, grid.columns, template, t),
+    [grid.rows, grid.columns, template, t],
   );
   // Built here, not by the page: the value filters are derived from THIS template's
   // columns, so only this component knows the full key set to read out of the URL.
@@ -883,13 +893,14 @@ function BlockersPanel({
   isManagerView: boolean;
   canClear: boolean;
 }) {
+  const t = useT();
   const [openId, setOpenId] = useState<string | null>(null);
   return (
     <>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <BlockerList title="Raised by me" blockers={mine} loading={mineLoading} error={mineError} canClear={canClear} onOpen={setOpenId} />
+        <BlockerList title={t("Raised by me")} blockers={mine} loading={mineLoading} error={mineError} canClear={canClear} onOpen={setOpenId} />
         {isManagerView && (
-          <BlockerList title="Needs my attention" blockers={queue} loading={queueLoading} error={queueError} canClear={canClear} onOpen={setOpenId} />
+          <BlockerList title={t("Needs my attention")} blockers={queue} loading={queueLoading} error={queueError} canClear={canClear} onOpen={setOpenId} />
         )}
       </div>
       {openId && <BlockerDrawer blockerId={openId} canClear={canClear} onClose={() => setOpenId(null)} />}
@@ -912,9 +923,10 @@ function BlockerList({
   canClear: boolean;
   onOpen: (id: string) => void;
 }) {
+  const t = useT();
   const clear = useClearTrackerBlocker();
   if (loading) return <TrackerLoading />;
-  if (error) return <ErrorPanel message={error instanceof Error ? error.message : "Failed to load blockers."} />;
+  if (error) return <ErrorPanel message={error instanceof Error ? t(error.message) : t("Failed to load blockers.")} />;
 
   return (
     <section className="rounded-lg border border-gray-200 bg-white">
@@ -922,7 +934,7 @@ function BlockerList({
         <h2 className="text-base font-semibold text-gray-950">{title}</h2>
       </div>
       {blockers.length === 0 ? (
-        <p className="px-4 py-8 text-sm text-gray-500">No blockers.</p>
+        <p className="px-4 py-8 text-sm text-gray-500">{t("No blockers.")}</p>
       ) : (
         <ul className="divide-y divide-gray-100">
           {blockers.map((blocker) => (
@@ -939,8 +951,8 @@ function BlockerList({
                 )}
                 <p className="text-sm font-medium text-gray-950">{blocker.text}</p>
                 <p className="mt-1 text-xs text-gray-500">
-                  Raised {formatDate(blocker.raised_at)}
-                  {blocker.escalated_to_pm_at ? " · escalated to PM" : blocker.escalated_to_zm_at ? " · escalated to ZM" : ""}
+                  {t("Raised {date}", { date: formatDate(blocker.raised_at, t) })}
+                  {blocker.escalated_to_pm_at ? ` ${t("· escalated to PM")}` : blocker.escalated_to_zm_at ? ` ${t("· escalated to ZM")}` : ""}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -949,7 +961,7 @@ function BlockerList({
                   onClick={(e) => { e.stopPropagation(); onOpen(blocker.id); }}
                   className="rounded-md border border-teal-300 bg-teal-50 px-2.5 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-100"
                 >
-                  Respond
+                  {t("Respond")}
                 </button>
                 {canClear && (
                   <button
@@ -958,7 +970,7 @@ function BlockerList({
                     disabled={clear.isPending}
                     className="rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                   >
-                    Clear
+                    {t("Clear")}
                   </button>
                 )}
               </div>
@@ -985,6 +997,7 @@ function BlockerDrawer({ blockerId, canClear, onClose }: { blockerId: string; ca
   const { data, isLoading, error } = useBlockerThread(blockerId);
   const comment = useAddBlockerComment();
   const clear = useClearTrackerBlocker();
+  const t = useT();
   const [text, setText] = useState("");
 
   async function send() {
@@ -998,15 +1011,15 @@ function BlockerDrawer({ blockerId, canClear, onClose }: { blockerId: string; ca
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <aside className="flex h-full w-full max-w-md flex-col bg-white shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Blocker">
+      <aside className="flex h-full w-full max-w-md flex-col bg-white shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("Blocker")}>
         <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-          <h3 className="text-base font-semibold text-gray-950">Blocker</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-gray-400 hover:text-gray-700"><X className="h-5 w-5" aria-hidden="true" /></button>
+          <h3 className="text-base font-semibold text-gray-950">{t("Blocker")}</h3>
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded p-1 text-gray-400 hover:text-gray-700"><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
         {isLoading ? (
           <div className="flex flex-1 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-teal-600" aria-hidden="true" /></div>
         ) : error || !blocker ? (
-          <p className="p-4 text-sm text-red-700">{error instanceof Error ? error.message : "Failed to load."}</p>
+          <p className="p-4 text-sm text-red-700">{error instanceof Error ? t(error.message) : t("Failed to load.")}</p>
         ) : (
           <>
             <div className="border-b border-gray-100 px-4 py-3">
@@ -1017,9 +1030,9 @@ function BlockerDrawer({ blockerId, canClear, onClose }: { blockerId: string; ca
               )}
               <p className="mt-0.5 text-sm font-medium text-gray-950">{blocker.text}</p>
               <p className="mt-1 text-xs text-gray-500">
-                Raised by {blocker.raised_by_name ?? "someone"} · {formatDate(blocker.raised_at)}
-                {blocker.escalated_to_pm_at ? " · escalated to PM" : blocker.escalated_to_zm_at ? " · escalated to ZM" : ""}
-                {blocker.status === "cleared" ? " · cleared" : ""}
+                {t("Raised by {name}", { name: blocker.raised_by_name ?? t("someone") })} · {formatDate(blocker.raised_at, t)}
+                {blocker.escalated_to_pm_at ? ` ${t("· escalated to PM")}` : blocker.escalated_to_zm_at ? ` ${t("· escalated to ZM")}` : ""}
+                {blocker.status === "cleared" ? ` ${t("· cleared")}` : ""}
               </p>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-3">
@@ -1028,8 +1041,8 @@ function BlockerDrawer({ blockerId, canClear, onClose }: { blockerId: string; ca
                   <li key={ev.id} className="flex gap-3">
                     <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-500" aria-hidden="true" />
                     <div className="min-w-0">
-                      <p className="text-sm text-gray-900">{describeBlockerEvent(ev)}</p>
-                      <p className="mt-0.5 text-xs text-gray-500">{ev.actor_name ? `${ev.actor_name} · ` : ""}{formatDate(ev.at)}</p>
+                      <p className="text-sm text-gray-900">{describeBlockerEvent(ev, t)}</p>
+                      <p className="mt-0.5 text-xs text-gray-500">{ev.actor_name ? `${ev.actor_name} · ` : ""}{formatDate(ev.at, t)}</p>
                     </div>
                   </li>
                 ))}
@@ -1039,19 +1052,19 @@ function BlockerDrawer({ blockerId, canClear, onClose }: { blockerId: string; ca
               {open ? (
                 <>
                   <div className="flex items-end gap-2">
-                    <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="How can this be cleared? Write a response…" className="flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-teal-500" />
+                    <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={t("How can this be cleared? Write a response…")} className="flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-teal-500" />
                     <button type="button" onClick={send} disabled={comment.isPending || !text.trim()} className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50">
-                      {comment.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />} Send
+                      {comment.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />} {t("Send")}
                     </button>
                   </div>
                   {canClear && (
                     <button type="button" onClick={() => clear.mutate(blocker.id, { onSuccess: onClose })} disabled={clear.isPending} className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-                      Mark cleared
+                      {t("Mark cleared")}
                     </button>
                   )}
                 </>
               ) : (
-                <p className="text-sm text-gray-500">This blocker is cleared.</p>
+                <p className="text-sm text-gray-500">{t("This blocker is cleared.")}</p>
               )}
             </div>
           </>
@@ -1061,13 +1074,13 @@ function BlockerDrawer({ blockerId, canClear, onClose }: { blockerId: string; ca
   );
 }
 
-function describeBlockerEvent(ev: TrackerEvent): string {
+function describeBlockerEvent(ev: TrackerEvent, t: Translate): string {
   const d = ev.detail as Record<string, unknown>;
   switch (ev.event_type) {
-    case "blocker_raised": return `Flagged stuck: "${String(d.text ?? "")}"`;
+    case "blocker_raised": return t('Flagged stuck: "{text}"', { text: String(d.text ?? "") });
     case "blocker_comment": return String(d.text ?? "");
-    case "blocker_escalated": return `Escalated to ${roleLabel(d.to_role as string | null, "manager")}`;
-    case "blocker_cleared": return "Blocker cleared";
+    case "blocker_escalated": return t("Escalated to {role}", { role: t(roleLabel(d.to_role as string | null, "manager")) });
+    case "blocker_cleared": return t("Blocker cleared");
     default: return ev.event_type;
   }
 }
@@ -1109,8 +1122,8 @@ function EmptyPanel({ title, detail }: { title: string; detail: string }) {
   );
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, t: Translate): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+  return date.toLocaleDateString(t.dateLocale(undefined), { day: "2-digit", month: "short", year: "numeric" });
 }

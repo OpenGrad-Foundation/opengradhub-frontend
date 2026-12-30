@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { SchoolRosterDetail } from "@/lib/api";
 import { withFrom } from "@/lib/nav";
+import { useT } from "@/lib/i18n";
 import { titleStyle } from "../styles";
 
 /**
@@ -24,10 +25,11 @@ export function SchoolBatchList({
   canOpen?: boolean;
   showStudentCounts?: boolean;
 }) {
+  const t = useT();
   if (batches.length === 0) {
     return (
       <p style={{ margin: 0, fontSize: "14px", color: "rgba(3,72,82,0.5)" }}>
-        No batches at this school yet.
+        {t("No batches at this school yet.")}
       </p>
     );
   }
@@ -40,11 +42,11 @@ export function SchoolBatchList({
             <span style={{ ...titleStyle, fontSize: "16px" }}>{b.name}</span>
             {b.programme_type && <span style={chipStyle}>{b.programme_type}</span>}
             {showStudentCounts && <span style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)" }}>
-              {b.students.length} student{b.students.length === 1 ? "" : "s"}
+              {t.n(b.students.length, "{count} student", "{count} students", { count: b.students.length })}
             </span>}
           </span>
           {canOpen && <span aria-hidden="true" style={{ fontSize: "13px", fontWeight: 700, color: "#0abe62" }}>
-            View batch →
+            {t("View batch →")}
           </span>}
         </>;
         return canOpen

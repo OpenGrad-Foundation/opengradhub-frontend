@@ -6,6 +6,8 @@ import {
   isActive, isRange,
   type FilterDef, type FilterState, type RangeValue,
 } from "@/lib/filters";
+import { useT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n/core";
 
 /**
  * One filter row for every tracker surface.
@@ -34,6 +36,7 @@ export function FilterBar<Row>({
   /** Surface-specific trailing controls, e.g. a sort selector. */
   children?: React.ReactNode;
 }) {
+  const t = useT();
   const [openExtra, setOpenExtra] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -82,7 +85,7 @@ export function FilterBar<Row>({
               aria-expanded={openExtra}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Add filter
+              {t("Add filter")}
               {extraActive.length > 0 && (
                 <span className="rounded-full bg-teal-600 px-1.5 text-[11px] font-semibold text-white">
                   {extraActive.length}
@@ -93,14 +96,14 @@ export function FilterBar<Row>({
               <div
                 className="absolute left-0 top-full z-30 mt-1.5 flex w-80 sm:w-96 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xl"
                 role="dialog"
-                aria-label="Additional filters"
+                aria-label={t("Additional filters")}
               >
                 <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Filters</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">{t("Filters")}</span>
                     {extraActive.length > 0 && (
                       <span className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700">
-                        {extraActive.length} active
+                        {t("{count} active", { count: extraActive.length })}
                       </span>
                     )}
                   </div>
@@ -108,7 +111,7 @@ export function FilterBar<Row>({
                     type="button"
                     onClick={() => setOpenExtra(false)}
                     className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-                    aria-label="Close filters"
+                    aria-label={t("Close filters")}
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -130,7 +133,7 @@ export function FilterBar<Row>({
                           htmlFor={isRange(def.kind) ? `${id}-from` : id}
                           className="text-xs font-medium text-gray-700"
                         >
-                          {def.label}
+                          {labelOf(t, def)}
                         </label>
                         <Control id={id} def={def} value={state[def.key]} onChange={(v) => set({ [def.key]: v })} full />
                       </div>
@@ -141,7 +144,7 @@ export function FilterBar<Row>({
                 {extraActive.length > 0 && (
                   <div className="flex items-center justify-between border-t border-gray-100 pt-2.5 text-xs">
                     <span className="text-gray-500">
-                      {extraActive.length} filter{extraActive.length > 1 ? "s" : ""} applied
+                      {t.n(extraActive.length, "{count} filter applied", "{count} filters applied")}
                     </span>
                     <button
                       type="button"
@@ -152,7 +155,7 @@ export function FilterBar<Row>({
                       }}
                       className="font-medium text-teal-600 hover:text-teal-800 hover:underline"
                     >
-                      Reset filters
+                      {t("Reset filters")}
                     </button>
                   </div>
                 )}
@@ -172,13 +175,13 @@ export function FilterBar<Row>({
               onClick={() => set({ [def.key]: undefined })}
               className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800 hover:bg-teal-100"
             >
-              {def.label}: {describe(def, state[def.key])}
+              {labelOf(t, def)}: {describe(t, def, state[def.key])}
               <X className="h-3 w-3" aria-hidden="true" />
-              <span className="sr-only">Remove {def.label} filter</span>
+              <span className="sr-only">{t("Remove {label} filter", { label: labelOf(t, def) })}</span>
             </button>
           ))}
           <button type="button" onClick={clear} className="px-1.5 py-1 text-xs font-medium text-gray-500 underline hover:text-gray-800">
-            Clear all
+            {t("Clear all")}
           </button>
         </div>
       )}
@@ -195,6 +198,8 @@ function Control<Row>({
   full?: boolean;
   id?: string;
 }) {
+  const t = useT();
+  const label = labelOf(t, def);
   const width = full ? "w-full" : "";
   if (isRange(def.kind)) {
     const range = (value ?? {}) as RangeValue;
@@ -205,8 +210,8 @@ function Control<Row>({
           id={id ? `${id}-from` : undefined}
           type={type}
           value={range.from ?? ""}
-          aria-label={`${def.label} from`}
-          placeholder={def.kind === "numrange" ? "Min" : "From"}
+          aria-label={t("{label} from", { label })}
+          placeholder={def.kind === "numrange" ? t("Min") : t("From")}
           onChange={(e) => onChange({ ...range, from: e.target.value || undefined })}
           className={`${CTRL} ${full ? "min-w-0 flex-1 px-2 text-xs sm:text-sm" : "w-36"}`}
         />
@@ -215,8 +220,8 @@ function Control<Row>({
           id={id ? `${id}-to` : undefined}
           type={type}
           value={range.to ?? ""}
-          aria-label={`${def.label} to`}
-          placeholder={def.kind === "numrange" ? "Max" : "To"}
+          aria-label={t("{label} to", { label })}
+          placeholder={def.kind === "numrange" ? t("Max") : t("To")}
           onChange={(e) => onChange({ ...range, to: e.target.value || undefined })}
           className={`${CTRL} ${full ? "min-w-0 flex-1 px-2 text-xs sm:text-sm" : "w-36"}`}
         />
@@ -230,11 +235,11 @@ function Control<Row>({
           id={id}
           type="checkbox"
           checked={value === true}
-          aria-label={def.label}
+          aria-label={label}
           onChange={(e) => onChange(e.target.checked ? true : undefined)}
           className="h-4 w-4 cursor-pointer rounded border-gray-300 text-teal-600 focus:ring-teal-500"
         />
-        <span className="font-medium text-gray-700">{def.label}</span>
+        <span className="font-medium text-gray-700">{label}</span>
       </label>
     );
   }
@@ -243,12 +248,12 @@ function Control<Row>({
       <select
         id={id}
         value={(value as string) ?? ""}
-        aria-label={def.label}
+        aria-label={label}
         onChange={(e) => onChange(e.target.value || undefined)}
         className={`${CTRL} ${width} cursor-pointer text-gray-800`}
       >
-        <option value="">All {def.label.toLowerCase()}</option>
-        {(def.options ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <option value="">{t("All {label}", { label: label.toLowerCase() })}</option>
+        {(def.options ?? []).map((o) => <option key={o.value} value={o.value}>{optionLabel(t, def, o.label)}</option>)}
       </select>
     );
   }
@@ -256,8 +261,8 @@ function Control<Row>({
     <input
       id={id}
       value={(value as string) ?? ""}
-      aria-label={def.label}
-      placeholder={`${def.label}…`}
+      aria-label={label}
+      placeholder={t("{label}…", { label })}
       onChange={(e) => onChange(e.target.value || undefined)}
       className={`${CTRL} ${full ? "w-full" : "w-56"} text-gray-800`}
     />
@@ -265,12 +270,21 @@ function Control<Row>({
 }
 
 /** Chip text: the option's label where there is one, so a chip never shows a UUID. */
-function describe<Row>(def: FilterDef<Row>, value: FilterState[string]): string {
-  if (value === true) return "yes";
+function describe<Row>(t: Translate, def: FilterDef<Row>, value: FilterState[string]): string {
+  if (value === true) return t("yes");
   if (typeof value === "string") {
-    return def.options?.find((o) => o.value === value)?.label ?? value;
+    const found = def.options?.find((o) => o.value === value)?.label;
+    return found === undefined ? value : optionLabel(t, def, found);
   }
   const range = (value ?? {}) as RangeValue;
   if (range.from && range.to) return `${range.from} → ${range.to}`;
-  return range.from ? `from ${range.from}` : `until ${range.to}`;
+  return range.from ? t("from {date}", { date: range.from }) : t("until {date}", { date: range.to ?? "" });
+}
+
+/** Task-field filters carry data labels (shown as they are); the built-in ones are English text to translate. */
+function labelOf<Row>(t: Translate, def: FilterDef<Row>): string {
+  return def.literal ? def.label : t(def.label);
+}
+function optionLabel<Row>(t: Translate, def: FilterDef<Row>, label: string): string {
+  return def.literal ? label : t(label);
 }

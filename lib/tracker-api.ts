@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n/core";
 import { API_BASE_URL, ApiError, apiFetch } from "./api";
 import { ZONE } from "./labels";
 import type { RecordLifecycle } from "./tracker-status";
@@ -8,14 +9,14 @@ export type TrackerTargetType = "student" | "school" | "fellow";
 
 // Human labels for auto-filled (profile) source paths — shown instead of the raw `student.name` key.
 export const PROFILE_PATH_LABELS: Record<string, string> = {
-  "student.name": "Student name",
-  "student.category": "Student category",
+  "student.name": msg("Student name"),
+  "student.category": msg("Student category"),
   "student.district": ZONE,
-  "student.contact": "Student contact",
-  "school.name": "School name",
-  "school.code": "School code",
-  "fellow.name": "Staff name",
-  "fellow.email": "Staff email",
+  "student.contact": msg("Student contact"),
+  "school.name": msg("School name"),
+  "school.code": msg("School code"),
+  "fellow.name": msg("Staff name"),
+  "fellow.email": msg("Staff email"),
 };
 export const profilePathLabel = (path: string): string => PROFILE_PATH_LABELS[path] ?? path;
 export type TrackerCompletionStyle = "checklist" | "workflow";
@@ -219,7 +220,7 @@ async function trackerJson<T>(path: string, init?: RequestInit): Promise<T> {
     const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
     const message = Array.isArray(body?.message)
       ? body.message[0]
-      : body?.message ?? "Tracker request failed.";
+      : body?.message ?? msg("Tracker request failed.");
     throw new ApiError(message, res);
   }
   if (res.status === 204) return undefined as T;
@@ -344,7 +345,7 @@ export async function uploadProofPhoto(recordId: string, file: Blob): Promise<{ 
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
-    const message = Array.isArray(body?.message) ? body.message[0] : body?.message ?? "Photo upload failed.";
+    const message = Array.isArray(body?.message) ? body.message[0] : body?.message ?? msg("Photo upload failed.");
     throw new ApiError(message, res.status);
   }
   return (await res.json()) as { id: string };
@@ -816,7 +817,7 @@ export async function saveStudentDetails(
       | null;
     const message = Array.isArray(body?.message)
       ? body.message[0]
-      : body?.message ?? "Could not save student details.";
+      : body?.message ?? msg("Could not save student details.");
     if (res.status === 400 && body?.errors && typeof body.errors === "object") {
       throw new StudentDetailsValidationError(message, res.status, body.errors);
     }
@@ -908,7 +909,7 @@ export async function uploadGeoVerification(
     const body = (await res.json().catch(() => null)) as
       | { message?: string; reason?: GeoRejectionReason }
       | null;
-    throw new GeoUploadError(body?.message ?? "Could not verify that photo.", body?.reason, res.status);
+    throw new GeoUploadError(body?.message ?? msg("Could not verify that photo."), body?.reason, res.status);
   }
   return (await res.json()) as TrackerGeoVerification;
 }
@@ -1080,7 +1081,7 @@ export async function fetchTaskExport(
   const r = await apiFetch(url.toString());
   if (!r.ok) {
     const err = (await r.json().catch(() => null)) as { message?: string } | null;
-    throw new ApiError(err?.message ?? "Could not export this task.", r.status);
+    throw new ApiError(err?.message ?? msg("Could not export this task."), r.status);
   }
   const disposition = r.headers.get("content-disposition");
   const match = disposition ? /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition) : null;

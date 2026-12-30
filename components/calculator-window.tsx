@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Calculator } from "@/components/calculator";
+import { useT } from "@/lib/i18n";
 import styles from "./calculator-window.module.css";
 
 const TEAL = "#034852";
@@ -14,6 +15,7 @@ const WIDTH = 280;
 export function CalculatorWindow({ onClose }: { onClose: () => void }) {
   // Initial position: top-right area, inset from the edge. Set after mount so we
   // can read the viewport width (avoids SSR window access).
+  const t = useT();
   const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 120 });
   const dragOffset = useRef<{ dx: number; dy: number } | null>(null);
 
@@ -50,7 +52,7 @@ export function CalculatorWindow({ onClose }: { onClose: () => void }) {
   return (
     <div
       role="dialog"
-      aria-label="Calculator"
+      aria-label={t("Calculator")}
       className={styles.window}
       style={{
         position: "fixed",
@@ -78,11 +80,11 @@ export function CalculatorWindow({ onClose }: { onClose: () => void }) {
           userSelect: "none",
         }}
       >
-        <span style={{ fontSize: "13px", fontWeight: 700 }}>🧮 Calculator</span>
+        <span style={{ fontSize: "13px", fontWeight: 700 }}>🧮 {t("Calculator")}</span>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close calculator"
+          aria-label={t("Close calculator")}
           style={{
             border: "none",
             background: "transparent",

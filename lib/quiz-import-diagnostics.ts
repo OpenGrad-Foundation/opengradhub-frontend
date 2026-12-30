@@ -4,6 +4,7 @@ import type {
   ParseDiagnostic,
   ParseDiagnosticWhere,
 } from "@/lib/api";
+import { english, type Translate } from "@/lib/i18n/core";
 
 /**
  * Client-side plumbing for bulk-import diagnostics.
@@ -198,8 +199,8 @@ const tally = (g: DiagGroup): DiagGroup["counts"] => {
  * list can be folded. Groups with nothing in them are dropped; a diagnostic
  * whose address no longer exists in `quiz` falls back to the quiz root.
  */
-export function groupDiagnostics(quiz: ParsedBulkQuiz | null, diags: ParseDiagnostic[]): DiagGroup[] {
-  const root: DiagGroup = { key: "quiz", label: "Quiz", line: 1, items: [], children: [], counts: { errors: 0, warnings: 0 } };
+export function groupDiagnostics(quiz: ParsedBulkQuiz | null, diags: ParseDiagnostic[], t: Translate = english): DiagGroup[] {
+  const root: DiagGroup = { key: "quiz", label: t("Quiz"), line: 1, items: [], children: [], counts: { errors: 0, warnings: 0 } };
   const sections = new Map<number, DiagGroup>();
   const questions = new Map<string, DiagGroup>();
 
@@ -208,7 +209,7 @@ export function groupDiagnostics(quiz: ParsedBulkQuiz | null, diags: ParseDiagno
     if (!g) {
       const sec = quiz?.sections[s];
       g = {
-        key: `s${s}`, label: sec ? `Section: ${sec.title}` : `Section ${s + 1}`, line: sec?.line,
+        key: `s${s}`, label: sec ? t("Section: {title}", { title: sec.title }) : t("Section {n}", { n: s + 1 }), line: sec?.line,
         items: [], children: [], counts: { errors: 0, warnings: 0 },
       };
       sections.set(s, g);
@@ -221,10 +222,10 @@ export function groupDiagnostics(quiz: ParsedBulkQuiz | null, diags: ParseDiagno
     if (!g) {
       const qq = quiz?.sections[s]?.questions?.[q];
       const label = !qq
-        ? `Question ${q + 1}`
+        ? t("Question {n}", { n: q + 1 })
         : qq.question_type === "GROUP"
-          ? `Group: ${preview(qq.content) || "(passage)"}`
-          : `Q.${qq.number ?? q + 1} ${preview(qq.content)}`.trim();
+          ? t("Group: {text}", { text: preview(qq.content) || t("(passage)") })
+          : t("Q.{n} {text}", { n: qq.number ?? q + 1, text: preview(qq.content) }).trim();
       g = { key: k, label, line: qq?.line, address: { sIdx: s, qIdx: q }, items: [], children: [], counts: { errors: 0, warnings: 0 } };
       questions.set(k, g);
       sectionGroup(s).children.push(g);
@@ -238,7 +239,7 @@ export function groupDiagnostics(quiz: ParsedBulkQuiz | null, diags: ParseDiagno
     if (!g) {
       const cq = quiz?.sections[s]?.questions?.[q]?.children?.[c];
       g = {
-        key: k, label: cq ? `Q.${cq.number ?? c + 1} ${preview(cq.content)}`.trim() : `Child ${c + 1}`,
+        key: k, label: cq ? t("Q.{n} {text}", { n: cq.number ?? c + 1, text: preview(cq.content) }).trim() : t("Child {n}", { n: c + 1 }),
         line: cq?.line, address: { sIdx: s, qIdx: q }, items: [], children: [], counts: { errors: 0, warnings: 0 },
       };
       parent.children.push(g);

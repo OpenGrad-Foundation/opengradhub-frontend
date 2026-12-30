@@ -1,5 +1,6 @@
 "use client";
 
+import { msg } from "@/lib/i18n/core";
 import { useQuery } from "@tanstack/react-query";
 import { qk } from "@/lib/queries/keys";
 import { API_BASE_URL, ApiError, apiFetch } from "@/lib/api";
@@ -28,7 +29,7 @@ const EMPTY: StudentOverviewWidgets = {
 
 async function loadWidgetData<T>(path: string): Promise<T> {
   const response = await apiFetch(`${API_BASE_URL}${path}`);
-  if (!response.ok) throw new ApiError("Failed to load the student overview.", response);
+  if (!response.ok) throw new ApiError(msg("Failed to load the student overview."), response);
   return response.json() as Promise<T>;
 }
 

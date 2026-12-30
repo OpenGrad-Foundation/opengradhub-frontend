@@ -16,6 +16,8 @@ import {
   type FixMode,
 } from "@/lib/quiz-import-diagnostics";
 import { QuizIssueTree } from "@/components/quiz-issue-tree";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -161,6 +163,7 @@ function OptionEditor({
   options: ParsedOption[];
   onChange: (opts: ParsedOption[]) => void;
 }) {
+  const t = useT();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
       {options.map((opt, idx) => {
@@ -170,7 +173,7 @@ function OptionEditor({
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <button
                 type="button"
-                title={opt.is_correct ? "Correct answer" : "Mark as correct"}
+                title={opt.is_correct ? t("Correct answer") : t("Mark as correct")}
                 onClick={() =>
                   onChange(options.map((o, i) => (i === idx ? { ...o, is_correct: !o.is_correct } : o)))
                 }
@@ -250,6 +253,7 @@ function QuestionEditorForm({
   question: ParsedQuestion;
   onChange: (q: ParsedQuestion) => void;
 }) {
+  const t = useT();
   const set = <K extends keyof ParsedQuestion>(key: K, val: ParsedQuestion[K]) =>
     onChange({ ...question, [key]: val });
 
@@ -257,7 +261,7 @@ function QuestionEditorForm({
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       {question.instruction !== undefined && (
         <HtmlFieldEditor
-          label="Instruction / Passage"
+          label={t("Instruction / Passage")}
           value={question.instruction ?? ""}
           onChange={(val) => set("instruction", val || undefined)}
           rows={3}
@@ -266,7 +270,7 @@ function QuestionEditorForm({
       )}
 
       <HtmlFieldEditor
-        label="Question"
+        label={t("Question")}
         value={question.content}
         onChange={(val) => set("content", val)}
         rows={4}
@@ -274,7 +278,7 @@ function QuestionEditorForm({
 
       {question.question_type === "MCQ" && question.options.length > 0 && (
         <div>
-          <span style={S.fieldLabel}>Options — click circle to mark correct</span>
+          <span style={S.fieldLabel}>{t("Options — click circle to mark correct")}</span>
           <OptionEditor options={question.options} onChange={(opts) => set("options", opts)} />
         </div>
       )}
@@ -282,7 +286,7 @@ function QuestionEditorForm({
       {(question.question_type === "NUMERICAL" || question.question_type === "FILL") &&
         question.correct_answer != null && (
           <div>
-            <span style={S.fieldLabel}>Correct Answer</span>
+            <span style={S.fieldLabel}>{t("Correct Answer")}</span>
             <input
               style={{ ...S.panelInput, maxWidth: "240px" }}
               value={question.correct_answer}
@@ -293,7 +297,7 @@ function QuestionEditorForm({
 
       {question.question_type === "GROUP" && (question.children ?? []).length > 0 && (
         <div>
-          <span style={S.fieldLabel}>Child Questions</span>
+          <span style={S.fieldLabel}>{t("Child Questions")}</span>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px", borderLeft: "3px solid rgba(3,72,82,0.12)", paddingLeft: "14px" }}>
             {question.children!.map((child, cidx) => (
               <div key={cidx} style={{ background: "rgba(3,72,82,0.03)", borderRadius: "8px", padding: "12px" }}>
@@ -318,7 +322,7 @@ function QuestionEditorForm({
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
         {(["subject", "topic", "tag"] as const).map((field) => (
           <div key={field}>
-            <span style={S.fieldLabel}>{field}</span>
+            <span style={S.fieldLabel}>{t(field)}</span>
             <input
               style={S.panelInput}
               value={(question[field] as string | undefined) ?? ""}
@@ -329,7 +333,7 @@ function QuestionEditorForm({
           </div>
         ))}
         <div>
-          <span style={S.fieldLabel}>difficulty</span>
+          <span style={S.fieldLabel}>{t("difficulty")}</span>
           <select
             style={S.panelInput}
             value={question.difficulty ?? ""}
@@ -339,12 +343,12 @@ function QuestionEditorForm({
             {QUESTION_DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
             {question.difficulty &&
               !(QUESTION_DIFFICULTIES as readonly string[]).includes(question.difficulty) && (
-                <option value={question.difficulty}>{question.difficulty} (unrecognised)</option>
+                <option value={question.difficulty}>{t("{value} (unrecognised)", { value: question.difficulty })}</option>
               )}
           </select>
         </div>
         <div>
-          <span style={S.fieldLabel}>Marks</span>
+          <span style={S.fieldLabel}>{t("Marks")}</span>
           <input
             style={S.panelInput}
             type="number"
@@ -354,7 +358,7 @@ function QuestionEditorForm({
           />
         </div>
         <div>
-          <span style={S.fieldLabel}>−ve Marks</span>
+          <span style={S.fieldLabel}>{t("−ve Marks")}</span>
           <input
             style={S.panelInput}
             type="number"
@@ -370,9 +374,9 @@ function QuestionEditorForm({
 
 
       <HtmlFieldEditor
-        label="Solution (optional)"
+        label={t("Solution (optional)")}
         value={question.solution ?? ""}
-        placeholder="Explanation shown after submission..."
+        placeholder={t("Explanation shown after submission...")}
         onChange={(val) => set("solution", val || undefined)}
         rows={3}
       />
@@ -404,11 +408,12 @@ function QuestionPanel({
   suggestions: { subjects: string[]; topics: Array<{ value: string; subject: string | null }>; tags: string[] };
 }) {
   // Topics that belong to this question's subject come first in the list.
+  const t = useT();
   const subjectKey = question.subject?.trim().toLowerCase() ?? null;
   const orderedTopics = subjectKey
     ? [
-        ...suggestions.topics.filter((t) => t.subject?.trim().toLowerCase() === subjectKey),
-        ...suggestions.topics.filter((t) => t.subject?.trim().toLowerCase() !== subjectKey),
+        ...suggestions.topics.filter((tp) => tp.subject?.trim().toLowerCase() === subjectKey),
+        ...suggestions.topics.filter((tp) => tp.subject?.trim().toLowerCase() !== subjectKey),
       ]
     : suggestions.topics;
 
@@ -457,12 +462,12 @@ function QuestionPanel({
               minWidth: "28px",
             }}
           >
-            Q{qIdx + 1}
+            {t("Q{n}", { n: qIdx + 1 })}
           </span>
           <span style={typeBadgeStyle(question.question_type)}>{question.question_type}</span>
           {question.marks != null && (
             <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>
-              {question.marks} mark{question.marks !== 1 ? "s" : ""}
+              {t.n(question.marks, "{count} mark", "{count} marks")}
             </span>
           )}
           <button
@@ -492,7 +497,7 @@ function QuestionPanel({
             {suggestions.subjects.map((v) => <option key={v} value={v} />)}
           </datalist>
           <datalist id="og-topic-list">
-            {orderedTopics.map((t) => <option key={t.value} value={t.value} />)}
+            {orderedTopics.map((tp) => <option key={tp.value} value={tp.value} />)}
           </datalist>
           <datalist id="og-tag-list">
             {suggestions.tags.map((v) => <option key={v} value={v} />)}
@@ -512,7 +517,7 @@ function QuestionPanel({
             onClick={onClose}
             style={{ ...S.primaryBtn, padding: "10px 28px", fontSize: "14px" }}
           >
-            Done
+            {t("Done")}
           </button>
         </div>
       </div>
@@ -535,6 +540,7 @@ function DiagnosticFixCard({
   diag: ParseDiagnostic;
   onResolve: (diag: ParseDiagnostic, mode: FixMode | "ignore") => void;
 }) {
+  const t = useT();
   const isError = diag.severity === "error";
   const quarantined = diag.raw != null && diag.fix?.from == null;
   const canApply = diag.fix?.field != null && diag.fix.value != null;
@@ -553,9 +559,9 @@ function DiagnosticFixCard({
       }}
     >
       <div style={{ fontSize: "12px", fontWeight: 600, color: isError ? "#c53030" : "#956f00" }}>
-        {isError ? "⛔" : "⚠️"} {diag.message}
+        {isError ? "⛔" : "⚠️"} {t(diag.message)}
         {diag.line != null && (
-          <span style={{ fontWeight: 400, opacity: 0.7 }}> (line {diag.line})</span>
+          <span style={{ fontWeight: 400, opacity: 0.7 }}> {t("(line {n})", { n: diag.line })}</span>
         )}
       </div>
       {diag.raw && (
@@ -576,20 +582,20 @@ function DiagnosticFixCard({
             style={{ ...btn, borderColor: "#0abe62", color: "#0f6b58", fontWeight: 700 }}
             onClick={() => onResolve(diag, "apply")}
           >
-            ✓ Apply as {String(diag.fix!.field)} = “{String(diag.fix!.value)}”
+            {t("✓ Apply as {field} = “{value}”", { field: String(diag.fix!.field), value: String(diag.fix!.value) })}
           </button>
         )}
         {quarantined && (
           <button type="button" style={btn} onClick={() => onResolve(diag, "append")}>
-            Append to question text
+            {t("Append to question text")}
           </button>
         )}
         <button type="button" style={btn} onClick={() => onResolve(diag, "discard")}>
-          Discard line
+          {t("Discard line")}
         </button>
         {!isError && (
           <button type="button" style={{ ...btn, opacity: 0.7 }} onClick={() => onResolve(diag, "ignore")}>
-            Ignore
+            {t("Ignore")}
           </button>
         )}
       </div>
@@ -602,9 +608,9 @@ function DiagnosticFixCard({
 /** Missing-tag chips, computed straight from the data (display, not a rule). */
 function missingTagChips(q: ParsedQuestion): string[] {
   const chips: string[] = [];
-  if (!q.subject?.trim()) chips.push("no subject");
-  if (!q.topic?.trim()) chips.push("no topic");
-  if (q.question_type !== "GROUP" && !q.difficulty?.trim()) chips.push("no difficulty");
+  if (!q.subject?.trim()) chips.push(msg("no subject"));
+  if (!q.topic?.trim()) chips.push(msg("no topic"));
+  if (q.question_type !== "GROUP" && !q.difficulty?.trim()) chips.push(msg("no difficulty"));
   return chips;
 }
 
@@ -621,6 +627,7 @@ function QuestionRowItem({
   onEdit: () => void;
   issues: { errors: number; warnings: number };
 }) {
+  const t = useT();
   const [hovered, setHovered] = useState(false);
   const chips = missingTagChips(question);
 
@@ -664,7 +671,7 @@ function QuestionRowItem({
 
       {issues.errors > 0 && (
         <span
-          title={`${issues.errors} error${issues.errors !== 1 ? "s" : ""}`}
+          title={t.n(issues.errors, "{count} error", "{count} errors")}
           style={{
             flexShrink: 0, fontSize: "10px", fontWeight: 800, color: "#fff",
             background: "#e53e3e", borderRadius: "100px", padding: "2px 8px",
@@ -675,7 +682,7 @@ function QuestionRowItem({
       )}
       {issues.warnings > 0 && (
         <span
-          title={`${issues.warnings} warning${issues.warnings !== 1 ? "s" : ""}`}
+          title={t.n(issues.warnings, "{count} warning", "{count} warnings")}
           style={{
             flexShrink: 0, fontSize: "10px", fontWeight: 800, color: "#956f00",
             background: "rgba(255,222,0,0.3)", borderRadius: "100px", padding: "2px 8px",
@@ -693,7 +700,7 @@ function QuestionRowItem({
             whiteSpace: "nowrap",
           }}
         >
-          {c}
+          {t(c)}
         </span>
       ))}
 
@@ -708,7 +715,7 @@ function QuestionRowItem({
           cursor: "pointer", flexShrink: 0, transition: "background 120ms ease",
         }}
       >
-        Edit
+        {t("Edit")}
       </button>
     </div>
   );
@@ -723,27 +730,28 @@ function QuizDetailsCard({
   data: ParsedBulkQuiz;
   onChange: (data: ParsedBulkQuiz) => void;
 }) {
+  const t = useT();
   const set = <K extends keyof ParsedBulkQuiz>(key: K, val: ParsedBulkQuiz[K]) =>
     onChange({ ...data, [key]: val });
 
   return (
     <div style={S.sectionCard}>
       <div style={S.sectionHeader}>
-        <p style={S.sectionTitle}>Quiz Details</p>
+        <p style={S.sectionTitle}>{t("Quiz Details")}</p>
       </div>
       <div style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
         <div>
-          <span style={S.fieldLabel}>Title *</span>
+          <span style={S.fieldLabel}>{t("Title *")}</span>
           <input
             style={S.panelInput}
             value={data.title ?? ""}
-            placeholder="Quiz title (required)"
+            placeholder={t("Quiz title (required)")}
             onChange={(e) => set("title", e.target.value || undefined)}
           />
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
           <div style={{ flex: "1 1 140px" }}>
-            <span style={S.fieldLabel}>Duration (minutes)</span>
+            <span style={S.fieldLabel}>{t("Duration (minutes)")}</span>
             <input
               style={S.panelInput}
               type="number"
@@ -756,7 +764,7 @@ function QuizDetailsCard({
             />
           </div>
           <div style={{ flex: "1 1 140px" }}>
-            <span style={S.fieldLabel}>Total Marks</span>
+            <span style={S.fieldLabel}>{t("Total Marks")}</span>
             <input
               style={S.panelInput}
               type="number"
@@ -770,12 +778,12 @@ function QuizDetailsCard({
           </div>
         </div>
         <div>
-          <span style={S.fieldLabel}>Instructions</span>
+          <span style={S.fieldLabel}>{t("Instructions")}</span>
           <textarea
             style={S.panelTextarea}
             rows={3}
             value={data.instruction ?? ""}
-            placeholder="General instructions for this quiz…"
+            placeholder={t("General instructions for this quiz…")}
             onChange={(e) => set("instruction", e.target.value || undefined)}
           />
         </div>
@@ -786,7 +794,7 @@ function QuizDetailsCard({
 
 // ── Mock Quiz Generator for Preview ───────────────────────────────────────────
 
-function mockQuizFromParsed(parsed: ParsedBulkQuiz): Quiz {
+function mockQuizFromParsed(parsed: ParsedBulkQuiz, t: Translate): Quiz {
   let qIdCounter = 1;
   let oIdCounter = 1;
   let sIdCounter = 1;
@@ -836,7 +844,7 @@ function mockQuizFromParsed(parsed: ParsedBulkQuiz): Quiz {
   return {
     id: "mock-quiz",
     module_id: null,
-    title: parsed.title || "Untitled Quiz",
+    title: parsed.title || t("Untitled Quiz"),
     description: parsed.instruction || null,
     duration_minutes: parsed.duration_minutes ?? null,
     max_attempts: null,
@@ -878,12 +886,13 @@ function BulkFillBar({
   fillMissing: (field: "subject" | "topic" | "difficulty", value: string) => void;
   suggestions: { subjects: string[]; topics: Array<{ value: string; subject: string | null }>; tags: string[] };
 }) {
+  const t = useT();
   const [field, setField] = useState<"subject" | "topic" | "difficulty">("subject");
   const [value, setValue] = useState("");
   const missing = countMissing(field);
   const listId = "og-bulkfill-list";
   const listValues =
-    field === "subject" ? suggestions.subjects : field === "topic" ? suggestions.topics.map((t) => t.value) : [];
+    field === "subject" ? suggestions.subjects : field === "topic" ? suggestions.topics.map((tp) => tp.value) : [];
 
   return (
     <div
@@ -894,25 +903,25 @@ function BulkFillBar({
         fontSize: "12px",
       }}
     >
-      <span style={{ fontWeight: 700, color: "#034852" }}>Bulk fill:</span>
+      <span style={{ fontWeight: 700, color: "#034852" }}>{t("Bulk fill:")}</span>
       <select
         value={field}
         onChange={(e) => { setField(e.target.value as typeof field); setValue(""); }}
         style={{ ...S.panelInput, width: "auto", padding: "6px 8px", fontSize: "12px" }}
-        aria-label="Tag to fill"
+        aria-label={t("Tag to fill")}
       >
-        <option value="subject">subject</option>
-        <option value="topic">topic</option>
-        <option value="difficulty">difficulty</option>
+        <option value="subject">{t("subject")}</option>
+        <option value="topic">{t("topic")}</option>
+        <option value="difficulty">{t("difficulty")}</option>
       </select>
       {field === "difficulty" ? (
         <select
           value={value}
           onChange={(e) => setValue(e.target.value)}
           style={{ ...S.panelInput, width: "auto", padding: "6px 8px", fontSize: "12px" }}
-          aria-label="Difficulty value"
+          aria-label={t("Difficulty value")}
         >
-          <option value="">choose…</option>
+          <option value="">{t("choose…")}</option>
           {QUESTION_DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
       ) : (
@@ -920,10 +929,10 @@ function BulkFillBar({
           <input
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder={`e.g. ${field === "subject" ? "Mathematics" : "Algebra"}`}
+            placeholder={t("e.g. {example}", { example: field === "subject" ? "Mathematics" : "Algebra" })}
             list={listId}
             style={{ ...S.panelInput, width: "180px", padding: "6px 8px", fontSize: "12px" }}
-            aria-label={`${field} value`}
+            aria-label={t("{field} value", { field: t(field) })}
           />
           <datalist id={listId}>
             {listValues.map((v) => <option key={v} value={v} />)}
@@ -941,7 +950,7 @@ function BulkFillBar({
           cursor: value.trim() && missing > 0 ? "pointer" : "default",
         }}
       >
-        Set for all untagged ({missing})
+        {t("Set for all untagged ({count})", { count: missing })}
       </button>
     </div>
   );
@@ -973,6 +982,7 @@ export function QuizPreviewEditor({
   saving,
   error,
 }: QuizPreviewEditorProps) {
+  const t = useT();
   const [activeQ, setActiveQ] = useState<QuestionAddress>(null);
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -1104,7 +1114,7 @@ export function QuizPreviewEditor({
       // Fail CLOSED: proceeding on a stale result could skip the warning
       // acknowledgement for issues introduced by the latest edit. The server
       // would still block errors, but not warnings — so no validation, no save.
-      window.alert("Couldn't re-check the quiz (network problem?). Nothing was saved — try again.");
+      window.alert(t("Couldn't re-check the quiz (network problem?). Nothing was saved — try again."));
       setConfirming(false);
       return;
     }
@@ -1116,11 +1126,11 @@ export function QuizPreviewEditor({
     if (warns > 0) {
       const noSubject = active.filter((d) => d.code === "MISSING_SUBJECT").length;
       const lines = [
-        `Save with ${warns} warning${warns !== 1 ? "s" : ""}?`,
+        t.n(warns, "Save with {count} warning?", "Save with {count} warnings?"),
         noSubject > 0
-          ? `\n${noSubject} question${noSubject !== 1 ? "s" : ""} have no subject — they will be EXCLUDED from topic analytics and report cards.`
+          ? `\n${t.n(noSubject, "{count} question have no subject — they will be EXCLUDED from topic analytics and report cards.", "{count} questions have no subject — they will be EXCLUDED from topic analytics and report cards.")}`
           : "",
-        "\nTags are frozen into each attempt: they cannot be fixed retroactively once students have taken the quiz.",
+        `\n${t("Tags are frozen into each attempt: they cannot be fixed retroactively once students have taken the quiz.")}`,
       ];
       if (!window.confirm(lines.join(""))) return;
     }
@@ -1166,10 +1176,12 @@ export function QuizPreviewEditor({
             fontWeight: 600,
           }}
         >
-          Parsed — {safeSections.length} section{safeSections.length !== 1 ? "s" : ""},{" "}
-          {totalQuestions} question{totalQuestions !== 1 ? "s" : ""}.{" "}
+          {t("Parsed — {sections}, {questions}.", {
+            sections: t.n(safeSections.length, "{count} section", "{count} sections"),
+            questions: t.n(totalQuestions, "{count} question", "{count} questions"),
+          })}{" "}
           <span style={{ fontWeight: 400, opacity: 0.7 }}>
-            Review quiz details and click any question to edit, then save.
+            {t("Review quiz details and click any question to edit, then save.")}
           </span>
           {onEditSource && (
             <button
@@ -1181,7 +1193,7 @@ export function QuizPreviewEditor({
                 color: "#034852", fontSize: "12px", fontWeight: 600, cursor: "pointer",
               }}
             >
-              ✎ Edit source
+              {t("✎ Edit source")}
             </button>
           )}
         </div>
@@ -1200,14 +1212,14 @@ export function QuizPreviewEditor({
           >
             <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
               <span style={{ fontSize: "13px", fontWeight: 700, color: "#034852" }}>
-                {errorCount > 0 && <span style={{ color: "#c53030" }}>⛔ {errorCount} error{errorCount !== 1 ? "s" : ""}</span>}
+                {errorCount > 0 && <span style={{ color: "#c53030" }}>⛔ {t.n(errorCount, "{count} error", "{count} errors")}</span>}
                 {errorCount > 0 && warningCount > 0 && " · "}
-                {warningCount > 0 && <span style={{ color: "#956f00" }}>⚠️ {warningCount} warning{warningCount !== 1 ? "s" : ""}</span>}
+                {warningCount > 0 && <span style={{ color: "#956f00" }}>⚠️ {t.n(warningCount, "{count} warning", "{count} warnings")}</span>}
               </span>
               <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
                 {errorCount > 0
-                  ? "Errors block saving — open the flagged questions to fix them."
-                  : "Warnings don't block saving, but untagged questions vanish from analytics."}
+                  ? t("Errors block saving — open the flagged questions to fix them.")
+                  : t("Warnings don't block saving, but untagged questions vanish from analytics.")}
               </span>
               <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: 600, color: "#034852", cursor: "pointer" }}>
                 <input
@@ -1215,7 +1227,7 @@ export function QuizPreviewEditor({
                   checked={onlyIssues}
                   onChange={(e) => setOnlyIssues(e.target.checked)}
                 />
-                Only questions with issues
+                {t("Only questions with issues")}
               </label>
             </div>
             {/* Every issue as a collapsible tree: click opens the question; Apply where a one-click fix exists. */}
@@ -1234,7 +1246,7 @@ export function QuizPreviewEditor({
                   if (d.fix?.field == null || d.fix.value == null) return null;
                   const isSyn = syntactic.includes(d);
                   return {
-                    label: `Apply ${String(d.fix.field)} = ${String(d.fix.value)}`,
+                    label: t("Apply {field} = {value}", { field: String(d.fix.field), value: String(d.fix.value) }),
                     onClick: () => {
                       if (isSyn) { resolveSyntactic(d, "apply"); return; }
                       const next = applyDiagnosticFix(data, d, "apply");
@@ -1292,7 +1304,7 @@ export function QuizPreviewEditor({
                 {/* Section duration */}
                 <label style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                   <span style={{ fontSize: "11px", fontWeight: 600, color: "rgba(3,72,82,0.5)", whiteSpace: "nowrap" }}>
-                    min
+                    {t("min")}
                   </span>
                   <input
                     type="number"
@@ -1317,7 +1329,7 @@ export function QuizPreviewEditor({
                 {/* Section marks */}
                 <label style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                   <span style={{ fontSize: "11px", fontWeight: 600, color: "rgba(3,72,82,0.5)", whiteSpace: "nowrap" }}>
-                    marks
+                    {t("marks")}
                   </span>
                   <input
                     type="number"
@@ -1340,14 +1352,14 @@ export function QuizPreviewEditor({
                 </label>
 
                 <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)" }}>
-                  {(sec.questions || []).length} Q
+                  {t("{count} Q", { count: (sec.questions || []).length })}
                 </span>
                 <button
                   type="button"
                   style={{ ...S.secondaryBtn, padding: "4px 12px", fontSize: "12px" }}
                   onClick={() => setCollapsed((c) => ({ ...c, [sIdx]: !c[sIdx] }))}
                 >
-                  {collapsed[sIdx] ? "Expand" : "Collapse"}
+                  {collapsed[sIdx] ? t("Expand") : t("Collapse")}
                 </button>
               </div>
             </div>
@@ -1390,14 +1402,14 @@ export function QuizPreviewEditor({
               fontWeight: 600,
             }}
           >
-            {error}
+            {t(error)}
           </div>
         )}
 
         {/* Action bar */}
         <div style={{ ...S.actionBar, flexWrap: "wrap-reverse" }}>
           <button type="button" style={{ ...S.secondaryBtn, flex: "1 1 120px", textAlign: "center" }} onClick={onBack} disabled={saving}>
-            ← Back
+            {t("← Back")}
           </button>
           <button
             type="button"
@@ -1405,7 +1417,7 @@ export function QuizPreviewEditor({
             onClick={() => setPreviewOpen(true)}
             disabled={saving}
           >
-            Student Preview
+            {t("Student Preview")}
           </button>
           <button
             type="button"
@@ -1419,17 +1431,17 @@ export function QuizPreviewEditor({
             disabled={saving || confirming || errorCount > 0}
             title={
               errorCount > 0
-                ? `Fix ${errorCount} error${errorCount !== 1 ? "s" : ""} before saving`
+                ? t.n(errorCount, "Fix {count} error before saving", "Fix {count} errors before saving")
                 : undefined
             }
           >
             {saving
-              ? "Saving…"
+              ? t("Saving…")
               : confirming
-                ? "Checking…"
+                ? t("Checking…")
                 : errorCount > 0
-                  ? `Fix ${errorCount} error${errorCount !== 1 ? "s" : ""} to save`
-                  : "Confirm & Save Quiz"}
+                  ? t.n(errorCount, "Fix {count} error to save", "Fix {count} errors to save")
+                  : t("Confirm & Save Quiz")}
           </button>
         </div>
       </div>
@@ -1450,7 +1462,7 @@ export function QuizPreviewEditor({
 
       {/* Student Preview Modal */}
       {previewOpen && (
-        <QuizStudentPreview quiz={mockQuizFromParsed(data)} onClose={() => setPreviewOpen(false)} />
+        <QuizStudentPreview quiz={mockQuizFromParsed(data, t)} onClose={() => setPreviewOpen(false)} />
       )}
     </>
   );

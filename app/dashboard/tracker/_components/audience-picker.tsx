@@ -6,6 +6,7 @@ import { useTrackerAssignable } from "@/lib/queries/tracker";
 import type { TrackerAssignable } from "@/lib/tracker-api";
 import { ROLE_LABELS, ZONE } from "@/lib/labels";
 import { SearchableSelect } from "@/app/dashboard/analytics/_components/SearchableSelect";
+import { useT } from "@/lib/i18n";
 
 function prettyState(s: string | null): string {
   if (!s) return "";
@@ -40,6 +41,7 @@ export function AudiencePicker({
   programmeId?: string;
   schoolIds?: string[];
 }) {
+  const t = useT();
   const assignable = useTrackerAssignable("fellow", canAuthor);
 
   const [stateFilter, setStateFilter] = useState("");
@@ -115,40 +117,40 @@ export function AudiencePicker({
     <div>
       <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {!programmeId && programmeOpts.length > 0 && (
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">Programme
+          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">{t("Programme")}
             <select value={programmeFilter} onChange={(e) => onProgramme(e.target.value)} className={filterClass}>
-              <option value="">All programmes</option>
+              <option value="">{t("All programmes")}</option>
               {programmeOpts.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}
             </select>
           </label>
         )}
         {roleOpts.length > 1 && (
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">Role
+          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">{t("Role")}
             <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={filterClass}>
-              <option value="">All roles</option>
-              {roleOpts.map((r) => <option key={r} value={r}>{prettyRole(r)}</option>)}
+              <option value="">{t("All roles")}</option>
+              {roleOpts.map((r) => <option key={r} value={r}>{t(prettyRole(r))}</option>)}
             </select>
           </label>
         )}
         {stateOpts.length > 0 && (
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">State
+          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">{t("State")}
             <select value={stateFilter} onChange={(e) => onState(e.target.value)} className={filterClass}>
-              <option value="">All states</option>
+              <option value="">{t("All states")}</option>
               {stateOpts.map((s) => <option key={s} value={s}>{prettyState(s)}</option>)}
             </select>
           </label>
         )}
         {districtOpts.length > 0 && (
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">{ZONE}
+          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">{t(ZONE)}
             <select value={districtFilter} onChange={(e) => onDistrict(e.target.value)} className={filterClass}>
-              <option value="">All districts</option>
+              <option value="">{t("All districts")}</option>
               {districtOpts.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </label>
         )}
         {schoolOpts.length > 0 && (
-          <div className="flex flex-col gap-1 text-xs font-medium text-gray-600">School
-            <SearchableSelect value={schoolFilter} onChange={setSchoolFilter} options={schoolOpts} placeholder="All schools" />
+          <div className="flex flex-col gap-1 text-xs font-medium text-gray-600">{t("School")}
+            <SearchableSelect value={schoolFilter} onChange={setSchoolFilter} options={schoolOpts} placeholder={t("All schools")} />
           </div>
         )}
       </div>
@@ -156,14 +158,14 @@ export function AudiencePicker({
       <input
         value={nameQuery}
         onChange={(e) => setNameQuery(e.target.value)}
-        placeholder="Find a person by name"
-        aria-label="Search people by name"
+        placeholder={t("Find a person by name")}
+        aria-label={t("Search people by name")}
         className="mb-2 h-9 w-full rounded-md border border-gray-300 bg-white px-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
       />
       {assignable.isLoading ? (
         <div className="flex min-h-24 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-teal-600" aria-hidden="true" /></div>
       ) : visible.length === 0 ? (
-        <p className="py-4 text-sm text-gray-500">No staff in your scope for this filter.</p>
+        <p className="py-4 text-sm text-gray-500">{t("No staff in your scope for this filter.")}</p>
       ) : (
         <>
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -173,33 +175,34 @@ export function AudiencePicker({
                 ? new Set([...selected].filter((id) => !visible.some((t) => t.id === id)))
                 : new Set([...selected, ...visible.map((t) => t.id)]))}
               className={"rounded-md border px-2.5 py-1 text-xs font-medium " + (allVisiblePicked ? "border-teal-600 bg-teal-600 text-white" : "border-teal-300 bg-teal-50 text-teal-700 hover:bg-teal-100")}>
-              {allVisiblePicked ? "Deselect" : "Select"} all {visible.length}
+              {t(allVisiblePicked ? "Deselect all {count}" : "Select all {count}", { count: visible.length })}
             </button>
             {/* One-click "everyone in this role" — the common case is "all ZMs" or "all
                 in-charges", which the Role filter + Select all needs three clicks for. Adds to
                 the selection, ignores the other filters on purpose. */}
             {roleOpts.length > 1 && roleOpts.map((r) => {
               const ids = all.filter((t) => t.role === r).map((t) => t.id);
-              const label = prettyRole(r);
+              const plural = prettyRole(r);
+              const pluralLabel = plural.toLowerCase().endsWith("s") ? plural : `${plural}s`;
               const on = ids.length > 0 && ids.every((id) => selected.has(id));
               return (
                 <button key={r} type="button" aria-pressed={on}
                   onClick={() => onChange(on ? new Set([...selected].filter((id) => !ids.includes(id))) : new Set([...selected, ...ids]))}
                   className={"rounded-md border px-2.5 py-1 text-xs font-medium " + (on ? "border-gray-700 bg-gray-700 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50")}>
-                  All {label.toLowerCase().endsWith("s") ? label : `${label}s`} ({ids.length})
+                  {t("All {role} ({count})", { role: t(pluralLabel), count: ids.length })}
                 </button>
               );
             })}
           </div>
           <div className="grid max-h-56 gap-1 overflow-auto sm:grid-cols-2">
-            {visible.map((t) => (
-              <label key={t.id} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50">
-                <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
-                <span className="text-gray-900">{t.name}</span>
-                {roleOpts.length > 1 && t.role && (
-                  <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-500">{prettyRole(t.role)}</span>
+            {visible.map((a) => (
+              <label key={a.id} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50">
+                <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
+                <span className="text-gray-900">{a.name}</span>
+                {roleOpts.length > 1 && a.role && (
+                  <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-500">{t(prettyRole(a.role))}</span>
                 )}
-                {t.state && <span className="text-xs text-gray-400">{prettyState(t.state)}</span>}
+                {a.state && <span className="text-xs text-gray-400">{prettyState(a.state)}</span>}
               </label>
             ))}
           </div>
@@ -209,11 +212,11 @@ export function AudiencePicker({
           picks the author can no longer see. */}
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
         <span>
-          {selected.size} selected.
-          {hiddenPicks > 0 && ` ${hiddenPicks} hidden by the filters above.`}
+          {t("{count} selected.", { count: selected.size })}
+          {hiddenPicks > 0 && ` ${t("{count} hidden by the filters above.", { count: hiddenPicks })}`}
         </span>
         {selected.size > 0 && (
-          <button type="button" onClick={() => onChange(new Set())} className="font-medium text-gray-500 hover:text-gray-800">Clear</button>
+          <button type="button" onClick={() => onChange(new Set())} className="font-medium text-gray-500 hover:text-gray-800">{t("Clear")}</button>
         )}
       </div>
     </div>

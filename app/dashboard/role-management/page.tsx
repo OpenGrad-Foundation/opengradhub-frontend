@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import {
   fetchRoles,
   createRole,
@@ -13,6 +15,7 @@ import { RolePermissionPanel } from "@/app/dashboard/_components/RolePermissionP
 type Role = { code: string; name: string };
 
 export default function RoleManagementPage() {
+  const t = useT();
   const { has } = usePermissions();
   const canManage = has(PERM.role_management.manage_roles);
 
@@ -45,7 +48,7 @@ export default function RoleManagementPage() {
       await load();
       setSelected(created);
     } catch (e) {
-      setCreateErr(e instanceof Error ? e.message : "Failed to create role.");
+      setCreateErr(e instanceof Error ? e.message : msg("Failed to create role."));
     } finally {
       setCreating(false);
     }
@@ -82,45 +85,45 @@ export default function RoleManagementPage() {
         }
       ` }} />
       <div className="rm-header" style={{ marginBottom: "32px" }}>
-        <h1 className="rm-title" style={{ ...titleStyle, fontSize: "28px", margin: "4px 0 0" }}>Role Management</h1>
+        <h1 className="rm-title" style={{ ...titleStyle, fontSize: "28px", margin: "4px 0 0" }}>{t("Role Management")}</h1>
       </div>
 
       <div className="rm-card" style={glassCard}>
         <div className="rm-card-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
           <div>
-            <h2 style={{ ...titleStyle, fontSize: "20px", margin: "4px 0 0" }}>Default Permissions</h2>
+            <h2 style={{ ...titleStyle, fontSize: "20px", margin: "4px 0 0" }}>{t("Default Permissions")}</h2>
           </div>
           {canManage && !adding && (
-            <button className="rm-add-btn" onClick={() => { setAdding(true); setCreateErr(null); }} style={primaryBtn}>＋ Add Role</button>
+            <button className="rm-add-btn" onClick={() => { setAdding(true); setCreateErr(null); }} style={primaryBtn}>{t("＋ Add Role")}</button>
           )}
         </div>
 
         {adding && (
           <div className="rm-create-form" style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "flex-end", marginBottom: "20px", padding: "16px", borderRadius: "12px", background: "rgba(10,190,98,0.04)", border: "1px solid rgba(10,190,98,0.2)" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1, minWidth: "160px" }}>
-              <span style={{ fontSize: "11px", fontWeight: 700, color: "#209379" }}>CODE</span>
-              <input value={newCode} onChange={(e) => setNewCode(e.target.value.toUpperCase())} placeholder="E.G. CONTENT_EDITOR" style={inputStyle} />
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#209379" }}>{t("CODE")}</span>
+              <input value={newCode} onChange={(e) => setNewCode(e.target.value.toUpperCase())} placeholder={t("E.G. CONTENT_EDITOR")} style={inputStyle} />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1, minWidth: "160px" }}>
-              <span style={{ fontSize: "11px", fontWeight: 700, color: "#209379" }}>NAME</span>
-              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Content Editor" style={inputStyle} />
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#209379" }}>{t("NAME")}</span>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t("Content Editor")} style={inputStyle} />
             </label>
             <button onClick={() => void handleCreate()} disabled={creating || !newCode.trim() || !newName.trim()} style={{ ...primaryBtn, opacity: creating || !newCode.trim() || !newName.trim() ? 0.5 : 1 }}>
-              {creating ? "Creating…" : "Create"}
+              {creating ? t("Creating…") : t("Create")}
             </button>
-            <button onClick={() => { setAdding(false); setCreateErr(null); }} style={ghostBtn}>Cancel</button>
-            {createErr && <p style={{ width: "100%", fontSize: "12px", color: "#e53e3e", margin: 0 }}>{createErr}</p>}
+            <button onClick={() => { setAdding(false); setCreateErr(null); }} style={ghostBtn}>{t("Cancel")}</button>
+            {createErr && <p style={{ width: "100%", fontSize: "12px", color: "#e53e3e", margin: 0 }}>{t(createErr)}</p>}
           </div>
         )}
 
         {loading ? (
-          <p style={subtitleStyle}>Loading roles…</p>
+          <p style={subtitleStyle}>{t("Loading roles…")}</p>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table className="rm-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
               <thead>
                 <tr>
-                  {["Role", "Code", "Type", ""].map((h) => (<th key={h} style={thStyle}>{h}</th>))}
+                  {[msg("Role"), msg("Code"), msg("Type"), ""].map((h) => (<th key={h} style={thStyle}>{t(h)}</th>))}
                 </tr>
               </thead>
               <tbody>
@@ -133,23 +136,23 @@ export default function RoleManagementPage() {
                       onClick={() => setSelected(r)}
                       style={{ cursor: "pointer", background: isSelected ? "rgba(10,190,98,0.05)" : "transparent" }}
                     >
-                      <td style={tdStyle}><span style={{ fontWeight: 600, color: "#034852" }}>{r.name}</span></td>
+                      <td style={tdStyle}><span style={{ fontWeight: 600, color: "#034852" }}>{builtin ? t(r.name) : r.name}</span></td>
                       <td style={tdStyle}><span style={{ color: "rgba(3,72,82,0.6)" }}>{r.code}</span></td>
                       <td style={tdStyle}>
                         <span style={{ padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, background: builtin ? "rgba(3,72,82,0.08)" : "rgba(255,222,89,0.25)", color: builtin ? "#034852" : "#7a6000" }}>
-                          {builtin ? "BUILT-IN" : "CUSTOM"}
+                          {builtin ? t("BUILT-IN") : t("CUSTOM")}
                         </span>
                       </td>
                       <td style={{ ...tdStyle, textAlign: "right" }}>
                         <span style={{ fontSize: "11px", fontWeight: 600, color: "#209379", opacity: isSelected ? 1 : 0.5 }}>
-                          {isSelected ? "Open ›" : (canManage ? "Edit →" : "View →")}
+                          {isSelected ? t("Open ›") : (canManage ? t("Edit →") : t("View →"))}
                         </span>
                       </td>
                     </tr>
                   );
                 })}
                 {roles.length === 0 && (
-                  <tr><td colSpan={4} style={{ padding: "24px", textAlign: "center", color: "rgba(3,72,82,0.4)" }}>No roles found.</td></tr>
+                  <tr><td colSpan={4} style={{ padding: "24px", textAlign: "center", color: "rgba(3,72,82,0.4)" }}>{t("No roles found.")}</td></tr>
                 )}
               </tbody>
             </table>

@@ -1,5 +1,6 @@
 import type { StudentDirectoryFilters, StudentFacets } from "@/lib/api";
-import { IN_CHARGE, ZONE } from "@/lib/labels";
+import { IN_CHARGE_LOWER, IN_CHARGE_PLURAL, ZONE_LOWER } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
 import { inputStyle } from "@/app/dashboard/schools/styles";
 
 export type DirectoryFilterValue = Pick<
@@ -14,6 +15,7 @@ type FiltersProps = {
 };
 
 export function Filters({ facets, value, onChange }: FiltersProps) {
+  const t = useT();
   const update = (key: keyof DirectoryFilterValue, next: string) => {
     onChange({ ...value, [key]: next || undefined });
   };
@@ -25,8 +27,8 @@ export function Filters({ facets, value, onChange }: FiltersProps) {
           type="search"
           value={value.q ?? ""}
           onChange={(e) => update("q", e.target.value)}
-          placeholder="Search students…"
-          aria-label="Search students"
+          placeholder={t("Search students…")}
+          aria-label={t("Search students")}
           style={{ ...inputStyle, paddingLeft: "36px" }}
         />
         <span aria-hidden="true" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "rgba(3,72,82,0.45)", fontSize: "14px", pointerEvents: "none" }}>⌕</span>
@@ -35,10 +37,10 @@ export function Filters({ facets, value, onChange }: FiltersProps) {
       <select
         value={value.programme_id ?? ""}
         onChange={(e) => update("programme_id", e.target.value)}
-        aria-label="Filter by programme"
+        aria-label={t("Filter by programme")}
         style={{ ...inputStyle, width: "auto", minWidth: "170px" }}
       >
-        <option value="">All programmes</option>
+        <option value="">{t("All programmes")}</option>
         {facets.programmes.map((option) => (
           <option key={option.id} value={option.id}>{option.name}</option>
         ))}
@@ -47,10 +49,10 @@ export function Filters({ facets, value, onChange }: FiltersProps) {
       <select
         value={value.school_id ?? ""}
         onChange={(e) => update("school_id", e.target.value)}
-        aria-label="Filter by school"
+        aria-label={t("Filter by school")}
         style={{ ...inputStyle, width: "auto", minWidth: "170px" }}
       >
-        <option value="">All schools</option>
+        <option value="">{t("All schools")}</option>
         {facets.schools.map((option) => (
           <option key={option.id} value={option.id}>{option.name}</option>
         ))}
@@ -59,26 +61,26 @@ export function Filters({ facets, value, onChange }: FiltersProps) {
       <input
         value={value.state ?? ""}
         onChange={(e) => update("state", e.target.value)}
-        placeholder="Filter by state"
-        aria-label="Filter by state"
+        placeholder={t("Filter by state")}
+        aria-label={t("Filter by state")}
         style={{ ...inputStyle, width: "auto", minWidth: "150px" }}
       />
 
       <input
         value={value.district ?? ""}
         onChange={(e) => update("district", e.target.value)}
-        placeholder={`Filter by ${ZONE.toLowerCase()}`}
-        aria-label={`Filter by ${ZONE.toLowerCase()}`}
+        placeholder={t("Filter by {zone}", { zone: t(ZONE_LOWER) })}
+        aria-label={t("Filter by {zone}", { zone: t(ZONE_LOWER) })}
         style={{ ...inputStyle, width: "auto", minWidth: "150px" }}
       />
 
       <select
         value={value.batch_id ?? ""}
         onChange={(e) => update("batch_id", e.target.value)}
-        aria-label="Filter by batch"
+        aria-label={t("Filter by batch")}
         style={{ ...inputStyle, width: "auto", minWidth: "170px" }}
       >
-        <option value="">All batches</option>
+        <option value="">{t("All batches")}</option>
         {facets.batches.map((option) => (
           <option key={option.id} value={option.id}>{option.name}</option>
         ))}
@@ -87,10 +89,10 @@ export function Filters({ facets, value, onChange }: FiltersProps) {
       <select
         value={value.in_charge_id ?? ""}
         onChange={(e) => update("in_charge_id", e.target.value)}
-        aria-label={`Filter by ${IN_CHARGE.toLowerCase()}`}
+        aria-label={t("Filter by {role}", { role: t(IN_CHARGE_LOWER) })}
         style={{ ...inputStyle, width: "auto", minWidth: "190px" }}
       >
-        <option value="">All {IN_CHARGE}s</option>
+        <option value="">{t("All {role}", { role: t(IN_CHARGE_PLURAL) })}</option>
         {facets.inCharges.map((option) => (
           <option key={option.id} value={option.id}>{option.name}</option>
         ))}

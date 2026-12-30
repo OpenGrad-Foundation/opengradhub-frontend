@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
 
 type StatCardProps = {
   label: string;
@@ -26,6 +27,7 @@ export default function StatCard({
   href,
   tone,
 }: StatCardProps) {
+  const t = useT();
   const display = value === null || value === undefined ? '—' : String(value);
   const danger = tone === 'danger' && !isLoading && !error;
 
@@ -35,14 +37,14 @@ export default function StatCard({
         <div data-testid="stat-skeleton" className="h-12 animate-pulse rounded bg-slate-100" />
       ) : error ? (
         <div className="space-y-2">
-          <p className="text-sm text-rose-600">{error}</p>
+          <p className="text-sm text-rose-600">{t(error)}</p>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
               className="text-xs font-semibold uppercase tracking-wider text-[var(--teal)]"
             >
-              Retry
+              {t('Retry')}
             </button>
           )}
         </div>

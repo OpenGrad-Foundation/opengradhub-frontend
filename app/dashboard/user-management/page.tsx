@@ -41,15 +41,17 @@ import { STATES, districtDisabled, resolveState, resolveDistrict } from "@/lib/g
 import { StateDistrictPicker } from "@/app/dashboard/_components/StateDistrictPicker";
 import { PROGRAMME_KINDS } from "@/lib/programme-kinds";
 import { IN_CHARGE, roleLabel, ZONE } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 const ALL_ROLES: { code: string; label: string }[] = [
-  { code: "SUPER_ADMIN", label: "Super Admin" },
-  { code: "PROGRAM_MANAGER", label: "Program Manager" },
-  { code: "ZONAL_MANAGER", label: "Zonal Manager" },
+  { code: "SUPER_ADMIN", label: msg("Super Admin") },
+  { code: "PROGRAM_MANAGER", label: msg("Program Manager") },
+  { code: "ZONAL_MANAGER", label: msg("Zonal Manager") },
   { code: "FELLOW", label: IN_CHARGE },
-  { code: "STUDENT", label: "Student" },
-  { code: "GOVERNMENT", label: "Government" },
-  { code: "FUNDING_PARTNER", label: "Funding Partner" },
+  { code: "STUDENT", label: msg("Student") },
+  { code: "GOVERNMENT", label: msg("Government") },
+  { code: "FUNDING_PARTNER", label: msg("Funding Partner") },
 ];
 
 const PAGE_SIZE = 50;
@@ -57,6 +59,7 @@ const PAGE_SIZE = 50;
 const CSV_ROW_CAP = 500;
 
 export default function UserManagementPage() {
+  const t = useT();
   const { data, isLoading: userLoading } = useCurrentUser();
   const { has } = usePermissions();
   const router = useRouter();
@@ -90,8 +93,8 @@ export default function UserManagementPage() {
 
   // Search waits for a typing pause so each keystroke is not a request.
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
   }, [searchQuery]);
 
   // A new filter starts from page one; an old page number may not exist any more.
@@ -125,7 +128,7 @@ export default function UserManagementPage() {
       setLoaded(true);
     } catch (err) {
       if (requestId !== latestRequest.current) return;
-      setError(err instanceof Error ? err.message : "Failed to load users.");
+      setError(err instanceof Error ? err.message : msg("Failed to load users."));
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }
@@ -145,11 +148,11 @@ export default function UserManagementPage() {
       {/* ── Header ────────────────────────────────────────── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-7">
         <div>
-          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>User Management</h1>
+          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>{t("User Management")}</h1>
           <p style={{ ...subtitleStyle, marginTop: "4px" }}>
             {hasFilters
-              ? `${total} user${total !== 1 ? "s" : ""} match`
-              : `${total} user${total !== 1 ? "s" : ""} registered`}
+              ? t.n(total, "{count} user match", "{count} users match")
+              : t.n(total, "{count} user registered", "{count} users registered")}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 w-full sm:w-auto">
@@ -162,7 +165,7 @@ export default function UserManagementPage() {
                 onClick={() => { setShowAddUser(true); setShowBulkUpload(false); setShowBulkAssign(false); }}
                 onMouseEnter={hoverIn} onMouseLeave={hoverOut}
               >
-                + Add User
+                {t("+ Add User")}
               </button>
               <button
                 id="bulk-upload-btn"
@@ -171,7 +174,7 @@ export default function UserManagementPage() {
                 onClick={() => { setShowBulkUpload(true); setShowAddUser(false); setShowBulkAssign(false); }}
                 onMouseEnter={hoverIn} onMouseLeave={hoverOut}
               >
-                ↑ Bulk Upload
+                {t("↑ Bulk Upload")}
               </button>
               <button
                 id="bulk-assign-btn"
@@ -180,7 +183,7 @@ export default function UserManagementPage() {
                 onClick={() => { setShowBulkAssign(true); setShowAddUser(false); setShowBulkUpload(false); }}
                 onMouseEnter={hoverIn} onMouseLeave={hoverOut}
               >
-                ⚡ Bulk Assign
+                {t("⚡ Bulk Assign")}
               </button>
             </>
           )}
@@ -257,7 +260,7 @@ export default function UserManagementPage() {
           background: "rgba(229,62,62,0.06)", border: "1px solid rgba(229,62,62,0.18)",
         }}>
           <span style={{ fontSize: "13px", fontWeight: 600, color: "#c53030", flex: 1 }}>
-            {selectedIds.size} user{selectedIds.size !== 1 ? "s" : ""} selected
+            {t.n(selectedIds.size, "{count} user selected", "{count} users selected")}
           </span>
           <button
             onClick={() => { setBulkDeleteError(null); setShowBulkDeleteConfirm(true); }}
@@ -266,7 +269,7 @@ export default function UserManagementPage() {
               borderRadius: "8px", color: "#c53030", fontWeight: 600, fontSize: "13px", cursor: "pointer",
             }}
           >
-            Delete Selected
+            {t("Delete Selected")}
           </button>
           <button
             onClick={() => setSelectedIds(new Set())}
@@ -275,7 +278,7 @@ export default function UserManagementPage() {
               borderRadius: "8px", color: "#034852", fontSize: "12px", cursor: "pointer",
             }}
           >
-            Clear
+            {t("Clear")}
           </button>
         </div>
       )}
@@ -291,11 +294,10 @@ export default function UserManagementPage() {
             width: "90%", boxShadow: "0 20px 60px rgba(0,0,0,0.18)",
           }}>
             <h3 style={{ margin: "0 0 8px", fontSize: "17px", fontWeight: 700, color: "#034852" }}>
-              Delete {selectedIds.size} user{selectedIds.size !== 1 ? "s" : ""} permanently?
+              {t.n(selectedIds.size, "Delete {count} user permanently?", "Delete {count} users permanently?")}
             </h3>
             <p style={{ margin: "0 0 16px", fontSize: "13px", color: "rgba(3,72,82,0.7)", lineHeight: 1.5 }}>
-              This will permanently delete the selected accounts and all associated data (enrolments, submissions, etc.).
-              This action <strong>cannot be undone</strong>.
+              {t.rich("This will permanently delete the selected accounts and all associated data (enrolments, submissions, etc.). This action {emphasis}.", { emphasis: <strong>{t("cannot be undone")}</strong> })}
             </p>
             {(() => {
               const names = [...selectedIds]
@@ -305,13 +307,13 @@ export default function UserManagementPage() {
               return (
                 <ul style={{ margin: "0 0 20px", padding: "0 0 0 18px", fontSize: "12px", color: "#c53030" }}>
                   {names.map((n) => <li key={n}>{n}</li>)}
-                  {extra > 0 && <li>+{extra} more</li>}
+                  {extra > 0 && <li>{t("+{count} more", { count: extra })}</li>}
                 </ul>
               );
             })()}
             {bulkDeleteError && (
               <p style={{ margin: "0 0 14px", fontSize: "12px", color: "#c53030", background: "rgba(229,62,62,0.06)", padding: "8px 12px", borderRadius: "8px" }}>
-                {bulkDeleteError}
+                {t(bulkDeleteError)}
               </p>
             )}
             <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
@@ -323,7 +325,7 @@ export default function UserManagementPage() {
                   borderRadius: "8px", color: "#034852", fontSize: "13px", cursor: "pointer",
                 }}
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 disabled={bulkDeleteLoading}
@@ -337,7 +339,7 @@ export default function UserManagementPage() {
                         const name = users.find((u) => u.id === f.id)?.name ?? f.id;
                         return `${name}: ${f.reason}`;
                       }).join("; ");
-                      setBulkDeleteError(`Some users could not be deleted — ${reasons}`);
+                      setBulkDeleteError(t("Some users could not be deleted — {reasons}", { reasons }));
                     } else {
                       setShowBulkDeleteConfirm(false);
                     }
@@ -350,7 +352,7 @@ export default function UserManagementPage() {
                     // list, dashboards, analytics).
                     invalidate('users');
                   } catch (err) {
-                    setBulkDeleteError(err instanceof Error ? err.message : "Failed to delete users.");
+                    setBulkDeleteError(err instanceof Error ? err.message : msg("Failed to delete users."));
                   } finally {
                     setBulkDeleteLoading(false);
                   }
@@ -362,7 +364,7 @@ export default function UserManagementPage() {
                   fontWeight: 700, fontSize: "13px", cursor: bulkDeleteLoading ? "not-allowed" : "pointer",
                 }}
               >
-                {bulkDeleteLoading ? "Deleting…" : "Yes, Delete Permanently"}
+                {bulkDeleteLoading ? t("Deleting…") : t("Yes, Delete Permanently")}
               </button>
             </div>
           </div>
@@ -376,9 +378,9 @@ export default function UserManagementPage() {
         <LoadingState />
       ) : !loaded && error ? (
         <div style={glassCard}>
-          <p style={{ ...titleStyle, color: "#e53e3e" }}>{error}</p>
+          <p style={{ ...titleStyle, color: "#e53e3e" }}>{t(error)}</p>
           <button type="button" onClick={() => void fetchUsers()} style={{ ...inputStyle, width: "auto", cursor: "pointer" }}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : (
@@ -386,7 +388,7 @@ export default function UserManagementPage() {
           <div style={{ padding: "16px", borderBottom: "1px solid rgba(3,72,82,0.08)", display: "flex", gap: "12px", flexWrap: "wrap" }}>
             <input
               type="text"
-              placeholder="Search users by name, email, role, or programme..."
+              placeholder={t("Search users by name, email, role, or programme...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ ...inputStyle, marginBottom: 0, flex: 1, minWidth: "200px" }}
@@ -396,27 +398,27 @@ export default function UserManagementPage() {
               onChange={(e) => setRoleFilter(e.target.value)}
               style={{ ...inputStyle, marginBottom: 0, width: "auto", minWidth: "160px" }}
             >
-              <option value="">All Roles</option>
+              <option value="">{t("All Roles")}</option>
               {ALL_ROLES.map((r) => (
-                <option key={r.code} value={r.code}>{r.label}</option>
+                <option key={r.code} value={r.code}>{t(r.label)}</option>
               ))}
             </select>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter by status"
+              aria-label={t("Filter by status")}
               style={{ ...inputStyle, marginBottom: 0, width: "auto", minWidth: "140px" }}
             >
-              <option value="">All Statuses</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Archived</option>
+              <option value="">{t("All Statuses")}</option>
+              <option value="ACTIVE">{t("Active")}</option>
+              <option value="INACTIVE">{t("Archived")}</option>
             </select>
           </div>
           {loaded && error && (
             <p role="alert" style={{ margin: 0, padding: "10px 16px", fontSize: "13px", color: "#c53030", background: "rgba(229,62,62,0.06)" }}>
-              {error}{" "}
+              {t(error)}{" "}
               <button type="button" onClick={() => void fetchUsers()} style={{ background: "none", border: "none", color: "#034852", fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}>
-                Retry
+                {t("Retry")}
               </button>
             </p>
           )}
@@ -428,7 +430,7 @@ export default function UserManagementPage() {
                     <th style={{ ...thStyle, width: "40px", paddingRight: 0 }}>
                       <input
                         type="checkbox"
-                        aria-label="Select all users on this page"
+                        aria-label={t("Select all users on this page")}
                         checked={users.length > 0 && users.every((u) => selectedIds.has(u.id))}
                         ref={(el) => {
                           if (el) el.indeterminate = selectedIds.size > 0 && !users.every((u) => selectedIds.has(u.id));
@@ -445,7 +447,7 @@ export default function UserManagementPage() {
                     </th>
                   )}
                   {["Name", "Email", "Role", "Programme", "Status", "Created", ""].map((h) => (
-                    <th key={h} style={thStyle}>{h}</th>
+                    <th key={h} style={thStyle}>{t(h)}</th>
                   ))}
                 </tr>
               </thead>
@@ -453,7 +455,7 @@ export default function UserManagementPage() {
                 {users.length === 0 ? (
                   <tr>
                     <td colSpan={canDelete ? 8 : 7} style={{ padding: "24px", textAlign: "center", color: "rgba(3,72,82,0.6)", fontSize: "13px" }}>
-                      {hasFilters ? "No users match your filters." : "No users yet."}
+                      {hasFilters ? t("No users match your filters.") : t("No users yet.")}
                     </td>
                   </tr>
                 ) : users.map((u) => {
@@ -490,7 +492,7 @@ export default function UserManagementPage() {
                         <td style={{ ...tdStyle, paddingRight: 0, width: "40px" }}>
                           <input
                             type="checkbox"
-                            aria-label={`Select ${u.name}`}
+                            aria-label={t("Select {name}", { name: u.name })}
                             checked={isChecked}
                             onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
@@ -510,7 +512,7 @@ export default function UserManagementPage() {
                       <td style={tdStyle}><RoleBadge role={u.role} /></td>
                       <td style={tdStyle}>{u.programme_type ?? "—"}</td>
                       <td style={tdStyle}><StatusBadge status={u.status} /></td>
-                      <td style={tdStyle}>{new Date(u.created_at).toLocaleDateString()}</td>
+                      <td style={tdStyle}>{new Date(u.created_at).toLocaleDateString(t.dateLocale(undefined))}</td>
                       <td style={{ ...tdStyle, textAlign: "right" }}>
                         <button
                           type="button"
@@ -520,7 +522,7 @@ export default function UserManagementPage() {
                             cursor: "pointer", padding: "4px 6px", opacity: isSelected ? 1 : 0.7,
                           }}
                         >
-                          {isSelected ? "Open ›" : "Manage →"}
+                          {isSelected ? t("Open ›") : t("Manage →")}
                         </button>
                       </td>
                     </tr>
@@ -535,7 +537,7 @@ export default function UserManagementPage() {
               padding: "12px 16px", borderTop: "1px solid rgba(3,72,82,0.08)", fontSize: "13px", color: "rgba(3,72,82,0.7)",
             }}>
               <span>
-                Showing {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + users.length} of {total}
+                {t("Showing {from}–{to} of {total}", { from: page * PAGE_SIZE + 1, to: page * PAGE_SIZE + users.length, total })}
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <button
@@ -544,16 +546,16 @@ export default function UserManagementPage() {
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
                   style={{ ...inputStyle, marginBottom: 0, width: "auto", cursor: page === 0 ? "not-allowed" : "pointer" }}
                 >
-                  ‹ Previous
+                  {t("‹ Previous")}
                 </button>
-                <span>Page {page + 1} of {pageCount}</span>
+                <span>{t("Page {page} of {pages}", { page: page + 1, pages: pageCount })}</span>
                 <button
                   type="button"
                   disabled={page + 1 >= pageCount || loading}
                   onClick={() => setPage((p) => p + 1)}
                   style={{ ...inputStyle, marginBottom: 0, width: "auto", cursor: page + 1 >= pageCount ? "not-allowed" : "pointer" }}
                 >
-                  Next ›
+                  {t("Next ›")}
                 </button>
               </div>
             </div>
@@ -567,6 +569,7 @@ export default function UserManagementPage() {
 // ── Add User Form ──────────────────────────────────────────────
 
 function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const isMobile = useIsMobile(640);
   const [destination, setDestination] = useState<StudentDestination>({});
@@ -598,7 +601,7 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setSchoolsError(err instanceof Error ? err.message : "Failed to load schools.");
+          setSchoolsError(err instanceof Error ? err.message : msg("Failed to load schools."));
         }
       });
     return () => {
@@ -719,7 +722,7 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
         onCreated();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create user.");
+      setError(err instanceof Error ? err.message : msg("Failed to create user."));
     } finally {
       setSubmitting(false);
     }
@@ -728,7 +731,7 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
   return (
     <div style={{ ...glassCard, padding: isMobile ? "20px" : 32, textAlign: "left", marginBottom: "24px", animation: "floatIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards", opacity: 0, transform: "translateY(12px)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <p style={labelStyle}>Add New User</p>
+        <p style={labelStyle}>{t("Add New User")}</p>
         <button onClick={onClose} style={closeBtnStyle}>✕</button>
       </div>
 
@@ -739,7 +742,7 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
           <div style={{ display: "grid", gap: "14px" }}>
 
             {/* Step 1 — Role selector (always visible) */}
-            <Field label="Role *" id="user-role">
+            <Field label={t("Role *")} id="user-role">
               <select
                 id="user-role"
                 value={role}
@@ -747,8 +750,8 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                 required
                 style={inputStyle}
               >
-                <option value="">Select a role…</option>
-                {ALL_ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+                <option value="">{t("Select a role…")}</option>
+                {ALL_ROLES.map((r) => <option key={r.code} value={r.code}>{t(r.label)}</option>)}
               </select>
             </Field>
 
@@ -757,14 +760,14 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
               <>
                 {/* Common fields for every role */}
                 <Row>
-                  <Field label="Full Name *" id="user-name">
-                    <input id="user-name" value={name} onChange={(e) => setName(e.target.value)} required style={inputStyle} placeholder="Suraj Kumar" />
+                  <Field label={t("Full Name *")} id="user-name">
+                    <input id="user-name" value={name} onChange={(e) => setName(e.target.value)} required style={inputStyle} placeholder="Suraj Kumar" /* i18n-ignore */ />
                   </Field>
-                  <Field label={emailRequired ? "Email *" : "Email"} id="user-email">
+                  <Field label={emailRequired ? t("Email *") : t("Email")} id="user-email">
                     <input id="user-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required={emailRequired} style={inputStyle} placeholder="suraj@opengrad.org" />
                   </Field>
                 </Row>
-                <Field label="Phone" id="user-phone">
+                <Field label={t("Phone")} id="user-phone">
                   <input id="user-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} style={inputStyle} placeholder="+91 9876543210" />
                 </Field>
 
@@ -773,12 +776,12 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                   <>
                     <StudentCreationDestination value={destination} onChange={setDestination} />
                     <Row>
-                      <Field label="Roll Number" id="user-roll-number">
-                        <input id="user-roll-number" value={rollNumber} onChange={(e) => setRollNumber(e.target.value)} style={inputStyle} placeholder="Leave blank to auto-generate" />
+                      <Field label={t("Roll Number")} id="user-roll-number">
+                        <input id="user-roll-number" value={rollNumber} onChange={(e) => setRollNumber(e.target.value)} style={inputStyle} placeholder={t("Leave blank to auto-generate")} />
                       </Field>
-                      <Field label="Programme Type" id="user-programme">
+                      <Field label={t("Programme Type")} id="user-programme">
                         <select id="user-programme" value={programme} onChange={(e) => setProgramme(e.target.value)} style={inputStyle}>
-                          <option value="">Select…</option>
+                          <option value="">{t("Select…")}</option>
                           {PROGRAMME_KINDS.map((k) => (
                             <option key={k.value} value={k.value}>{k.label}</option>
                           ))}
@@ -786,13 +789,13 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                       </Field>
                     </Row>
                     <Row>
-                      <Field label="State" id="user-state">
+                      <Field label={t("State")} id="user-state">
                         <select id="user-state" value={state} onChange={(e) => handleStateChange(e.target.value)} style={inputStyle}>
-                          <option value="">Select…</option>
+                          <option value="">{t("Select…")}</option>
                           {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                         </select>
                       </Field>
-                      <Field label={ZONE} id="user-district">
+                      <Field label={t(ZONE)} id="user-district">
                         <select
                           id="user-district"
                           value={district}
@@ -802,10 +805,10 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                         >
                           <option value="">
                             {districtDisabled(state)
-                              ? "Select a state first"
+                              ? t("Select a state first")
                               : districtOptions.length === 0
-                                ? "No districts available"
-                                : "Select a district"}
+                                ? t("No districts available")
+                                : t("Select a district")}
                           </option>
                           {districtOptions.map((d) => (
                             <option key={d} value={d}>{d}</option>
@@ -813,10 +816,10 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                         </select>
                       </Field>
                     </Row>
-                    <Field label="School" id="user-school">
+                    <Field label={t("School")} id="user-school">
                       {schoolsError
-                        ? <p style={{ fontSize: "12px", color: "#c53030", margin: 0 }}>Failed to load schools</p>
-                        : <SchoolSearchPicker schools={schools} value={schoolId} onChange={setSchoolId} placeholder="Search school by name or code (optional)…" inputStyle={inputStyle} />}
+                        ? <p style={{ fontSize: "12px", color: "#c53030", margin: 0 }}>{t("Failed to load schools")}</p>
+                        : <SchoolSearchPicker schools={schools} value={schoolId} onChange={setSchoolId} placeholder={t("Search school by name or code (optional)…")} inputStyle={inputStyle} />}
                     </Field>
                   </>
                 )}
@@ -825,23 +828,23 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                 {isFellow && (
                   <>
                     <Row>
-                      <Field label="Programme Type" id="user-programme">
+                      <Field label={t("Programme Type")} id="user-programme">
                         <select id="user-programme" value={programme} onChange={(e) => setProgramme(e.target.value)} style={inputStyle}>
-                          <option value="">Select…</option>
+                          <option value="">{t("Select…")}</option>
                           {PROGRAMME_KINDS.map((k) => (
                             <option key={k.value} value={k.value}>{k.label}</option>
                           ))}
                         </select>
                       </Field>
-                      <Field label="State" id="user-state">
+                      <Field label={t("State")} id="user-state">
                         <select id="user-state" value={state} onChange={(e) => handleStateChange(e.target.value)} style={inputStyle}>
-                          <option value="">Select…</option>
+                          <option value="">{t("Select…")}</option>
                           {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                         </select>
                       </Field>
                     </Row>
                     <Row>
-                      <Field label={ZONE} id="user-district">
+                      <Field label={t(ZONE)} id="user-district">
                         <select
                           id="user-district"
                           value={district}
@@ -851,20 +854,20 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                         >
                           <option value="">
                             {districtDisabled(state)
-                              ? "Select a state first"
+                              ? t("Select a state first")
                               : districtOptions.length === 0
-                                ? "No districts available"
-                                : "Select a district"}
+                                ? t("No districts available")
+                                : t("Select a district")}
                           </option>
                           {districtOptions.map((d) => (
                             <option key={d} value={d}>{d}</option>
                           ))}
                         </select>
                       </Field>
-                      <Field label="School" id="user-school">
+                      <Field label={t("School")} id="user-school">
                         {schoolsError
-                          ? <p style={{ fontSize: "12px", color: "#c53030", margin: 0 }}>Failed to load schools</p>
-                          : <SchoolSearchPicker schools={schools} value={schoolId} onChange={setSchoolId} placeholder="Search school by name or code…" inputStyle={inputStyle} />}
+                          ? <p style={{ fontSize: "12px", color: "#c53030", margin: 0 }}>{t("Failed to load schools")}</p>
+                          : <SchoolSearchPicker schools={schools} value={schoolId} onChange={setSchoolId} placeholder={t("Search school by name or code…")} inputStyle={inputStyle} />}
                       </Field>
                     </Row>
                   </>
@@ -872,9 +875,9 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
 
                 {/* PROGRAM_MANAGER / ZONAL_MANAGER — State only */}
                 {(isPM || isZM) && (
-                  <Field label="State" id="user-state">
+                  <Field label={t("State")} id="user-state">
                     <select id="user-state" value={state} onChange={(e) => setState(e.target.value)} style={inputStyle}>
-                      <option value="">Select…</option>
+                      <option value="">{t("Select…")}</option>
                       {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                     </select>
                   </Field>
@@ -882,14 +885,14 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
 
                 {/* Reports-to manager — ZONAL_MANAGER reports to Program Manager; FELLOW reports to Zonal Manager */}
                 {(isZM || isFellow) && (
-                  <Field label={isZM ? "Reports to (Program Manager, optional)" : "Reports to (Zonal Manager, optional)"} id="user-manager">
+                  <Field label={isZM ? t("Reports to (Program Manager, optional)") : t("Reports to (Zonal Manager, optional)")} id="user-manager">
                     <select
                       id="user-manager"
                       value={managerId}
                       onChange={(e) => setManagerId(e.target.value)}
                       style={inputStyle}
                     >
-                      <option value="">No manager</option>
+                      <option value="">{t("No manager")}</option>
                       {managerOptions.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.full_name}{m.state ? ` (${m.state}${m.zone ? ` · ${m.zone}` : ''})` : ''}
@@ -901,7 +904,7 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
 
                 {/* Password section */}
                 <div style={{ marginTop: "4px" }}>
-                  <p style={formLabelStyle}>Password</p>
+                  <p style={formLabelStyle}>{t("Password")}</p>
                   <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
                     {(["auto", "manual"] as const).map((mode) => {
                       const active = passwordMode === mode;
@@ -923,14 +926,14 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                             transition: "all 180ms ease",
                           }}
                         >
-                          {mode === "auto" ? "Auto-generate" : "Set manually"}
+                          {mode === "auto" ? t("Auto-generate") : t("Set manually")}
                         </button>
                       );
                     })}
                   </div>
                   {passwordMode === "auto" && (
                     <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: 0 }}>
-                      A secure password will be generated and shown after creation.
+                      {t("A secure password will be generated and shown after creation.")}
                     </p>
                   )}
                   {passwordMode === "manual" && (
@@ -938,10 +941,10 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                       <input
                         id="user-password"
                         type="text"
-                        aria-label="Password"
+                        aria-label={t("Password")}
                         value={manualPassword}
                         onChange={(e) => setManualPassword(e.target.value)}
-                        placeholder="e.g. OpenGrad@2025"
+                        placeholder={t("e.g. OpenGrad@2025")}
                         style={{
                           ...inputStyle,
                           fontFamily: "ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace",
@@ -952,10 +955,10 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
                       {showPwRules && (
                         <div style={{ marginTop: "8px", display: "flex", flexWrap: "wrap", gap: "6px" }}>
                           {([
-                            { key: "length",    label: "8+ chars" },
-                            { key: "uppercase", label: "Uppercase" },
-                            { key: "lowercase", label: "Lowercase" },
-                            { key: "number",    label: "Number" },
+                            { key: "length",    label: t("8+ chars") },
+                            { key: "uppercase", label: t("Uppercase") },
+                            { key: "lowercase", label: t("Lowercase") },
+                            { key: "number",    label: t("Number") },
                           ] as const).map(({ key, label }) => (
                             <span key={key} style={{
                               fontSize: "11px", fontWeight: 600, padding: "3px 9px",
@@ -976,14 +979,14 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
             )}
           </div>
 
-          {error && <p style={{ marginTop: "12px", fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{error}</p>}
+          {error && <p style={{ marginTop: "12px", fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{t(error)}</p>}
           <button
             id="user-submit-btn"
             type="submit"
             disabled={!roleSelected || submitting || !name.trim() || (emailRequired && !email.trim()) || (passwordMode === "manual" && !manualPassword.trim()) || !isManualPasswordValid}
             style={{ ...primaryButton, marginTop: "20px", opacity: (!roleSelected || submitting) ? 0.5 : 1 }}
           >
-            {submitting ? "Creating…" : "Create User"}
+            {submitting ? t("Creating…") : t("Create User")}
           </button>
         </form>
       )}
@@ -994,6 +997,7 @@ function AddUserForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
 // ── Credentials Display ────────────────────────────────────────
 
 function CredentialRow({ label, value, copyId }: { label: string; value: string; copyId: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   function handleCopy() {
@@ -1028,7 +1032,7 @@ function CredentialRow({ label, value, copyId }: { label: string; value: string;
         </code>
         <button
           onClick={handleCopy}
-          title="Copy to clipboard"
+          title={t("Copy to clipboard")}
           style={{
             flexShrink: 0,
             padding: "10px 14px",
@@ -1044,7 +1048,7 @@ function CredentialRow({ label, value, copyId }: { label: string; value: string;
             whiteSpace: "nowrap",
           }}
         >
-          {copied ? "Copied!" : "Copy"}
+          {copied ? t("Copied!") : t("Copy")}
         </button>
       </div>
     </div>
@@ -1052,25 +1056,24 @@ function CredentialRow({ label, value, copyId }: { label: string; value: string;
 }
 
 function CredentialsDisplay({ user, onDone }: { user: SafeUser; onDone: () => void }) {
+  const t = useT();
   return (
     <div>
-      <h3 style={{ ...titleStyle, fontSize: "18px", color: "#034852" }}>User Provisioned Successfully</h3>
+      <h3 style={{ ...titleStyle, fontSize: "18px", color: "#034852" }}>{t("User Provisioned Successfully")}</h3>
       <p style={{ marginTop: "10px", fontSize: "14px", color: "rgba(3,72,82,0.75)", lineHeight: 1.6 }}>
-        A temporary password was generated for this user.{" "}
-        <strong style={{ color: "#034852" }}>Share these credentials securely.</strong>{" "}
-        The user will be required to change the password on first login.
+        {t.rich("A temporary password was generated for this user. {share} The user will be required to change the password on first login.", { share: <strong style={{ color: "#034852" }}>{t("Share these credentials securely.")}</strong> })}
       </p>
       <div style={{ marginTop: "20px", background: "rgba(3,72,82,0.03)", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "14px", padding: "20px" }}>
-        <CredentialRow label="Name" value={user.name} copyId="cred-name" />
+        <CredentialRow label={t("Name")} value={user.name} copyId="cred-name" />
         {user.roll_number && (
-          <CredentialRow label="Roll Number" value={user.roll_number} copyId="cred-roll" />
+          <CredentialRow label={t("Roll Number")} value={user.roll_number} copyId="cred-roll" />
         )}
         {user.email && (
-          <CredentialRow label="Email" value={user.email} copyId="cred-email" />
+          <CredentialRow label={t("Email")} value={user.email} copyId="cred-email" />
         )}
-        <CredentialRow label="Temporary Password" value={user.tempPassword!} copyId="cred-password" />
+        <CredentialRow label={t("Temporary Password")} value={user.tempPassword!} copyId="cred-password" />
       </div>
-      <button onClick={onDone} style={{ ...primaryButton, width: "100%", marginTop: "24px" }}>Done</button>
+      <button onClick={onDone} style={{ ...primaryButton, width: "100%", marginTop: "24px" }}>{t("Done")}</button>
     </div>
   );
 }
@@ -1086,6 +1089,7 @@ function AssignCourseModal({
   assignedBy: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [courses, setCourses] = useState<Course[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(true);
@@ -1132,7 +1136,7 @@ function AssignCourseModal({
       if (status === 409) {
         setIsAlreadyEnrolled(true);
       } else {
-        setError(err instanceof Error ? err.message : "Failed to assign course.");
+        setError(err instanceof Error ? err.message : msg("Failed to assign course."));
       }
     } finally {
       setSubmitting(false);
@@ -1170,12 +1174,12 @@ function AssignCourseModal({
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px" }}>
           <div>
-            <p style={labelStyle}>Assign Course</p>
+            <p style={labelStyle}>{t("Assign Course")}</p>
             <h3 style={{ ...titleStyle, fontSize: "18px", margin: "4px 0 2px" }}>
               {student.name}
             </h3>
             <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: 0 }}>
-              {student.programme_type ?? "No programme"} · {student.email ?? student.roll_number ?? "—"}
+              {student.programme_type ?? t("No programme")} · {student.email ?? student.roll_number ?? "—"}
             </p>
           </div>
           <button onClick={onClose} style={closeBtnStyle}>✕</button>
@@ -1189,10 +1193,10 @@ function AssignCourseModal({
             }}>
               <p style={{ fontSize: "28px", margin: "0 0 8px" }}>✅</p>
               <p style={{ fontFamily: "var(--font-heading)", fontWeight: 700, color: "#034852", fontSize: "16px", margin: 0 }}>
-                Course assigned successfully
+                {t("Course assigned successfully")}
               </p>
             </div>
-            <button onClick={onClose} style={{ ...primaryButton, width: "100%" }}>Done</button>
+            <button onClick={onClose} style={{ ...primaryButton, width: "100%" }}>{t("Done")}</button>
           </div>
         ) : (
           <>
@@ -1200,11 +1204,11 @@ function AssignCourseModal({
             {!coursesLoading && (
               <div style={{ marginBottom: "12px" }}>
                 <p style={{ ...labelStyle, fontSize: "10px", marginBottom: "6px" }}>
-                  Already enrolled ({enrolledCourses.length})
+                  {t("Already enrolled ({count})", { count: enrolledCourses.length })}
                 </p>
                 {enrolledCourses.length === 0 ? (
                   <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: 0 }}>
-                    Not enrolled in any course yet.
+                    {t("Not enrolled in any course yet.")}
                   </p>
                 ) : (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
@@ -1228,8 +1232,8 @@ function AssignCourseModal({
             {/* Search */}
             <input
               type="text"
-              aria-label="Search courses"
-              placeholder="Search courses…"
+              aria-label={t("Search courses")}
+              placeholder={t("Search courses…")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ ...inputStyle, marginBottom: "12px" }}
@@ -1243,11 +1247,11 @@ function AssignCourseModal({
             }}>
               {coursesLoading ? (
                 <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-                  Loading courses…
+                  {t("Loading courses…")}
                 </p>
               ) : filtered.length === 0 ? (
                 <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-                  {search ? "No courses match your search." : "No active courses available."}
+                  {search ? t("No courses match your search.") : t("No active courses available.")}
                 </p>
               ) : (
                 filtered.map((course) => {
@@ -1274,7 +1278,7 @@ function AssignCourseModal({
                           {course.title}
                         </p>
                         <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                          {course.programme_type} · {course.lesson_count} lesson{course.lesson_count !== 1 ? "s" : ""}
+                          {course.programme_type} · {t.n(course.lesson_count, "{count} lesson", "{count} lessons")}
                         </p>
                       </div>
                       {enrolled ? (
@@ -1282,7 +1286,7 @@ function AssignCourseModal({
                           fontSize: "10px", fontWeight: 700, padding: "3px 8px", borderRadius: "100px",
                           background: "rgba(10,190,98,0.1)", color: "#0a944e", whiteSpace: "nowrap",
                         }}>
-                          Enrolled
+                          {t("Enrolled")}
                         </span>
                       ) : active ? (
                         <span style={{ fontSize: "16px", color: "#0abe62" }}>✓</span>
@@ -1301,25 +1305,25 @@ function AssignCourseModal({
               }}>
                 <span style={{ fontSize: "15px", flexShrink: 0 }}>⚠️</span>
                 <p style={{ fontSize: "13px", color: "#7a5f00", fontWeight: 600, margin: 0 }}>
-                  This student is already enrolled in that course.
+                  {t("This student is already enrolled in that course.")}
                 </p>
               </div>
             )}
 
             {error && (
-              <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>
+              <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>
             )}
 
             <div style={{ display: "flex", gap: "10px" }}>
               <button onClick={onClose} style={{ ...primaryButton, flex: 1, background: "rgba(3,72,82,0.07)", color: "#034852", boxShadow: "none" }}>
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 onClick={() => void handleAssign()}
                 disabled={!selectedCourseId || submitting}
                 style={{ ...primaryButton, flex: 2, opacity: (!selectedCourseId || submitting) ? 0.5 : 1 }}
               >
-                {submitting ? "Assigning…" : "Confirm Assignment"}
+                {submitting ? t("Assigning…") : t("Confirm Assignment")}
               </button>
             </div>
           </>
@@ -1339,6 +1343,7 @@ function AssignBundleModal({
   student: SafeUser;
   onClose: () => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [enrolledBundles, setEnrolledBundles] = useState<Bundle[]>([]);
@@ -1373,14 +1378,14 @@ function AssignBundleModal({
     try {
       const result = await enrolStudentInBundle(selectedBundleId, student.id);
       invalidate('bundles', 'enrolment');
-      setSuccessMsg(`Enrolled in bundle (${result.courses_enrolled} course${result.courses_enrolled !== 1 ? "s" : ""} assigned).`);
+      setSuccessMsg(t.n(result.courses_enrolled, "Enrolled in bundle ({count} course assigned).", "Enrolled in bundle ({count} courses assigned)."));
       setSuccess(true);
     } catch (err) {
       const status = err instanceof Error && "status" in err ? (err as { status: number }).status : 0;
       if (status === 409) {
-        setError("Student is already enrolled in this bundle.");
+        setError(msg("Student is already enrolled in this bundle."));
       } else {
-        setError(err instanceof Error ? err.message : "Failed to assign bundle.");
+        setError(err instanceof Error ? err.message : msg("Failed to assign bundle."));
       }
     } finally {
       setSubmitting(false);
@@ -1406,10 +1411,10 @@ function AssignBundleModal({
           {/* Header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px" }}>
             <div>
-              <p style={labelStyle}>Assign Bundle</p>
+              <p style={labelStyle}>{t("Assign Bundle")}</p>
               <h3 style={{ ...titleStyle, fontSize: "18px", margin: "4px 0 2px" }}>{student.name}</h3>
               <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: 0 }}>
-                {student.programme_type ?? "No programme"} · {student.email ?? student.roll_number ?? "—"}
+                {student.programme_type ?? t("No programme")} · {student.email ?? student.roll_number ?? "—"}
               </p>
             </div>
             <button onClick={onClose} style={closeBtnStyle}>✕</button>
@@ -1423,18 +1428,18 @@ function AssignBundleModal({
               }}>
                 <p style={{ fontSize: "28px", margin: "0 0 8px" }}>✅</p>
                 <p style={{ fontFamily: "var(--font-heading)", fontWeight: 700, color: "#034852", fontSize: "16px", margin: 0 }}>
-                  Bundle assigned successfully
+                  {t("Bundle assigned successfully")}
                 </p>
                 <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)", margin: "6px 0 0" }}>{successMsg}</p>
               </div>
-              <button onClick={onClose} style={{ ...primaryButton, width: "100%" }}>Done</button>
+              <button onClick={onClose} style={{ ...primaryButton, width: "100%" }}>{t("Done")}</button>
             </div>
           ) : (
             <>
               {/* Currently enrolled bundles */}
               {enrolledBundles.length > 0 && (
                 <div style={{ marginBottom: "16px" }}>
-                  <p style={{ ...labelStyle, marginBottom: "8px" }}>Currently enrolled bundles</p>
+                  <p style={{ ...labelStyle, marginBottom: "8px" }}>{t("Currently enrolled bundles")}</p>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     {enrolledBundles.map((b) => (
                       <div key={b.id} style={{
@@ -1445,10 +1450,10 @@ function AssignBundleModal({
                         <div>
                           <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#034852" }}>{b.name}</p>
                           <p style={{ margin: "1px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                            {b.course_count} course{b.course_count !== 1 ? "s" : ""}
+                            {t.n(b.course_count, "{count} course", "{count} courses")}
                           </p>
                         </div>
-                        <span style={{ fontSize: "13px", color: "#0abe62", fontWeight: 700 }}>✓ Enrolled</span>
+                        <span style={{ fontSize: "13px", color: "#0abe62", fontWeight: 700 }}>{t("✓ Enrolled")}</span>
                       </div>
                     ))}
                   </div>
@@ -1460,8 +1465,8 @@ function AssignBundleModal({
               <input
                 type="text"
                 autoFocus={enrolledBundles.length === 0}
-                aria-label="Search bundles"
-                placeholder="Search bundles…"
+                aria-label={t("Search bundles")}
+                placeholder={t("Search bundles…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 style={{ ...inputStyle, marginBottom: "12px" }}
@@ -1470,10 +1475,10 @@ function AssignBundleModal({
               {/* Bundle list */}
               <div style={{ maxHeight: "240px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "14px", marginBottom: "16px" }}>
                 {bundlesLoading ? (
-                  <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading bundles…</p>
+                  <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading bundles…")}</p>
                 ) : filtered.length === 0 ? (
                   <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-                    {search ? "No bundles match your search." : "No bundles available to assign."}
+                    {search ? t("No bundles match your search.") : t("No bundles available to assign.")}
                   </p>
                 ) : (
                   filtered.map((bundle) => {
@@ -1493,7 +1498,7 @@ function AssignBundleModal({
                         <div>
                           <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#034852" }}>{bundle.name}</p>
                           <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                            {bundle.course_count} course{bundle.course_count !== 1 ? "s" : ""} · {bundle.student_count} student{bundle.student_count !== 1 ? "s" : ""}
+                            {t.n(bundle.course_count, "{count} course", "{count} courses")} · {t.n(bundle.student_count, "{count} student", "{count} students")}
                           </p>
                         </div>
                         {active && <span style={{ fontSize: "16px", color: "#0abe62" }}>✓</span>}
@@ -1504,19 +1509,19 @@ function AssignBundleModal({
               </div>
 
               {error && (
-                <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>
+                <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>
               )}
 
               <div style={{ display: "flex", gap: "10px" }}>
                 <button onClick={onClose} style={{ ...primaryButton, flex: 1, background: "rgba(3,72,82,0.07)", color: "#034852", boxShadow: "none" }}>
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={() => void handleAssign()}
                   disabled={!selectedBundleId || submitting}
                   style={{ ...primaryButton, flex: 2, opacity: (!selectedBundleId || submitting) ? 0.5 : 1 }}
                 >
-                  {submitting ? "Assigning…" : "Confirm Assignment"}
+                  {submitting ? t("Assigning…") : t("Confirm Assignment")}
                 </button>
               </div>
             </>
@@ -1535,6 +1540,7 @@ function BulkAssignPanel({
 }: {
   onClose: () => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const isMobile = useIsMobile(640);
   // Filters
@@ -1574,8 +1580,8 @@ function BulkAssignPanel({
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   async function handleSearch() {
@@ -1596,7 +1602,7 @@ function BulkAssignPanel({
       setOmitted(page.has_more ? page.total - page.items.length : 0);
       setHasSearched(true);
     } catch (e) {
-      setSearchErr(e instanceof Error ? e.message : "Search failed.");
+      setSearchErr(e instanceof Error ? e.message : msg("Search failed."));
     } finally {
       setSearching(false);
     }
@@ -1650,11 +1656,17 @@ function BulkAssignPanel({
       const nC = selectedCourseIds.size;
       const nB = selectedBundleIds.size;
       const nS = selectedIds.size;
-      const parts: string[] = [];
-      if (nC > 0) parts.push(`${nC} course${nC !== 1 ? "s" : ""}`);
-      if (nB > 0) parts.push(`${nB} bundle${nB !== 1 ? "s" : ""}`);
+      const coursesText = t.n(nC, "{count} course", "{count} courses");
+      const bundlesText = t.n(nB, "{count} bundle", "{count} bundles");
+      const items = nC > 0 && nB > 0
+        ? t("{courses} and {bundles}", { courses: coursesText, bundles: bundlesText })
+        : nC > 0 ? coursesText : bundlesText;
       setToast({
-        msg: `Done. Assigned ${parts.join(" and ")} to ${nS} student${nS !== 1 ? "s" : ""}. ${result.skipped} already enrolled, skipped.`,
+        msg: t("Done. Assigned {items} to {students}. {skipped} already enrolled, skipped.", {
+          items,
+          students: t.n(nS, "{count} student", "{count} students"),
+          skipped: result.skipped,
+        }),
         ok: true,
       });
       setSelectedIds(new Set());
@@ -1662,7 +1674,7 @@ function BulkAssignPanel({
       setSelectedBundleIds(new Set());
     } catch (e) {
       setShowConfirm(false);
-      setToast({ msg: e instanceof Error ? e.message : "Assignment failed.", ok: false });
+      setToast({ msg: t(e instanceof Error ? e.message : "Assignment failed."), ok: false });
     } finally {
       setAssigning(false);
     }
@@ -1678,9 +1690,9 @@ function BulkAssignPanel({
   const canAssign        = selectedCount > 0 && (selectedCourseIds.size > 0 || selectedBundleIds.size > 0);
   const selectionSummary = (() => {
     const parts: string[] = [];
-    if (selectedCourseIds.size > 0) parts.push(`${selectedCourseIds.size} course${selectedCourseIds.size !== 1 ? "s" : ""}`);
-    if (selectedBundleIds.size > 0) parts.push(`${selectedBundleIds.size} bundle${selectedBundleIds.size !== 1 ? "s" : ""}`);
-    return parts.length > 0 ? parts.join(", ") + " selected" : null;
+    if (selectedCourseIds.size > 0) parts.push(t.n(selectedCourseIds.size, "{count} course", "{count} courses"));
+    if (selectedBundleIds.size > 0) parts.push(t.n(selectedBundleIds.size, "{count} bundle", "{count} bundles"));
+    return parts.length > 0 ? t("{items} selected", { items: parts.join(", ") }) : null;
   })();
 
   return (
@@ -1702,39 +1714,39 @@ function BulkAssignPanel({
 
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <p style={labelStyle}>Bulk Assign — Filter Students &amp; Assign</p>
+        <p style={labelStyle}>{t("Bulk Assign — Filter Students & Assign")}</p>
         <button onClick={onClose} style={closeBtnStyle}>✕</button>
       </div>
 
       {/* ── Filter bar ─────────────────────────────────────── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "10px", marginBottom: "14px" }}>
         <div style={{ gridColumn: "span 2" }}>
-          <label style={formLabelStyle}>State &amp; {ZONE}</label>
+          <label style={formLabelStyle}>{t("State & {zone}", { zone: t(ZONE) })}</label>
           <StateDistrictPicker
             state={filterState}
             district={filterDistrict}
             onStateChange={setFilterState}
             onDistrictChange={setFilterDistrict}
-            blankStateLabel="All States"
+            blankStateLabel={t("All States")}
             inputStyle={inputStyle}
           />
         </div>
         <div>
-          <label htmlFor="filter-school" style={formLabelStyle}>School</label>
-          <input id="filter-school" type="text" placeholder="School name" value={filterSchool} onChange={(e) => setFilterSchool(e.target.value)} style={inputStyle} onKeyDown={(e) => e.key === "Enter" && void handleSearch()} />
+          <label htmlFor="filter-school" style={formLabelStyle}>{t("School")}</label>
+          <input id="filter-school" type="text" placeholder={t("School name")} value={filterSchool} onChange={(e) => setFilterSchool(e.target.value)} style={inputStyle} onKeyDown={(e) => e.key === "Enter" && void handleSearch()} />
         </div>
         <div>
-          <label style={formLabelStyle}>Programme</label>
+          <label style={formLabelStyle}>{t("Programme")}</label>
           <select value={filterProg} onChange={(e) => setFilterProg(e.target.value)} style={inputStyle}>
-            <option value="">All</option>
+            <option value="">{t("All")}</option>
             {PROGRAMME_KINDS.map((k) => (
               <option key={k.value} value={k.value}>{k.label}</option>
             ))}
           </select>
         </div>
         <div>
-          <label htmlFor="filter-search" style={formLabelStyle}>Search</label>
-          <input id="filter-search" type="text" placeholder="Name or roll number" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} style={inputStyle} onKeyDown={(e) => e.key === "Enter" && void handleSearch()} />
+          <label htmlFor="filter-search" style={formLabelStyle}>{t("Search")}</label>
+          <input id="filter-search" type="text" placeholder={t("Name or roll number")} value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} style={inputStyle} onKeyDown={(e) => e.key === "Enter" && void handleSearch()} />
         </div>
       </div>
 
@@ -1743,12 +1755,12 @@ function BulkAssignPanel({
         disabled={searching}
         style={{ ...primaryButton, fontSize: "13px", padding: "10px 22px", opacity: searching ? 0.7 : 1, cursor: searching ? "not-allowed" : "pointer" }}
       >
-        {searching ? "Searching…" : "Search Students"}
+        {searching ? t("Searching…") : t("Search Students")}
       </button>
 
       {/* ── Search error ────────────────────────────────────── */}
       {searchErr && (
-        <p style={{ marginTop: "12px", fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{searchErr}</p>
+        <p style={{ marginTop: "12px", fontSize: "13px", color: "#e53e3e", fontWeight: 600 }}>{t(searchErr)}</p>
       )}
 
       {/* ── Results table ────────────────────────────────────── */}
@@ -1764,12 +1776,12 @@ function BulkAssignPanel({
                 style={{ accentColor: "#0abe62", width: "15px", height: "15px" }}
               />
               <span style={{ fontSize: "13px", fontWeight: 700, color: "#034852" }}>
-                {students.length === 0 ? "No students found" : `${selectedCount} of ${students.length} selected`}
+                {students.length === 0 ? t("No students found") : t("{selected} of {total} selected", { selected: selectedCount, total: students.length })}
               </span>
             </label>
             {omitted > 0 && (
               <span style={{ fontSize: "12px", fontWeight: 700, color: "#9b2c2c" }}>
-                {omitted} more match but were not loaded — narrow the filters.
+                {t("{count} more match but were not loaded — narrow the filters.", { count: omitted })}
               </span>
             )}
           </div>
@@ -1782,7 +1794,7 @@ function BulkAssignPanel({
                     <tr style={{ background: "rgba(3,72,82,0.05)", borderBottom: "1px solid rgba(3,72,82,0.08)" }}>
                       <th style={{ ...thStyle, width: "40px" }}></th>
                       {["Name", "Roll Number", "Programme", "State", ZONE, "School"].map((h) => (
-                        <th key={h} style={thStyle}>{h}</th>
+                        <th key={h} style={thStyle}>{t(h)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -1803,7 +1815,7 @@ function BulkAssignPanel({
                             <input
                               type="checkbox"
                               checked={checked}
-                              aria-label={`Select ${s.name}`}
+                              aria-label={t("Select {name}", { name: s.name })}
                               onChange={() => toggleStudent(s.id)}
                               onClick={(e) => e.stopPropagation()}
                               style={{ accentColor: "#0abe62", width: "14px", height: "14px" }}
@@ -1836,21 +1848,21 @@ function BulkAssignPanel({
       {selectedCount > 0 && (
         <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid rgba(3,72,82,0.08)" }}>
           <p style={{ ...labelStyle, marginBottom: "16px" }}>
-            Assign to {selectedCount} student{selectedCount !== 1 ? "s" : ""}
+            {t.n(selectedCount, "Assign to {count} student", "Assign to {count} students")}
           </p>
 
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "16px" }}>
 
             {/* Courses column */}
             <div>
-              <p style={{ ...formLabelStyle, marginBottom: "6px" }}>Courses</p>
-              <input type="text" aria-label="Search courses" placeholder="Search courses…" value={courseSearch}
+              <p style={{ ...formLabelStyle, marginBottom: "6px" }}>{t("Courses")}</p>
+              <input type="text" aria-label={t("Search courses")} placeholder={t("Search courses…")} value={courseSearch}
                 onChange={(e) => setCourseSearch(e.target.value)}
                 style={{ ...inputStyle, marginBottom: "6px" }} />
               <div style={{ maxHeight: "180px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "10px" }}>
                 {filteredCourses.length === 0 ? (
                   <p style={{ padding: "12px", margin: 0, color: "rgba(3,72,82,0.45)", fontSize: "12px" }}>
-                    {courseSearch ? "No matches." : "No active courses."}
+                    {courseSearch ? t("No matches.") : t("No active courses.")}
                   </p>
                 ) : filteredCourses.map((c) => {
                   const checked = selectedCourseIds.has(c.id);
@@ -1865,7 +1877,7 @@ function BulkAssignPanel({
                         style={{ accentColor: "#0abe62", width: "13px", height: "13px", flexShrink: 0 }} />
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ fontWeight: 600, color: "#034852", fontSize: "12px", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.title}</span>
-                        <span style={{ fontSize: "10px", color: "rgba(3,72,82,0.5)" }}>{c.programme_type} · {c.lesson_count} lesson{c.lesson_count !== 1 ? "s" : ""}</span>
+                        <span style={{ fontSize: "10px", color: "rgba(3,72,82,0.5)" }}>{c.programme_type} · {t.n(c.lesson_count, "{count} lesson", "{count} lessons")}</span>
                       </span>
                     </label>
                   );
@@ -1885,14 +1897,14 @@ function BulkAssignPanel({
 
             {/* Bundles column */}
             <div>
-              <p style={{ ...formLabelStyle, marginBottom: "6px" }}>Bundles</p>
-              <input type="text" aria-label="Search bundles" placeholder="Search bundles…" value={bundleSearch}
+              <p style={{ ...formLabelStyle, marginBottom: "6px" }}>{t("Bundles")}</p>
+              <input type="text" aria-label={t("Search bundles")} placeholder={t("Search bundles…")} value={bundleSearch}
                 onChange={(e) => setBundleSearch(e.target.value)}
                 style={{ ...inputStyle, marginBottom: "6px" }} />
               <div style={{ maxHeight: "180px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "10px" }}>
                 {filteredBundles.length === 0 ? (
                   <p style={{ padding: "12px", margin: 0, color: "rgba(3,72,82,0.45)", fontSize: "12px" }}>
-                    {bundleSearch ? "No matches." : "No bundles available."}
+                    {bundleSearch ? t("No matches.") : t("No bundles available.")}
                   </p>
                 ) : filteredBundles.map((b) => {
                   const checked = selectedBundleIds.has(b.id);
@@ -1907,7 +1919,7 @@ function BulkAssignPanel({
                         style={{ accentColor: "#0abe62", width: "13px", height: "13px", flexShrink: 0 }} />
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ fontWeight: 600, color: "#034852", fontSize: "12px", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
-                        <span style={{ fontSize: "10px", color: "rgba(3,72,82,0.5)" }}>{b.course_count} course{b.course_count !== 1 ? "s" : ""}</span>
+                        <span style={{ fontSize: "10px", color: "rgba(3,72,82,0.5)" }}>{t.n(b.course_count, "{count} course", "{count} courses")}</span>
                       </span>
                     </label>
                   );
@@ -1932,7 +1944,7 @@ function BulkAssignPanel({
             )}
             <button onClick={() => setShowConfirm(true)} disabled={!canAssign}
               style={{ ...primaryButton, opacity: canAssign ? 1 : 0.45, cursor: canAssign ? "pointer" : "not-allowed" }}>
-              Assign →
+              {t("Assign →")}
             </button>
           </div>
         </div>
@@ -1945,9 +1957,9 @@ function BulkAssignPanel({
             style={{ position: "fixed", inset: 0, background: "rgba(3,72,82,0.3)", backdropFilter: "blur(4px)", zIndex: 50 }} />
           <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: "min(480px,92vw)", zIndex: 51 }}>
             <div style={{ background: "#fff", borderRadius: "20px", padding: "32px", boxShadow: "0 8px 24px rgba(0,0,0,0.14)" }}>
-              <p style={labelStyle}>Confirm Assignment</p>
+              <p style={labelStyle}>{t("Confirm Assignment")}</p>
               <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "rgba(3,72,82,0.7)", margin: "12px 0 6px" }}>
-                You are about to assign:
+                {t("You are about to assign:")}
               </p>
               {selectedCourses.length > 0 && (
                 <ul style={{ margin: "0 0 6px", paddingLeft: "18px", fontFamily: "var(--font-body)", fontSize: "13px", color: "#034852" }}>
@@ -1956,20 +1968,20 @@ function BulkAssignPanel({
               )}
               {selectedBundles.length > 0 && (
                 <ul style={{ margin: "0 0 10px", paddingLeft: "18px", fontFamily: "var(--font-body)", fontSize: "13px", color: "#034852" }}>
-                  {selectedBundles.map((b) => <li key={b.id}><span style={{ fontWeight: 600 }}>{b.name}</span> <span style={{ color: "rgba(3,72,82,0.45)", fontWeight: 400 }}>(bundle)</span></li>)}
+                  {selectedBundles.map((b) => <li key={b.id}><span style={{ fontWeight: 600 }}>{b.name}</span> <span style={{ color: "rgba(3,72,82,0.45)", fontWeight: 400 }}>{t("(bundle)")}</span></li>)}
                 </ul>
               )}
               <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "rgba(3,72,82,0.7)", margin: "0 0 20px" }}>
-                to <strong style={{ color: "#034852" }}>{selectedCount} student{selectedCount !== 1 ? "s" : ""}</strong>. Already enrolled will be skipped. Continue?
+                {t.rich("to {students}. Already enrolled will be skipped. Continue?", { students: <strong style={{ color: "#034852" }}>{t.n(selectedCount, "{count} student", "{count} students")}</strong> })}
               </p>
               <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
                 <button onClick={() => !assigning && setShowConfirm(false)} disabled={assigning}
                   style={{ padding: "10px 18px", borderRadius: "10px", border: "1.5px solid rgba(3,72,82,0.2)", background: "transparent", color: "#034852", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "13px", cursor: assigning ? "not-allowed" : "pointer", opacity: assigning ? 0.5 : 1 }}>
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button onClick={() => void handleAssign()} disabled={assigning}
                   style={{ ...primaryButton, opacity: assigning ? 0.7 : 1, cursor: assigning ? "not-allowed" : "pointer" }}>
-                  {assigning ? "Assigning…" : "Confirm"}
+                  {assigning ? t("Assigning…") : t("Confirm")}
                 </button>
               </div>
             </div>
@@ -1990,20 +2002,20 @@ const canonicalCsvHeader = (h: string): string =>
 
 // Human-readable labels for CSV column names
 const CSV_FIELD_LABELS: Record<string, string> = {
-  name:           "Full Name",
-  email:          "Email",
-  role:           "Role",
-  programme_type: "Programme Type",
-  programme_id: "Programme ID",
-  batch_id: "Initial Batch ID",
-  fellow_id: "Batch Responsible Staff ID",
-  state:          "State",
+  name:           msg("Full Name"),
+  email:          msg("Email"),
+  role:           msg("Role"),
+  programme_type: msg("Programme Type"),
+  programme_id: msg("Programme ID"),
+  batch_id: msg("Initial Batch ID"),
+  fellow_id: msg("Batch Responsible Staff ID"),
+  state:          msg("State"),
   district:       ZONE,
-  school_name:    "School",
-  school_code:    "School Code",
-  roll_number:    "Roll Number",
-  phone:          "Phone",
-  password:       "Password",
+  school_name:    msg("School"),
+  school_code:    msg("School Code"),
+  roll_number:    msg("Roll Number"),
+  phone:          msg("Phone"),
+  password:       msg("Password"),
 };
 
 const ROLE_OPTIONS = [
@@ -2021,22 +2033,22 @@ function getMissingFields(row: Record<string, string>): string[] {
   const missing: string[] = [];
 
   // Base — required for every role
-  if (!row.name?.trim())             missing.push("Full Name");
-  if (!isUgStu && !row.email?.trim()) missing.push("Email");
-  if (!row.role?.trim())             missing.push("Role");
+  if (!row.name?.trim())             missing.push(msg("Full Name"));
+  if (!isUgStu && !row.email?.trim()) missing.push(msg("Email"));
+  if (!row.role?.trim())             missing.push(msg("Role"));
 
   // Role-specific extras
   if (role === "STUDENT") {
-    if (!row.programme_type?.trim()) missing.push("Programme Type");
-    if (!row.state?.trim())          missing.push("State");
-    if (!row.school_name?.trim())    missing.push("School");
+    if (!row.programme_type?.trim()) missing.push(msg("Programme Type"));
+    if (!row.state?.trim())          missing.push(msg("State"));
+    if (!row.school_name?.trim())    missing.push(msg("School"));
   } else if (role === "FELLOW") {
-    if (!row.programme_type?.trim()) missing.push("Programme Type");
-    if (!row.state?.trim())          missing.push("State");
+    if (!row.programme_type?.trim()) missing.push(msg("Programme Type"));
+    if (!row.state?.trim())          missing.push(msg("State"));
     if (!row.district?.trim())       missing.push(ZONE);
-    if (!row.school_name?.trim())    missing.push("School");
+    if (!row.school_name?.trim())    missing.push(msg("School"));
   } else if (role === "PROGRAM_MANAGER" || role === "ZONAL_MANAGER") {
-    if (!row.state?.trim())          missing.push("State");
+    if (!row.state?.trim())          missing.push(msg("State"));
   }
 
   return missing;
@@ -2088,6 +2100,7 @@ function csvEscape(val: string): string {
 }
 
 function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const isMobile = useIsMobile(640);
   const [destination, setDestination] = useState<StudentDestination>({});
@@ -2135,7 +2148,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
           transform: (v) => (typeof v === "string" ? v.trim() : String(v ?? "")),
         });
         if (parsed.errors?.length) {
-          setParseError(parsed.errors[0].message || "Invalid CSV format.");
+          setParseError(parsed.errors[0].message || msg("Invalid CSV format."));
           return;
         }
         // The geo column reads "Zone" on screen but the backend importer still
@@ -2146,20 +2159,20 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
           .filter((r) => r && Object.keys(r).length > 0)
           .map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [canonicalCsvHeader(k), v])));
         if (!hdrs.length) {
-          setParseError("Could not detect CSV headers. Please use the downloaded template.");
+          setParseError(msg("Could not detect CSV headers. Please use the downloaded template."));
           return;
         }
         if (rows.length > CSV_ROW_CAP) {
-          setParseError(`This file has more than ${CSV_ROW_CAP} rows. Split it into files of ${CSV_ROW_CAP} rows or fewer and upload each one.`);
+          setParseError(msg("This file has more than {max} rows. Split it into files of {max} rows or fewer and upload each one."));
           return;
         }
         setCsvHeaders(hdrs);
         setEditableRows(rows);
       } catch {
-        setParseError("Failed to parse CSV. Please use the downloaded template.");
+        setParseError(msg("Failed to parse CSV. Please use the downloaded template."));
       }
     };
-    reader.onerror = () => { if (!cancelled) setParseError("Could not read the file."); };
+    reader.onerror = () => { if (!cancelled) setParseError(msg("Could not read the file.")); };
     reader.readAsText(file);
     return () => { cancelled = true; };
   }, [file]);
@@ -2247,7 +2260,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
   return (
     <div style={{ ...glassCard, padding: isMobile ? "20px" : 32, textAlign: "left", marginBottom: "24px", animation: "floatIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards", opacity: 0, transform: "translateY(12px)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <p style={labelStyle}>Bulk Upload Users</p>
+        <p style={labelStyle}>{t("Bulk Upload Users")}</p>
         <button onClick={onClose} style={closeBtnStyle}>✕</button>
       </div>
 
@@ -2258,29 +2271,29 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
         id="download-template-btn"
         style={{ ...primaryButton, display: "inline-flex", alignItems: "center", gap: "6px", textDecoration: "none", fontSize: "12px", padding: "10px 20px", background: "linear-gradient(135deg, #006d6c 0%, #034852 100%)" }}
       >
-        ↓ Download Template CSV
+        {t("↓ Download Template CSV")}
       </a>
 
       <div style={{ marginTop: "14px" }}>
-        <label style={formLabelStyle}>Template Type</label>
+        <label style={formLabelStyle}>{t("Template Type")}</label>
         <select id="bulk-template-role" value={templateRole} onChange={(e) => setTemplateRole(e.target.value)} style={inputStyle}>
-          <option value="COMMON">Common (all roles)</option>
-          {ALL_ROLES.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+          <option value="COMMON">{t("Common (all roles)")}</option>
+          {ALL_ROLES.map((r) => <option key={r.code} value={r.code}>{t(r.label)}</option>)}
         </select>
         <p style={{ margin: "8px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.55)", lineHeight: 1.5 }}>
-          Role templates hide irrelevant columns, but uploads can still mix roles as long as each row includes a valid <strong>role</strong>.
+          {t.rich("Role templates hide irrelevant columns, but uploads can still mix roles as long as each row includes a valid {column}.", { column: <strong>role</strong> })}
         </p>
       </div>
 
       <div style={{ marginTop: 16 }}>
-        <p style={formLabelStyle}>Default programme</p>
+        <p style={formLabelStyle}>{t("Default programme")}</p>
         <StudentCreationDestination value={destination} onChange={setDestination} optional />
-        <p style={{ fontSize: 12, color: "rgba(3,72,82,0.6)" }}>Applies to every row with no programme_id. Students join the programme (and the initial batch, if chosen); staff are added as programme members. Each row may supply its own programme_id. With one available programme, the server can select it automatically for students.</p>
+        <p style={{ fontSize: 12, color: "rgba(3,72,82,0.6)" }}>{t("Applies to every row with no programme_id. Students join the programme (and the initial batch, if chosen); staff are added as programme members. Each row may supply its own programme_id. With one available programme, the server can select it automatically for students.")}</p>
       </div>
 
       {/* File input */}
       <div style={{ marginTop: "20px" }}>
-        <label htmlFor="bulk-csv-input" style={formLabelStyle}>Upload CSV File</label>
+        <label htmlFor="bulk-csv-input" style={formLabelStyle}>{t("Upload CSV File")}</label>
         <input
           id="bulk-csv-input"
           type="file"
@@ -2293,14 +2306,14 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
       {/* Parse error */}
       {parseError && (
         <div style={{ marginTop: "12px", padding: "10px 14px", borderRadius: "10px", background: "rgba(229,62,62,0.06)", border: "1px solid rgba(229,62,62,0.2)", fontSize: "12px", fontWeight: 600, color: "#c53030" }}>
-          {parseError}
+          {t(parseError, { max: CSV_ROW_CAP })}
         </div>
       )}
 
       {/* ── Editable preview ─────────────────────────────── */}
       {hasData && (
         <div style={{ marginTop: "20px" }}>
-          <p style={formLabelStyle}>Preview &amp; Edit</p>
+          <p style={formLabelStyle}>{t("Preview & Edit")}</p>
 
           {/* Summary bar */}
           <div style={{
@@ -2310,11 +2323,11 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
             border: `1px solid ${errorCount > 0 ? "rgba(229,62,62,0.2)" : "rgba(10,190,98,0.2)"}`,
           }}>
             <span style={{ fontSize: "13px", fontWeight: 700, color: "#0abe62" }}>
-              ✓ {readyCount} row{readyCount !== 1 ? "s" : ""} ready
+              {t.n(readyCount, "✓ {count} row ready", "✓ {count} rows ready")}
             </span>
             {errorCount > 0 && (
               <span style={{ fontSize: "13px", fontWeight: 700, color: "#e53e3e" }}>
-                ✗ {errorCount} row{errorCount !== 1 ? "s" : ""} have errors
+                {t.n(errorCount, "✗ {count} row have errors", "✗ {count} rows have errors")}
               </span>
             )}
             <div style={{ marginLeft: "auto", display: "flex", gap: "8px", alignItems: "center" }}>
@@ -2326,10 +2339,10 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                     disabled={uploading || readyCount === 0}
                     style={{ ...primaryButton, padding: "8px 16px", fontSize: "12px", opacity: uploading || readyCount === 0 ? 0.5 : 1, cursor: uploading || readyCount === 0 ? "not-allowed" : "pointer" }}
                   >
-                    {uploading ? "Uploading…" : `Import Ready Rows (${readyCount})`}
+                    {uploading ? t("Uploading…") : t("Import Ready Rows ({count})", { count: readyCount })}
                   </button>
                   <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)", whiteSpace: "nowrap" }}>
-                    Fix all errors to import all
+                    {t("Fix all errors to import all")}
                   </span>
                 </>
               ) : (
@@ -2339,7 +2352,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                   disabled={uploading}
                   style={{ ...primaryButton, padding: "8px 16px", fontSize: "12px", opacity: uploading ? 0.5 : 1, cursor: uploading ? "not-allowed" : "pointer" }}
                 >
-                  {uploading ? "Uploading…" : `Import All (${editableRows.length})`}
+                  {uploading ? t("Uploading…") : t("Import All ({count})", { count: editableRows.length })}
                 </button>
               )}
             </div>
@@ -2354,12 +2367,12 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                   <th style={{ padding: "9px 10px", width: "32px", borderBottom: "1px solid rgba(3,72,82,0.08)" }} />
                   {csvHeaders.map((h) => (
                     <th key={h} style={{ padding: "9px 10px", borderBottom: "1px solid rgba(3,72,82,0.08)", color: "rgba(3,72,82,0.7)", textTransform: "uppercase", letterSpacing: "0.06em", fontSize: "10px", whiteSpace: "nowrap", fontWeight: 700 }}>
-                      {CSV_FIELD_LABELS[h] ?? h}
+                      {CSV_FIELD_LABELS[h] ? t(CSV_FIELD_LABELS[h]) : h}
                     </th>
                   ))}
                   {/* Errors */}
                   <th style={{ padding: "9px 10px", borderBottom: "1px solid rgba(3,72,82,0.08)", color: "rgba(3,72,82,0.5)", fontSize: "10px", whiteSpace: "nowrap", minWidth: "120px" }}>
-                    ERRORS
+                    {t("ERRORS")}
                   </th>
                 </tr>
                 {/* Bulk-set row */}
@@ -2388,9 +2401,9 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                             }}
                             style={bulkInputStyle}
                           >
-                            <option value="">Set all…</option>
-                            <option value="__CLEAR__">— Clear all —</option>
-                            {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
+                            <option value="">{t("Set all…")}</option>
+                            <option value="__CLEAR__">{t("— Clear all —")}</option>
+                            {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{t(roleLabel(r))}</option>)}
                           </select>
                         </td>
                       );
@@ -2410,8 +2423,8 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                             }}
                             style={bulkInputStyle}
                           >
-                            <option value="">Set all…</option>
-                            <option value="__CLEAR__">— Clear all —</option>
+                            <option value="">{t("Set all…")}</option>
+                            <option value="__CLEAR__">{t("— Clear all —")}</option>
                             {PROGRAMME_KINDS.map((k) => (
                               <option key={k.value} value={k.value}>{k.label}</option>
                             ))}
@@ -2434,8 +2447,8 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                             }}
                             style={bulkInputStyle}
                           >
-                            <option value="">Set all…</option>
-                            <option value="__CLEAR__">— Clear all —</option>
+                            <option value="">{t("Set all…")}</option>
+                            <option value="__CLEAR__">{t("— Clear all —")}</option>
                             {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                           </select>
                         </td>
@@ -2456,8 +2469,8 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                             }}
                             style={bulkInputStyle}
                           >
-                            <option value="">Set all…</option>
-                            <option value="__CLEAR__">— Clear all —</option>
+                            <option value="">{t("Set all…")}</option>
+                            <option value="__CLEAR__">{t("— Clear all —")}</option>
                             {schools.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
                           </select>
                         </td>
@@ -2468,7 +2481,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                         <div style={{ display: "flex", alignItems: "center", gap: "2px" }}>
                           <input
                             type="text"
-                            placeholder="Set all…"
+                            placeholder={t("Set all…")}
                             value={bulkInputs[col] ?? ""}
                             onChange={(e) => setBulkInputs((prev) => ({ ...prev, [col]: e.target.value }))}
                             onKeyDown={(e) => {
@@ -2484,7 +2497,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                           />
                           <button
                             type="button"
-                            title="Clear column"
+                            title={t("Clear column")}
                             onClick={() => {
                               updateColumn(col, "");
                               setBulkInputs((prev) => ({ ...prev, [col]: "" }));
@@ -2506,7 +2519,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                     <tr key={rowIdx} style={{ borderBottom: "1px solid rgba(3,72,82,0.06)", background: hasError ? "rgba(229,62,62,0.02)" : "transparent" }}>
                       {/* Row status icon */}
                       <td style={{ padding: "6px 8px", textAlign: "center", verticalAlign: "middle" }}>
-                        <span title={hasError ? `Missing: ${missing.join(", ")}` : "Row is valid"} style={{ fontSize: "13px", cursor: "default" }}>
+                        <span title={hasError ? t("Missing: {fields}", { fields: missing.map((m) => t(m)).join(", ") }) : t("Row is valid")} style={{ fontSize: "13px", cursor: "default" }}>
                           {hasError ? "⚠️" : "✅"}
                         </span>
                       </td>
@@ -2520,7 +2533,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                         const isDropProg = col === "programme_type";
                         const isDropState = col === "state";
                         const isDropSchool = col === "school_name";
-                        const tooltipMsg = cellErr ? `Required for ${(row.role ?? "this role").toUpperCase() || "all roles"}` : undefined;
+                        const tooltipMsg = cellErr ? t("Required for {role}", { role: (row.role ?? t("this role")).toUpperCase() || t("all roles") }) : undefined;
 
                         const cellBase: React.CSSProperties = {
                           padding: "4px 6px",
@@ -2555,7 +2568,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                                 style={{ ...controlBase, cursor: "pointer" }}
                               >
                                 <option value="">—</option>
-                                {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
+                                {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{t(roleLabel(r))}</option>)}
                               </select>
                             ) : isDropProg ? (
                               <select
@@ -2575,7 +2588,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                                   onChange={(e) => updateCell(rowIdx, col, e.target.value)}
                                   style={{ ...controlBase, cursor: "pointer", border: cellErr ? "1.5px solid #e53e3e" : "1.5px solid #b7791f" }}
                                 >
-                                  <option value={val}>{val} (keep)</option>
+                                  <option value={val}>{t("{value} (keep)", { value: val })}</option>
                                   {geoRes.candidates.map((c) => <option key={c} value={c}>{c}</option>)}
                                 </select>
                               ) : (
@@ -2587,7 +2600,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                                   >
                                     <option value="">—</option>
                                     {STATES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                                    {val && !STATES.some(s => s.value === val) && geoRes?.status !== "corrected" && <option value={val}>{val} (invalid)</option>}
+                                    {val && !STATES.some(s => s.value === val) && geoRes?.status !== "corrected" && <option value={val}>{t("{value} (invalid)", { value: val })}</option>}
                                   </select>
                                   {geoRes && geoRes.status === "corrected" && (
                                     <span style={{ display: "block", fontSize: "10px", color: "#0abe62", fontWeight: 600 }}>{val} → {geoRes.value}</span>
@@ -2600,7 +2613,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                                 onChange={(e) => updateCell(rowIdx, col, e.target.value)}
                                 style={{ ...controlBase, cursor: "pointer", border: cellErr ? "1.5px solid #e53e3e" : "1.5px solid #b7791f" }}
                               >
-                                <option value={val}>{val} (keep)</option>
+                                <option value={val}>{t("{value} (keep)", { value: val })}</option>
                                 {geoRes.candidates.map((c) => <option key={c} value={c}>{c}</option>)}
                               </select>
                             ) : geoRes && geoRes.status === "corrected" ? (
@@ -2611,7 +2624,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                                   value={val}
                                   onChange={(e) => updateCell(rowIdx, col, e.target.value)}
                                   style={{ ...controlBase, border: cellErr ? "1.5px solid #e53e3e" : "1.5px solid #0abe62" }}
-                                  placeholder={cellErr ? "Required" : ""}
+                                  placeholder={cellErr ? t("Required") : ""}
                                 />
                                 <span style={{ display: "block", fontSize: "10px", color: "#0abe62", fontWeight: 600 }}>{val} → {geoRes.value}</span>
                               </>
@@ -2623,7 +2636,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                               >
                                 <option value="">—</option>
                                 {schools.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
-                                {val && !schools.some(s => s.name === val) && <option value={val}>{val} (invalid)</option>}
+                                {val && !schools.some(s => s.name === val) && <option value={val}>{t("{value} (invalid)", { value: val })}</option>}
                               </select>
                             ) : (
                               <input
@@ -2632,7 +2645,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                                 value={val}
                                 onChange={(e) => updateCell(rowIdx, col, e.target.value)}
                                 style={controlBase}
-                                placeholder={cellErr ? "Required" : ""}
+                                placeholder={cellErr ? t("Required") : ""}
                               />
                             )}
                           </td>
@@ -2643,7 +2656,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
                       <td style={{ padding: "6px 10px", verticalAlign: "middle", minWidth: "120px" }}>
                         {missing.length > 0 && (
                           <span style={{ fontSize: "11px", color: "#e53e3e", fontWeight: 600, lineHeight: 1.4, display: "block" }}>
-                            Missing: {missing.join(", ")}
+                            {t("Missing: {fields}", { fields: missing.map((m) => t(m)).join(", ") })}
                           </span>
                         )}
                       </td>
@@ -2654,7 +2667,7 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
             </table>
           </div>
           <p style={{ margin: "8px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.45)" }}>
-            {editableRows.length} row{editableRows.length !== 1 ? "s" : ""} loaded. Click any cell to edit. Use the header row to bulk-set a column — press Enter to apply text fields.
+            {t.n(editableRows.length, "{count} row loaded. Click any cell to edit. Use the header row to bulk-set a column — press Enter to apply text fields.", "{count} rows loaded. Click any cell to edit. Use the header row to bulk-set a column — press Enter to apply text fields.")}
           </p>
         </div>
       )}
@@ -2663,18 +2676,18 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
       {result && (
         <div style={{ marginTop: "20px", padding: "16px", borderRadius: "12px", background: "rgba(3,72,82,0.04)" }}>
           <p style={{ fontWeight: 700, color: "#034852", fontSize: "15px" }}>
-            ✅ {result.created} user{result.created !== 1 ? "s" : ""} created
-            {result.skipped > 0 && <>, ⚠️ {result.skipped} skipped</>}
+            {t("✅ {created} created", { created: t.n(result.created, "{count} user", "{count} users") })}
+            {result.skipped > 0 && <>, ⚠️ {t("{count} skipped", { count: result.skipped })}</>}
           </p>
           {result.errors.length > 0 && (
             <ul style={{ marginTop: "10px", paddingLeft: "20px", fontSize: "12px", color: "#e53e3e", lineHeight: 1.8 }}>
-              {result.errors.map((err, i) => <li key={i}>{err}</li>)}
+              {result.errors.map((err, i) => <li key={i}>{t(err)}</li>)}
             </ul>
           )}
           {result.corrections.length > 0 && (
             <details style={{ marginTop: "8px" }}>
               <summary style={{ fontSize: "12px", color: "#0abe62", fontWeight: 700, cursor: "pointer" }}>
-                {result.corrections.length} auto-correction{result.corrections.length === 1 ? "" : "s"}
+                {t.n(result.corrections.length, "{count} auto-correction", "{count} auto-corrections")}
               </summary>
               <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "11px", color: "#0a7d4a", lineHeight: 1.7 }}>
                 {result.corrections.map((c, i) => <li key={i}>{c}</li>)}
@@ -2683,19 +2696,19 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
           )}
           {result.skippedRows.length > 0 && (
             <button onClick={() => downloadErroredUsersCsv(result, csvHeaders)} style={{ ...primaryButton, marginTop: "10px", padding: "8px 16px", fontSize: "12px", background: "linear-gradient(135deg, #e53e3e 0%, #c53030 100%)" }}>
-              ↓ Download {result.skippedRows.length} errored row{result.skippedRows.length === 1 ? "" : "s"}
+              {t.n(result.skippedRows.length, "↓ Download {count} errored row", "↓ Download {count} errored rows")}
             </button>
           )}
           {result.credentials?.some((c) => c.tempPassword) && (
             <div style={{ marginTop: "16px", padding: "12px", background: "rgba(10,190,98,0.08)", borderRadius: "8px" }}>
               <p style={{ fontSize: "13px", color: "#034852", marginBottom: "8px", fontWeight: 600 }}>
-                Some UG students were created with temporary passwords.
+                {t("Some UG students were created with temporary passwords.")}
               </p>
               <button
                 onClick={downloadCredentials}
                 style={{ ...primaryButton, padding: "8px 16px", fontSize: "12px", background: "linear-gradient(135deg, #0abe62 0%, #006d6c 100%)" }}
               >
-                ↓ Download Credentials CSV
+                {t("↓ Download Credentials CSV")}
               </button>
             </div>
           )}
@@ -2709,10 +2722,11 @@ function BulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () 
 
 
 function StatusBadge({ status }: { status: string }) {
+  const t = useT();
   const isActive = status === "ACTIVE";
   return (
     <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "100px", fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", background: isActive ? "rgba(10,190,98,0.12)" : "rgba(220,38,38,0.10)", color: isActive ? "#0abe62" : "#dc2626" }}>
-      {status}
+      {t(status)}
     </span>
   );
 }
@@ -2740,12 +2754,13 @@ function Field({ label, id, children }: { label: string; id: string; children: R
 }
 
 function LoadingState() {
+  const t = useT();
   return (
     <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={glassCard}>
-        <p style={labelStyle}>Loading</p>
-        <p style={{ marginTop: "12px", fontSize: "22px", fontWeight: 700, color: "#034852" }}>Fetching users</p>
-        <p style={{ ...subtitleStyle, marginTop: "8px" }}>Loading user records&hellip;</p>
+        <p style={labelStyle}>{t("Loading")}</p>
+        <p style={{ marginTop: "12px", fontSize: "22px", fontWeight: 700, color: "#034852" }}>{t("Fetching users")}</p>
+        <p style={{ ...subtitleStyle, marginTop: "8px" }}>{t("Loading user records…")}</p>
       </div>
     </div>
   );
@@ -2826,6 +2841,7 @@ function AssignBatchModal({
   student: SafeUser;
   onClose: () => void;
 }) {
+  const t = useT();
   const invalidate = useInvalidate();
   const [batches, setBatches] = useState<Batch[]>([]);
   const [batchesLoading, setBatchesLoading] = useState(true);
@@ -2854,12 +2870,12 @@ function AssignBatchModal({
       const result = await addBatchMembers(selectedBatchId, [student.id]);
       invalidate('batches', 'enrolment');
       if (result.enrolled === 0) {
-        setError("Student is already in this batch.");
+        setError(msg("Student is already in this batch."));
       } else {
         setSuccess(true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add to batch.");
+      setError(err instanceof Error ? err.message : msg("Failed to add to batch."));
     } finally {
       setSubmitting(false);
     }
@@ -2881,10 +2897,10 @@ function AssignBatchModal({
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px" }}>
             <div>
-              <p style={labelStyle}>Add to Batch</p>
+              <p style={labelStyle}>{t("Add to Batch")}</p>
               <h3 style={{ ...titleStyle, fontSize: "18px", margin: "4px 0 2px" }}>{student.name}</h3>
               <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.5)", margin: 0 }}>
-                {student.programme_type ?? "No programme"} · {student.email ?? student.roll_number ?? "—"}
+                {student.programme_type ?? t("No programme")} · {student.email ?? student.roll_number ?? "—"}
               </p>
             </div>
             <button onClick={onClose} style={closeBtnStyle}>✕</button>
@@ -2898,21 +2914,21 @@ function AssignBatchModal({
               }}>
                 <p style={{ fontSize: "28px", margin: "0 0 8px" }}>✅</p>
                 <p style={{ fontFamily: "var(--font-heading)", fontWeight: 700, color: "#034852", fontSize: "16px", margin: 0 }}>
-                  Added to batch
+                  {t("Added to batch")}
                 </p>
                 <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)", margin: "6px 0 0" }}>
-                  All batch content (courses, bundles, tests) is now assigned to this student.
+                  {t("All batch content (courses, bundles, tests) is now assigned to this student.")}
                 </p>
               </div>
-              <button onClick={onClose} style={{ ...primaryButton, width: "100%" }}>Done</button>
+              <button onClick={onClose} style={{ ...primaryButton, width: "100%" }}>{t("Done")}</button>
             </div>
           ) : (
             <>
               <input
                 type="text"
                 autoFocus
-                aria-label="Search batches"
-                placeholder="Search batches…"
+                aria-label={t("Search batches")}
+                placeholder={t("Search batches…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 style={{ ...inputStyle, marginBottom: "12px" }}
@@ -2920,10 +2936,10 @@ function AssignBatchModal({
 
               <div style={{ maxHeight: "240px", overflowY: "auto", border: "1px solid rgba(3,72,82,0.1)", borderRadius: "14px", marginBottom: "16px" }}>
                 {batchesLoading ? (
-                  <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>Loading batches…</p>
+                  <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>{t("Loading batches…")}</p>
                 ) : filtered.length === 0 ? (
                   <p style={{ padding: "20px", textAlign: "center", color: "rgba(3,72,82,0.5)", fontSize: "13px" }}>
-                    {search ? "No batches match your search." : "No active batches available."}
+                    {search ? t("No batches match your search.") : t("No active batches available.")}
                   </p>
                 ) : (
                   filtered.map((batch) => {
@@ -2943,7 +2959,7 @@ function AssignBatchModal({
                         <div>
                           <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#034852" }}>{batch.name}</p>
                           <p style={{ margin: "2px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-                            {batch.school_name ?? "Independent"} · {batch.member_count} student{batch.member_count !== 1 ? "s" : ""} · {batch.course_count + batch.bundle_count + batch.test_count} item{batch.course_count + batch.bundle_count + batch.test_count !== 1 ? "s" : ""}
+                            {batch.school_name ?? t("Independent")} · {t.n(batch.member_count, "{count} student", "{count} students")} · {t.n(batch.course_count + batch.bundle_count + batch.test_count, "{count} item", "{count} items")}
                           </p>
                         </div>
                         {active && <span style={{ fontSize: "16px", color: "#0abe62" }}>✓</span>}
@@ -2954,19 +2970,19 @@ function AssignBatchModal({
               </div>
 
               {error && (
-                <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{error}</p>
+                <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, marginBottom: "12px" }}>{t(error)}</p>
               )}
 
               <div style={{ display: "flex", gap: "10px" }}>
                 <button onClick={onClose} style={{ ...primaryButton, flex: 1, background: "rgba(3,72,82,0.07)", color: "#034852", boxShadow: "none" }}>
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={() => void handleAssign()}
                   disabled={!selectedBatchId || submitting}
                   style={{ ...primaryButton, flex: 2, opacity: (!selectedBatchId || submitting) ? 0.5 : 1 }}
                 >
-                  {submitting ? "Adding…" : "Add to Batch"}
+                  {submitting ? t("Adding…") : t("Add to Batch")}
                 </button>
               </div>
             </>

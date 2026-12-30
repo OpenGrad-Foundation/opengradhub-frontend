@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useStudentFacets, useStudentsList } from "@/lib/queries/students";
 import { useCurrentUrl } from "@/lib/useCurrentUrl";
 import { IN_CHARGE, ZONE } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
 import type { StudentFacets } from "@/lib/api";
 import { secondaryButton, tdStyle, thStyle, titleStyle } from "@/app/dashboard/schools/styles";
 import { Filters, type DirectoryFilterValue } from "./_components/filters";
@@ -43,6 +44,7 @@ function readPage(searchParams: SearchParamsReader): number {
 }
 
 export default function StudentsPage() {
+  const t = useT();
   const { has } = usePermissions();
   const canViewStudents = has(PERM.students.view);
   const router = useRouter();
@@ -115,23 +117,23 @@ export default function StudentsPage() {
     writeUrl(filters, next);
   };
 
-  if (!canViewStudents) return <p>You do not have permission to view students.</p>;
+  if (!canViewStudents) return <p>{t("You do not have permission to view students.")}</p>;
 
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-7">
         <div>
-          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>Students</h1>
+          <h1 style={{ ...titleStyle, fontSize: "28px", margin: 0 }}>{t("Students")}</h1>
         </div>
       </div>
 
       <Filters facets={facets} value={filters} onChange={updateFilters} />
 
       {isPending ? (
-        <p style={{ color: "rgba(3,72,82,0.6)" }}>Loading students…</p>
+        <p style={{ color: "rgba(3,72,82,0.6)" }}>{t("Loading students…")}</p>
       ) : error ? (
         <p style={{ color: "#c53030", fontWeight: 600 }}>
-          {error instanceof Error ? error.message : "Failed to load students."}
+          {error instanceof Error ? t(error.message) : t("Failed to load students.")}
         </p>
       ) : (
         <>
@@ -139,20 +141,20 @@ export default function StudentsPage() {
             <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--font-body)", fontSize: "14px" }}>
               <thead>
                 <tr style={{ background: "rgba(3,72,82,0.05)", textAlign: "left" }}>
-                  <th style={thStyle}>Name</th>
-                  <th style={thStyle}>Roll No</th>
-                  <th style={thStyle}>School</th>
-                  <th style={thStyle}>{IN_CHARGE}</th>
-                  <th style={thStyle}>{ZONE}</th>
-                  <th style={thStyle}>Programme</th>
-                  {showEmail && <th style={thStyle}>Email</th>}
+                  <th style={thStyle}>{t("Name")}</th>
+                  <th style={thStyle}>{t("Roll No")}</th>
+                  <th style={thStyle}>{t("School")}</th>
+                  <th style={thStyle}>{t(IN_CHARGE)}</th>
+                  <th style={thStyle}>{t(ZONE)}</th>
+                  <th style={thStyle}>{t("Programme")}</th>
+                  {showEmail && <th style={thStyle}>{t("Email")}</th>}
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={columnCount} style={{ padding: "20px", color: "rgba(3,72,82,0.5)" }}>
-                      No students in your scope.
+                      {t("No students in your scope.")}
                     </td>
                   </tr>
                 ) : rows.map((row) => (
@@ -181,7 +183,7 @@ export default function StudentsPage() {
 
           <div style={{ display: "flex", gap: "12px", alignItems: "center", justifyContent: "space-between", marginTop: "12px", flexWrap: "wrap" }}>
             <span style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)" }}>
-              Showing {firstShown}-{lastShown} of {total}
+              {t("Showing {first}-{last} of {total}", { first: firstShown, last: lastShown, total })}
             </span>
             <div style={{ display: "flex", gap: "8px" }}>
               <button
@@ -190,7 +192,7 @@ export default function StudentsPage() {
                 disabled={page === 0}
                 onClick={() => updatePage(Math.max(page - 1, 0))}
               >
-                Previous
+                {t("Previous")}
               </button>
               <button
                 type="button"
@@ -198,7 +200,7 @@ export default function StudentsPage() {
                 disabled={offset + LIMIT >= total}
                 onClick={() => updatePage(page + 1)}
               >
-                Next
+                {t("Next")}
               </button>
             </div>
           </div>

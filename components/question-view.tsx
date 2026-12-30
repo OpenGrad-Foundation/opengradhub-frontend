@@ -2,6 +2,7 @@
 
 import { MathContent } from "@/app/dashboard/_components/MathContent";
 import { type QuizAttemptQuestion } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import examStyles from "./quiz-exam.module.css";
 
 export type AnswerMap = Record<string, string | null>; // snapshot_id → student_answer
@@ -36,6 +37,7 @@ export function QuestionView({
   renderReportButton?: (snapshotId: string) => React.ReactNode;
   exam?: boolean;
 }) {
+  const t = useT();
   const current = answers[q.snapshot_id] ?? null;
 
   // A GROUP child (flattened by flattenGroups) shows the shared passage on the
@@ -44,18 +46,18 @@ export function QuestionView({
     const group = q.group;
     return (
       <div className={examStyles.splitQuestion}>
-        <section className={examStyles.passage} aria-label="Passage and instructions">
-          <h3>{group ? "Passage / question set" : "Passage / instructions"}</h3>
+        <section className={examStyles.passage} aria-label={t("Passage and instructions")}>
+          <h3>{group ? t("Passage / question set") : t("Passage / instructions")}</h3>
           {group?.instruction_html?.trim() && <MathContent html={group.instruction_html} />}
           {group && <>
             <MathContent html={group.content_html} />
-            {group.image_url && <img src={group.image_url} alt="Passage image" style={{ maxWidth: "100%" }} />}
+            {group.image_url && <img src={group.image_url} alt={t("Passage image")} style={{ maxWidth: "100%" }} />}
           </>}
           {q.instruction_html?.trim() && <MathContent html={q.instruction_html} />}
         </section>
         <div className={examStyles.answerPane}>
           {group && <p style={{ fontSize: "12px", fontWeight: 700, color: "rgba(3,72,82,0.4)", margin: "0 0 12px", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            Part {group.part} of {group.count}
+            {t("Part {part} of {count}", { part: group.part, count: group.count })}
           </p>}
           <QuestionView q={{ ...q, group: undefined, instruction_html: null }} answers={answers} setAnswer={setAnswer} exam />
         </div>
@@ -67,7 +69,7 @@ export function QuestionView({
     <div>
       {q.question_type !== "GROUP" && (
         <p style={{ fontSize: "12px", fontWeight: 700, color: "rgba(3,72,82,0.4)", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-          {q.question_type === "MCQ" ? "Multiple Choice" : q.question_type === "NUMERICAL" ? "Numeric" : q.question_type === "ESSAY" ? "Essay" : "Fill in the Blank"}
+          {q.question_type === "MCQ" ? t("Multiple Choice") : q.question_type === "NUMERICAL" ? t("Numeric") : q.question_type === "ESSAY" ? t("Essay") : t("Fill in the Blank")}
         </p>
       )}
 
@@ -93,7 +95,7 @@ export function QuestionView({
         <div style={{ marginBottom: "24px" }}>
           <img
             src={q.image_url}
-            alt="Question image"
+            alt={t("Question image")}
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
             style={{ maxWidth: "100%", borderRadius: "8px", border: "1px solid rgba(3,72,82,0.1)", display: "block" }}
           />
@@ -101,7 +103,7 @@ export function QuestionView({
       )}
 
       {q.question_type === "MCQ" && q.options.length > 0 && (
-        <div role={exam ? "radiogroup" : undefined} aria-label={exam ? "Answer options" : undefined}>
+        <div role={exam ? "radiogroup" : undefined} aria-label={exam ? t("Answer options") : undefined}>
           {q.options.map((opt, index) => {
             const selected = current === opt.id;
             if (exam) return (
@@ -149,8 +151,8 @@ export function QuestionView({
       {(q.question_type === "NUMERICAL" || q.question_type === "FILL") && (
         <input
           type={q.question_type === "NUMERICAL" ? "number" : "text"}
-          aria-label="Your answer"
-          placeholder={q.question_type === "NUMERICAL" ? "Enter a number…" : "Type your answer…"}
+          aria-label={t("Your answer")}
+          placeholder={q.question_type === "NUMERICAL" ? t("Enter a number…") : t("Type your answer…")}
           value={current ?? ""}
           onChange={(e) => setAnswer(q.snapshot_id, e.target.value || null)}
           style={{
@@ -168,8 +170,8 @@ export function QuestionView({
 
       {q.question_type === "ESSAY" && (
         <textarea
-          aria-label="Your essay answer"
-          placeholder="Type your essay answer here…"
+          aria-label={t("Your essay answer")}
+          placeholder={t("Type your essay answer here…")}
           value={current ?? ""}
           onChange={(e) => setAnswer(q.snapshot_id, e.target.value || null)}
           rows={6}
@@ -193,7 +195,7 @@ export function QuestionView({
             <div key={child.snapshot_id} style={{ paddingLeft: "20px", borderLeft: "3px solid rgba(3,72,82,0.1)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                 <p style={{ fontSize: "12px", fontWeight: 700, color: "rgba(3,72,82,0.4)", textTransform: "uppercase", letterSpacing: "0.06em", margin: 0 }}>
-                  Part {ci + 1}
+                  {t("Part {n}", { n: ci + 1 })}
                 </p>
                 {renderReportButton?.(child.snapshot_id)}
               </div>

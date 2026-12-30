@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useT } from "@/lib/i18n";
 
 /**
  * A dialog that behaves like one.
@@ -22,6 +23,7 @@ export function Modal({ title, onClose, children, maxWidth = "560px" }: {
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const t = useT();
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -91,7 +93,7 @@ export function Modal({ title, onClose, children, maxWidth = "560px" }: {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
             style={{ background: "none", border: "none", fontSize: "16px", cursor: "pointer", color: "rgba(3,72,82,0.5)", padding: "4px" }}
           >
             ✕

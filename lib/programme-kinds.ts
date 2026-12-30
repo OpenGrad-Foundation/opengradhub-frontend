@@ -16,9 +16,9 @@ export type ProgrammeKindOption = { value: string; label: string };
 
 /** Category options for programme kind metadata. Programme pickers must load record IDs from the API. */
 export const PROGRAMME_KINDS: ProgrammeKindOption[] = [
-  { value: "UG", label: "UG" },
-  { value: "PG", label: "PG" },
-  { value: "CAT", label: "CAT" },
+  { value: "UG", label: "UG" }, // i18n-ignore
+  { value: "PG", label: "PG" }, // i18n-ignore
+  { value: "CAT", label: "CAT" }, // i18n-ignore
 ];
 
 export const PROGRAMME_KIND_VALUES: string[] = PROGRAMME_KINDS.map((k) => k.value);

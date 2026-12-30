@@ -6,6 +6,8 @@
  * free of network/React imports so it can be tested as plain logic.
  */
 
+import { msg } from "./i18n/core";
+
 export type BulkAddResult = {
   /** Calls that succeeded. Note the endpoint is upsert-like (ON CONFLICT DO
    *  NOTHING returning the existing row), so this counts calls that went
@@ -41,7 +43,7 @@ export async function addSchoolLinksBatch(
         await add(id);
         linked += 1;
       } catch (e) {
-        failed.push({ id, message: e instanceof Error ? e.message : 'Failed to add school.' });
+        failed.push({ id, message: e instanceof Error ? e.message : msg("Failed to add school.") });
       }
     }
   }
@@ -51,7 +53,7 @@ export async function addSchoolLinksBatch(
   await Promise.all(Array.from({ length: workers }, () => worker()));
 
   if (linked === 0) {
-    throw new Error(failed[0]?.message ?? 'Failed to add schools.');
+    throw new Error(failed[0]?.message ?? msg("Failed to add schools."));
   }
 
   return { linked, failed };

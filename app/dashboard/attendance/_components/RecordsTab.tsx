@@ -14,6 +14,8 @@ import { useEffect, useState } from "react";
 import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { Modal } from "@/components/Modal";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 import { getCourses, type Course } from "@/lib/api";
 import { useBatches } from "@/lib/queries/batches";
 import { useAttendanceRecords, useStudentRecords } from "@/lib/queries/attendance";
@@ -25,6 +27,7 @@ import { useRecordsFilters } from "./useRecordsFilters";
 type Cohort = { type: "batch" | "course"; id: string };
 
 export function RecordsTab() {
+  const t = useT();
   const { has } = usePermissions();
   const { state, set, openStudent, closeStudent } = useRecordsFilters();
   const { cohortType, cohortId, from, to, page, view, student } = state;
@@ -36,8 +39,8 @@ export function RecordsTab() {
   useEffect(() => { setTyped(state.q); }, [state.q]);
   useEffect(() => {
     if (typed.trim() === state.q) return;
-    const t = setTimeout(() => set({ q: typed.trim() }), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => set({ q: typed.trim() }), 300);
+    return () => clearTimeout(timer);
   }, [typed, state.q, set]);
 
   const filters = {
@@ -60,11 +63,11 @@ export function RecordsTab() {
         <select
           value={cohortType}
           onChange={(e) => set({ cohortType: e.target.value as "batch" | "course", cohortId: "" })}
-          aria-label="Cohort type"
+          aria-label={t("Cohort type")}
           className={CONTROL}
         >
-          <option value="batch" disabled={!has(PERM.batches.view)}>By batch</option>
-          <option value="course" disabled={!has(PERM.courses.view)}>By course</option>
+          <option value="batch" disabled={!has(PERM.batches.view)}>{t("By batch")}</option>
+          <option value="course" disabled={!has(PERM.courses.view)}>{t("By course")}</option>
         </select>
 
         <CohortPicker
@@ -73,36 +76,36 @@ export function RecordsTab() {
           onChange={(id) => set({ cohortId: id })}
         />
 
-        <input type="date" value={from} aria-label="From date"
+        <input type="date" value={from} aria-label={t("From date")}
           onChange={(e) => set({ from: e.target.value })} className={CONTROL} />
-        <span className="text-xs text-slate-600">to</span>
-        <input type="date" value={to} aria-label="To date"
+        <span className="text-xs text-slate-600">{t("to")}</span>
+        <input type="date" value={to} aria-label={t("To date")}
           onChange={(e) => set({ to: e.target.value })} className={CONTROL} />
 
         <input
           type="search"
           value={typed}
-          placeholder="Find a student…"
-          aria-label="Find a student"
+          placeholder={t("Find a student…")}
+          aria-label={t("Find a student")}
           onChange={(e) => setTyped(e.target.value)}
           className={`${CONTROL} min-w-[160px]`}
         />
       </div>
 
       {!cohortId ? (
-        <Panel>Pick a {cohortType} to see attendance.</Panel>
+        <Panel>{cohortType === "batch" ? t("Pick a batch to see attendance.") : t("Pick a course to see attendance.")}</Panel>
       ) : mixed ? (
-        <Panel>{(error as ApiError).message}</Panel>
+        <Panel>{t((error as ApiError).message)}</Panel>
       ) : isPending ? (
-        <p className="text-slate-600">Loading…</p>
+        <p className="text-slate-600">{t("Loading…")}</p>
       ) : error ? (
-        <p role="alert" className="text-sm text-[#c62828]">{(error as Error).message}</p>
+        <p role="alert" className="text-sm text-[#c62828]">{t((error as Error).message)}</p>
       ) : !data ? null : (
         <>
           <Totals data={data} />
 
           {data.occasions.length === 0 ? (
-            <Panel>Nothing has been recorded for this cohort in this period yet.</Panel>
+            <Panel>{t("Nothing has been recorded for this cohort in this period yet.")}</Panel>
           ) : (
             <>
               <ViewBar
@@ -118,9 +121,9 @@ export function RecordsTab() {
 
           {data.total > data.limit && (
             <div className="flex items-center justify-between text-xs text-slate-600">
-              <button disabled={page <= 1} onClick={() => set({ page: page - 1 })} className={PAGE_BTN}>← Prev</button>
-              <span>Page {data.page} · {data.total} students</span>
-              <button disabled={page * data.limit >= data.total} onClick={() => set({ page: page + 1 })} className={PAGE_BTN}>Next →</button>
+              <button disabled={page <= 1} onClick={() => set({ page: page - 1 })} className={PAGE_BTN}>{t("← Prev")}</button>
+              <span>{t("Page {page} · {total} students", { page: data.page, total: data.total })}</span>
+              <button disabled={page * data.limit >= data.total} onClick={() => set({ page: page + 1 })} className={PAGE_BTN}>{t("Next →")}</button>
             </div>
           )}
         </>
@@ -152,10 +155,11 @@ function ViewBar({ view, onView, onExport }: {
   onView: (v: "students" | "grid") => void;
   onExport: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex gap-1" role="group" aria-label="Layout">
-        {([["students", "By student"], ["grid", "Grid"]] as const).map(([v, label]) => (
+      <div className="flex gap-1" role="group" aria-label={t("Layout")}>
+        {([["students", msg("By student")], ["grid", msg("Grid")]] as const).map(([v, label]) => (
           <button
             key={v}
             type="button"
@@ -168,7 +172,7 @@ function ViewBar({ view, onView, onExport }: {
                 : "border border-[var(--color-border)] text-[var(--dark-teal)]")
             }
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -177,7 +181,7 @@ function ViewBar({ view, onView, onExport }: {
         onClick={onExport}
         className="min-h-[44px] rounded-lg border border-[var(--color-border)] px-4 text-sm font-semibold text-[var(--dark-teal)]"
       >
-        Export CSV
+        {t("Export CSV")}
       </button>
     </div>
   );
@@ -194,6 +198,7 @@ function StudentList({ data, onDrill }: {
   data: NonNullable<ReturnType<typeof useAttendanceRecords>["data"]>;
   onDrill: (studentId: string) => void;
 }) {
+  const t = useT();
   const rows = [...data.students].sort((a, b) => {
     const gapA = a.total - a.marked, gapB = b.total - b.marked;
     if (gapA !== gapB) return gapB - gapA;      // biggest hole in the record first
@@ -216,17 +221,17 @@ function StudentList({ data, onDrill }: {
                 <span className="block truncate font-medium text-[var(--dark-teal)]">{st.name}</span>
                 <span className="block truncate text-xs" style={{ color: MUTED }}>
                   {st.school_name ?? "—"}
-                  {unrecorded > 0 && ` · ${unrecorded} not recorded`}
+                  {unrecorded > 0 && ` · ${t("{n} not recorded", { n: unrecorded })}`}
                 </span>
               </span>
               <span className="shrink-0 text-right">
                 {st.marked === 0 ? (
-                  <span className="text-sm font-semibold" style={{ color: MUTED }}>Nothing recorded</span>
+                  <span className="text-sm font-semibold" style={{ color: MUTED }}>{t("Nothing recorded")}</span>
                 ) : (
                   <>
                     <span className="block font-bold tabular-nums text-[var(--dark-teal)]">{st.pct}%</span>
                     <span className="block text-[11px]" style={{ color: MUTED }}>
-                      {st.present} of {st.marked}
+                      {t("{present} of {marked}", { present: st.present, marked: st.marked })}
                     </span>
                   </>
                 )}
@@ -242,7 +247,8 @@ function StudentList({ data, onDrill }: {
 
 /** The numbers the deleted Overview tab used to carry, for the cohort on screen. */
 function Totals({ data }: { data: NonNullable<ReturnType<typeof useAttendanceRecords>["data"]> }) {
-  const source = data.mode === "ONLINE" ? "from live-class attendance" : "from committed school registers";
+  const t = useT();
+  const source = data.mode === "ONLINE" ? t("from live-class attendance") : t("from committed school registers");
   // "0%" and "0 of 0" are the same lie the rest of this feature exists to stop:
   // an empty record is no evidence, not a cohort that never showed up.
   const nothingRecorded = data.totals.marked === 0;
@@ -251,7 +257,7 @@ function Totals({ data }: { data: NonNullable<ReturnType<typeof useAttendanceRec
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         {nothingRecorded ? (
           <span className="text-lg font-semibold text-slate-500" style={{ fontFamily: "var(--font-heading)" }}>
-            Nothing recorded yet
+            {t("Nothing recorded yet")}
           </span>
         ) : (
           <>
@@ -259,12 +265,14 @@ function Totals({ data }: { data: NonNullable<ReturnType<typeof useAttendanceRec
               {data.totals.pct}%
             </span>
             <span className="text-sm text-slate-600">
-              {data.totals.present} of {data.totals.marked} recorded marks present
+              {t("{present} of {marked} recorded marks present", { present: data.totals.present, marked: data.totals.marked })}
             </span>
           </>
         )}
         <span className="text-sm text-slate-500">
-          {data.totals.students} students · {data.totals.occasions} {data.mode === "ONLINE" ? "classes" : "days"}
+          {data.mode === "ONLINE"
+            ? t("{students} students · {occasions} classes", { students: data.totals.students, occasions: data.totals.occasions })
+            : t("{students} students · {occasions} days", { students: data.totals.students, occasions: data.totals.occasions })}
         </span>
       </div>
       <p className="mt-1 text-xs text-slate-500">{source}</p>
@@ -277,10 +285,10 @@ function Totals({ data }: { data: NonNullable<ReturnType<typeof useAttendanceRec
  * with the only differentiator hidden in a `title` tooltip. Time disambiguates
  * them without widening the column much.
  */
-function occasionHeading(o: { kind: string; at: string }): string {
+function occasionHeading(o: { kind: string; at: string }, t: Translate): string {
   if (o.kind !== "LIVE_CLASS") return o.at.slice(5);
   const d = new Date(o.at);
-  return `${d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+  return `${d.toLocaleDateString(t.dateLocale("en-IN"), { day: "2-digit", month: "short" })} ${d.toLocaleTimeString(t.dateLocale("en-IN"), { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 /**
@@ -289,15 +297,16 @@ function occasionHeading(o: { kind: string; at: string }): string {
  * the meanings lived in tooltips, which are mouse-only.
  */
 function Legend() {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-200 px-4 py-2 text-xs text-slate-600">
       {STATUS_ORDER.map((st) => (
         <span key={st} className="flex items-center gap-1.5">
           <span aria-hidden="true" className="font-bold" style={{ color: STATUS_FG[st] }}>{STATUS_GLYPH[st]}</span>
-          {STATUS_LABEL[st]}
+          {t(STATUS_LABEL[st])}
         </span>
       ))}
-      <span className="text-slate-500">· % is of what was recorded, not of every class</span>
+      <span className="text-slate-500">{t("· % is of what was recorded, not of every class")}</span>
     </div>
   );
 }
@@ -306,6 +315,7 @@ function Grid({ data, onDrill }: {
   data: NonNullable<ReturnType<typeof useAttendanceRecords>["data"]>;
   onDrill: (studentId: string) => void;
 }) {
+  const t = useT();
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <Legend />
@@ -316,13 +326,13 @@ function Grid({ data, onDrill }: {
         <table className="min-w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-xs text-slate-500">
-              <th scope="col" className="sticky left-0 bg-white px-4 py-2.5 text-left font-medium">Student</th>
+              <th scope="col" className="sticky left-0 bg-white px-4 py-2.5 text-left font-medium">{t("Student")}</th>
               {data.occasions.map((o) => (
                 <th key={o.key} scope="col" className="px-3 py-2.5 font-medium whitespace-nowrap" title={o.label}>
-                  {occasionHeading(o)}
+                  {occasionHeading(o, t)}
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2.5 font-medium" title="Present as a share of what was recorded — not of every class or day">
+              <th scope="col" className="px-3 py-2.5 font-medium" title={t("Present as a share of what was recorded — not of every class or day")}>
                 %
               </th>
             </tr>
@@ -340,7 +350,7 @@ function Grid({ data, onDrill }: {
                   >
                     {st.name}
                     {st.school_name && <span className="block text-[11px] font-normal text-slate-500">{st.school_name}</span>}
-                    <span className="sr-only"> — open attendance history</span>
+                    <span className="sr-only"> {t("— open attendance history")}</span>
                   </button>
                 </td>
                 {st.cells.map((c, i) => (
@@ -354,17 +364,17 @@ function Grid({ data, onDrill }: {
                         touch device, and "–" reads as "absent" to anyone who
                         has not been told otherwise. */}
                     <span aria-hidden="true">{STATUS_GLYPH[c]}</span>
-                    <span className="sr-only">{`${STATUS_LABEL[c]} on ${data.occasions[i].label}`}</span>
+                    <span className="sr-only">{t("{status} on {label}", { status: t(STATUS_LABEL[c]), label: data.occasions[i].label })}</span>
                   </td>
                 ))}
                 <td
                   className="px-3 py-2.5 text-center font-bold tabular-nums text-[var(--dark-teal)]"
-                  title={st.marked === 0 ? "Nothing recorded" : `${st.present} of ${st.marked} recorded`}
+                  title={st.marked === 0 ? t("Nothing recorded") : t("{present} of {marked} recorded", { present: st.present, marked: st.marked })}
                 >
                   {st.marked === 0 ? "—" : `${st.pct}%`}
                   {st.marked > 0 && (
                     <span className="block text-[11px] font-normal text-slate-500">
-                      of {st.marked}
+                      {t("of {marked}", { marked: st.marked })}
                     </span>
                   )}
                 </td>
@@ -382,6 +392,7 @@ function CohortPicker({ type, value, onChange }: {
   value: string;
   onChange: (v: string) => void;
 }) {
+  const t = useT();
   const { has } = usePermissions();
   const canViewCourses = has(PERM.courses.view);
   const canViewBatches = has(PERM.batches.view);
@@ -401,7 +412,7 @@ function CohortPicker({ type, value, onChange }: {
 
   const batches = useBatches(undefined, canViewBatches && type === "batch");
   if (type === "course" ? !canViewCourses : !canViewBatches) {
-    return <span className="text-sm text-slate-500">View {type === "course" ? "Courses" : "Batches"} permission is required to choose this cohort.</span>;
+    return <span className="text-sm text-slate-500">{type === "course" ? t("View Courses permission is required to choose this cohort.") : t("View Batches permission is required to choose this cohort.")}</span>;
   }
 
   // An empty picker and a failed picker look identical, and the records query
@@ -411,13 +422,13 @@ function CohortPicker({ type, value, onChange }: {
   if (failed) {
     return (
       <span className="flex items-center gap-2 text-sm text-red-600">
-        Couldn&apos;t load {type}s.
+        {type === "course" ? t("Couldn't load courses.") : t("Couldn't load batches.")}
         <button
           type="button"
           onClick={() => (type === "course" ? setReloadKey((k) => k + 1) : void batches.refetch())}
           className="font-semibold underline"
         >
-          Retry
+          {t("Retry")}
         </button>
       </span>
     );
@@ -428,8 +439,8 @@ function CohortPicker({ type, value, onChange }: {
     : (batches.data ?? []).map((b) => ({ id: b.id, label: b.name }));
 
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={`Select ${type}`} className={`${CONTROL} min-w-[220px]`}>
-      <option value="">Select {type}…</option>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={type === "course" ? t("Select course") : t("Select batch")} className={`${CONTROL} min-w-[220px]`}>
+      <option value="">{type === "course" ? t("Select course…") : t("Select batch…")}</option>
       {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
     </select>
   );
@@ -442,6 +453,7 @@ function StudentDrilldown({ studentId, cohort, from, to, onClose }: {
   to: string;
   onClose: () => void;
 }) {
+  const t = useT();
   // The cohort and range travel with the drill-down: opening a row from a
   // filtered grid must not answer a different question than the row did.
   const { data, isPending, error } = useStudentRecords(studentId, {
@@ -456,7 +468,7 @@ function StudentDrilldown({ studentId, cohort, from, to, onClose }: {
       maxWidth="640px"
       title={
         <>
-          <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-[var(--teal)]">Attendance history</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-[var(--teal)]">{t("Attendance history")}</p>
           <h2 className="mt-1 text-lg font-bold text-[var(--dark-teal)]" style={{ fontFamily: "var(--font-heading)" }}>
             {data?.student.name ?? "…"}
           </h2>
@@ -465,20 +477,20 @@ function StudentDrilldown({ studentId, cohort, from, to, onClose }: {
       }
     >
       {isPending ? (
-        <p className="text-slate-500">Loading…</p>
+        <p className="text-slate-500">{t("Loading…")}</p>
       ) : error ? (
-        <p className="text-sm text-red-600">{(error as Error).message}</p>
+        <p className="text-sm text-red-600">{t((error as Error).message)}</p>
       ) : data ? (
         <>
-            {data.note && <p className="text-sm text-slate-500">{data.note}</p>}
+            {data.note && <p className="text-sm text-slate-500">{t(data.note)}</p>}
 
             <div className="max-h-[55vh] space-y-4 overflow-y-auto">
               {data.series.map((s) => (
                 <div key={s.mode}>
                   <p className="mb-2 text-sm font-semibold text-slate-600">
-                    {s.mode === "ONLINE" ? "Live classes" : "School register"} ·{" "}
+                    {s.mode === "ONLINE" ? t("Live classes") : t("School register")} ·{" "}
                     {s.summary.marked === 0
-                      ? "nothing recorded yet"
+                      ? t("nothing recorded yet")
                       : `${s.summary.present}/${s.summary.marked} (${s.summary.pct}%)`}
                   </p>
                   {/* The summary counts the whole period; the list below does not.
@@ -486,8 +498,7 @@ function StudentDrilldown({ studentId, cohort, from, to, onClose }: {
                       history that looks like it contradicts its own total. */}
                   {s.truncated && (
                     <p className="mb-2 text-xs text-slate-500">
-                      Showing the most recent {s.entries.length}. Older records are in
-                      the total above but not listed.
+                      {t("Showing the most recent {count}. Older records are in the total above but not listed.", { count: s.entries.length })}
                     </p>
                   )}
                   <div className="space-y-1.5">
@@ -496,17 +507,17 @@ function StudentDrilldown({ studentId, cohort, from, to, onClose }: {
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-[var(--dark-teal)]">{e.label}</p>
                           <p className="text-xs text-slate-500">
-                            {e.kind === "LIVE_CLASS" ? new Date(e.at).toLocaleDateString("en-IN") : e.at}
-                            {e.source === "MANUAL" && e.marked_by_name ? ` · marked by ${e.marked_by_name}` : ""}
-                            {e.source === "JOIN" ? " · joined the class" : ""}
-                            {e.source === "REGISTER" ? " · from the school register" : ""}
+                            {e.kind === "LIVE_CLASS" ? new Date(e.at).toLocaleDateString(t.dateLocale("en-IN")) : e.at}
+                            {e.source === "MANUAL" && e.marked_by_name ? ` · ${t("marked by {name}", { name: e.marked_by_name })}` : ""}
+                            {e.source === "JOIN" ? ` · ${t("joined the class")}` : ""}
+                            {e.source === "REGISTER" ? ` · ${t("from the school register")}` : ""}
                           </p>
                         </div>
                         <span
                           className="shrink-0 rounded-full px-3 py-1 text-xs font-bold"
                           style={chipStyle(e.status)}
                         >
-                          {STATUS_LABEL[e.status]}
+                          {t(STATUS_LABEL[e.status])}
                         </span>
                       </div>
                     ))}

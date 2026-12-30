@@ -8,6 +8,8 @@ import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
 import { getAssignmentById, getCourses, getBatches, type Course, type Batch, type SubmissionType } from "@/lib/api";
 import { useUpdateAssignment } from "@/lib/queries/assignments";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 /** Converts an ISO timestamp into the `YYYY-MM-DDTHH:mm` shape a
  *  <input type="datetime-local"> expects, in the viewer's local timezone. */
@@ -18,6 +20,7 @@ function toLocalInput(iso: string): string {
 }
 
 export default function EditAssignmentPage() {
+  const t = useT();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = params.id;
@@ -63,7 +66,7 @@ export default function EditAssignmentPage() {
         setBatchId(a.batch_id ?? "");
       })
       .catch(err => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load assignment.");
+        if (!cancelled) setError(err instanceof Error ? err.message : msg("Failed to load assignment."));
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -73,16 +76,16 @@ export default function EditAssignmentPage() {
   if (!has(PERM.assignments.edit)) {
     return (
       <div style={glassCard}>
-        <p style={S.label}>Access Denied</p>
-        <p style={{ ...S.heading, marginTop: "12px" }}>You don&apos;t have permission to edit assignments.</p>
+        <p style={S.label}>{t("Access Denied")}</p>
+        <p style={{ ...S.heading, marginTop: "12px" }}>{t("You don't have permission to edit assignments.")}</p>
       </div>
     );
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) { setError("Title is required."); return; }
-    if (!dueAt)        { setError("Due date is required."); return; }
+    if (!title.trim()) { setError(msg("Title is required.")); return; }
+    if (!dueAt)        { setError(msg("Due date is required.")); return; }
     setError(null);
     try {
       await update.mutateAsync({
@@ -99,57 +102,57 @@ export default function EditAssignmentPage() {
       });
       router.replace(`/dashboard/assignments/${id}/submissions`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update assignment.");
+      setError(err instanceof Error ? err.message : msg("Failed to update assignment."));
     }
   }
 
   return (
     <div style={{ maxWidth: "680px" }}>
-      <Link href="/dashboard/assignments" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>← Assignments</Link>
+      <Link href="/dashboard/assignments" style={{ fontSize: "13px", color: "#209379", textDecoration: "none", fontWeight: 600 }}>{t("← Assignments")}</Link>
 
       <div style={{ marginTop: "14px", marginBottom: "24px" }}>
-        <h1 style={{ ...S.heading, fontSize: "26px", margin: "4px 0 0" }}>Edit Assignment</h1>
+        <h1 style={{ ...S.heading, fontSize: "26px", margin: "4px 0 0" }}>{t("Edit Assignment")}</h1>
       </div>
 
       {loading ? (
-        <div style={glassCard}><p style={S.label}>Loading…</p></div>
+        <div style={glassCard}><p style={S.label}>{t("Loading…")}</p></div>
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)}>
           <div style={{ ...glassCard, display: "flex", flexDirection: "column", gap: "18px" }}>
 
-            <Field label="Title *">
-              <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder="e.g. Chapter 5 Essay" required />
+            <Field label={t("Title *")}>
+              <input value={title} onChange={e => setTitle(e.target.value)} style={S.input} placeholder={t("e.g. Chapter 5 Essay")} required />
             </Field>
 
-            <Field label="Instructions">
+            <Field label={t("Instructions")}>
               <textarea
                 value={instructions}
                 onChange={e => setInstr(e.target.value)}
                 rows={6}
-                placeholder="Describe the assignment task, requirements, and expected format…"
+                placeholder={t("Describe the assignment task, requirements, and expected format…")}
                 style={{ ...S.input, resize: "vertical", lineHeight: 1.7 }}
               />
             </Field>
 
-            <Field label="What students submit *">
+            <Field label={t("What students submit *")}>
               <select
                 value={submissionType}
                 onChange={e => setSubmissionType(e.target.value as SubmissionType)}
                 disabled={typeLocked}
                 style={{ ...S.input, opacity: typeLocked ? 0.6 : 1, cursor: typeLocked ? "not-allowed" : "pointer" }}
               >
-                <option value="FILE">File upload — PDF, Word, or image (max 10 MB each)</option>
-                <option value="LINK">Google Drive link — for video or anything large</option>
-                <option value="BOTH">Either a file or a Google Drive link</option>
+                <option value="FILE">{t("File upload — PDF, Word, or image (max 10 MB each)")}</option>
+                <option value="LINK">{t("Google Drive link — for video or anything large")}</option>
+                <option value="BOTH">{t("Either a file or a Google Drive link")}</option>
               </select>
               <p style={{ fontSize: "12px", color: "rgba(3,72,82,0.55)", margin: "6px 0 0", lineHeight: 1.6 }}>
                 {typeLocked
-                  ? "🔒 Locked — students have already submitted to this assignment."
-                  : "This can't be changed once students start submitting."}
+                  ? t("🔒 Locked — students have already submitted to this assignment.")
+                  : t("This can't be changed once students start submitting.")}
               </p>
             </Field>
 
-            <Field label="Due Date & Time *">
+            <Field label={t("Due Date & Time *")}>
               <input
                 type="datetime-local"
                 value={dueAt}
@@ -160,17 +163,17 @@ export default function EditAssignmentPage() {
             </Field>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-              <Field label="Course (optional)">
+              <Field label={t("Course (optional)")}>
                 <select value={courseId} onChange={e => setCourseId(e.target.value)} style={S.input}>
-                  <option value="">No course association</option>
+                  <option value="">{t("No course association")}</option>
                   {courses.map(c => (
                     <option key={c.id} value={c.id}>{c.title} ({c.programme_type})</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Batch (optional)">
+              <Field label={t("Batch (optional)")}>
                 <select value={batchId} onChange={e => setBatchId(e.target.value)} style={S.input}>
-                  <option value="">No batch association</option>
+                  <option value="">{t("No batch association")}</option>
                   {batches.map(b => (
                     <option key={b.id} value={b.id}>{b.name}{b.programme_type ? ` (${b.programme_type})` : ""}</option>
                   ))}
@@ -178,24 +181,24 @@ export default function EditAssignmentPage() {
               </Field>
             </div>
 
-            <Field label="Attachment URL (optional)">
+            <Field label={t("Attachment URL (optional)")}>
               <input
                 value={attachUrl}
                 onChange={e => setAttachUrl(e.target.value)}
                 style={S.input}
-                placeholder="https://… (link to a reference file or resource)"
+                placeholder={t("https://… (link to a reference file or resource)")}
                 type="url"
               />
             </Field>
 
-            {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{error}</p>}
+            {error && <p style={{ fontSize: "13px", color: "#e53e3e", fontWeight: 600, margin: 0 }}>{t(error)}</p>}
 
             <div style={{ display: "flex", gap: "10px" }}>
               <Link href="/dashboard/assignments" style={{ ...S.outlineBtn, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
-                Cancel
+                {t("Cancel")}
               </Link>
               <button type="submit" disabled={update.isPending} style={{ ...S.primaryBtn, flex: 1, opacity: update.isPending ? 0.6 : 1 }}>
-                {update.isPending ? "Saving…" : "Save Changes"}
+                {update.isPending ? t("Saving…") : t("Save Changes")}
               </button>
             </div>
           </div>

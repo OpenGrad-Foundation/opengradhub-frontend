@@ -1,5 +1,6 @@
 "use client";
 
+import { subjectLabel } from "@/lib/labels";
 import { useParams } from "next/navigation";
 import { EntityLink } from "../../programmes/_components/entity-link";
 import { usePermissions } from "@/hooks/use-permission";
@@ -11,6 +12,8 @@ import { useStudentProfile } from "@/lib/queries/students";
 import { useTopicStrength } from "@/lib/queries/analytics";
 import { useReportHistory } from "@/lib/queries/reports";
 import type { StudentProfile } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { english, type Translate } from "@/lib/i18n/core";
 
 const BRAND = { dark: "#034852", teal: "#006d6c", mid: "#209379", red: "#c53030" };
 
@@ -42,14 +45,15 @@ const backLinkStyle: React.CSSProperties = {
   fontSize: "13px", fontWeight: 700, color: "#0abe62", textDecoration: "none",
 };
 
-function formatDate(iso: string | null): string {
+function formatDate(iso: string | null, t: Translate = english): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(t.dateLocale(undefined), {
     day: "numeric", month: "short", year: "numeric",
   });
 }
 
 export default function StudentProfilePage() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const { has, hasAny } = usePermissions();
   const { data, isPending, error } = useStudentProfile(id);
@@ -62,7 +66,7 @@ export default function StudentProfilePage() {
       <div>
         <BackLink fallback="/dashboard/analytics" style={backLinkStyle} />
         <p style={{ color: BRAND.red, fontWeight: 600, marginTop: "16px" }}>
-          {error instanceof Error ? error.message : "Failed to load student profile."}
+          {error instanceof Error ? t(error.message) : t("Failed to load student profile.")}
         </p>
       </div>
     );
@@ -72,7 +76,7 @@ export default function StudentProfilePage() {
     return (
       <div>
         <BackLink fallback="/dashboard/analytics" style={backLinkStyle} />
-        <p style={{ color: "rgba(3,72,82,0.6)", marginTop: "16px" }}>Loading student…</p>
+        <p style={{ color: "rgba(3,72,82,0.6)", marginTop: "16px" }}>{t("Loading student…")}</p>
       </div>
     );
   }
@@ -87,25 +91,25 @@ export default function StudentProfilePage() {
 
       <div style={{ display: "grid", gap: "16px",
                     gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
-        <Kpi label="Completion" value={`${kpis.completion_pct}%`} />
-        <Kpi label="Average score" value={kpis.avg_score == null ? "—" : `${kpis.avg_score}%`} />
-        <Kpi label="Quiz attempts" value={String(kpis.attempts)} />
-        <Kpi label="Last activity" value={formatDate(kpis.last_activity_at)} />
+        <Kpi label={t("Completion")} value={`${kpis.completion_pct}%`} />
+        <Kpi label={t("Average score")} value={kpis.avg_score == null ? "—" : `${kpis.avg_score}%`} />
+        <Kpi label={t("Quiz attempts")} value={String(kpis.attempts)} />
+        <Kpi label={t("Last activity")} value={formatDate(kpis.last_activity_at, t)} />
       </div>
 
       <div style={card}>
-        <p style={sectionLabel}>Enrolled courses</p>
+        <p style={sectionLabel}>{t("Enrolled courses")}</p>
         {courses.length === 0 ? (
-          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>No course enrolments.</p>
+          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>{t("No course enrolments.")}</p>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
-                  <th style={th}>Course</th>
-                  <th style={{ ...th, textAlign: "right" }}>Lessons</th>
-                  <th style={{ ...th, textAlign: "right" }}>Completion</th>
-                  <th style={{ ...th, textAlign: "right" }}>Avg score</th>
+                  <th style={th}>{t("Course")}</th>
+                  <th style={{ ...th, textAlign: "right" }}>{t("Lessons")}</th>
+                  <th style={{ ...th, textAlign: "right" }}>{t("Completion")}</th>
+                  <th style={{ ...th, textAlign: "right" }}>{t("Avg score")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,24 +140,24 @@ export default function StudentProfilePage() {
 
       {topics && topics.length > 0 && (
         <div style={card}>
-          <p style={sectionLabel}>Topic strength</p>
+          <p style={sectionLabel}>{t("Topic strength")}</p>
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
-                  <th style={th}>Subject</th>
-                  <th style={th}>Topic</th>
-                  <th style={{ ...th, textAlign: "right" }}>Correct</th>
-                  <th style={{ ...th, textAlign: "right" }}>Accuracy</th>
+                  <th style={th}>{t("Subject")}</th>
+                  <th style={th}>{t("Topic")}</th>
+                  <th style={{ ...th, textAlign: "right" }}>{t("Correct")}</th>
+                  <th style={{ ...th, textAlign: "right" }}>{t("Accuracy")}</th>
                 </tr>
               </thead>
               <tbody>
-                {topics.map((t, i) => (
-                  <tr key={`${t.subject}-${t.topic ?? i}`}>
-                    <td style={td}>{t.subject}</td>
-                    <td style={td}>{t.topic ?? "—"}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{t.correct} / {t.total}</td>
-                    <td style={{ ...td, textAlign: "right" }}>{t.accuracy_pct}%</td>
+                {topics.map((tp, i) => (
+                  <tr key={`${tp.subject}-${tp.topic ?? i}`}>
+                    <td style={td}>{subjectLabel(tp.subject, t)}</td>
+                    <td style={td}>{tp.topic ?? "—"}</td>
+                    <td style={{ ...td, textAlign: "right" }}>{tp.correct} / {tp.total}</td>
+                    <td style={{ ...td, textAlign: "right" }}>{tp.accuracy_pct}%</td>
                   </tr>
                 ))}
               </tbody>
@@ -163,11 +167,11 @@ export default function StudentProfilePage() {
       )}
 
       <div style={card}>
-        <p style={sectionLabel}>Quiz history</p>
+        <p style={sectionLabel}>{t("Quiz history")}</p>
         {history && history.rows.length > 0 ? (
           <PerformanceHistoryTable rows={history.rows} />
         ) : (
-          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>No completed attempts yet.</p>
+          <p style={{ color: "rgba(3,72,82,0.45)", fontSize: "13px" }}>{t("No completed attempts yet.")}</p>
         )}
       </div>
     </div>
@@ -177,9 +181,10 @@ export default function StudentProfilePage() {
 function Header({
   student, atRisk, canViewContact,
 }: { student: StudentProfile["student"]; atRisk: boolean; canViewContact: boolean }) {
+  const t = useT();
   const meta = [
     student.programme,
-    student.roll_number ? `Roll ${student.roll_number}` : null,
+    student.roll_number ? t("Roll {roll}", { roll: student.roll_number }) : null,
     student.district,
     student.status === "ACTIVE" ? null : student.status,
   ].filter(Boolean) as string[];
@@ -195,7 +200,7 @@ function Header({
           <span style={{ background: "rgba(197,48,48,0.1)", color: BRAND.red, fontSize: "11px",
                          fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase",
                          padding: "4px 10px", borderRadius: "999px" }}>
-            At risk
+            {t("At risk")}
           </span>
         )}
       </div>
@@ -206,10 +211,10 @@ function Header({
             href={`/dashboard/schools/${student.school_id}`} permissions={[PERM.schools.view]}
             style={{ color: BRAND.teal, textDecoration: "none", fontWeight: 600 }}
           >
-            {student.school_name ?? "School"}
+            {student.school_name ?? t("School")}
           </EntityLink>
         ) : (
-          <span>{student.school_name ?? "No school"}</span>
+          <span>{student.school_name ?? t("No school")}</span>
         )}
         {meta.length > 0 && <span> · {meta.join(" · ")}</span>}
         {canViewContact && student.email && <span> · {student.email}</span>}
@@ -217,7 +222,7 @@ function Header({
 
       {student.batches.length > 0 && (
         <p style={{ fontSize: "13px", color: "rgba(3,72,82,0.6)", margin: "6px 0 0" }}>
-          Batches:{" "}
+          {t("Batches:")}{" "}
           {student.batches.map((b, i) => (
             <span key={b.id}>
               {i > 0 && ", "}

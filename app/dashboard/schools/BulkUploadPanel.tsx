@@ -8,6 +8,8 @@ import { PERM } from "@/lib/permissions";
 import { isKnownState, isValidDistrictForState, normState, ALL_STATE, STATES, resolveState, resolveDistrict } from "@/lib/geo";
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import { ZONE } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import { labelStyle, closeBtnStyle, formLabelStyle, inputStyle } from "./styles";
 
 // Mirrors SCHOOL_CSV_COLUMNS in the backend schools service. The three geo columns
@@ -16,8 +18,8 @@ const HEADERS = [
   "name", "district", "state", "code", "latitude", "longitude", "verification_radius_m",
 ] as const;
 const HEADER_LABELS: Record<string, string> = {
-  name: "Name", district: ZONE, state: "State", code: "Code",
-  latitude: "Latitude", longitude: "Longitude", verification_radius_m: "Radius (m)",
+  name: msg("Name"), district: ZONE, state: msg("State"), code: msg("Code"),
+  latitude: msg("Latitude"), longitude: msg("Longitude"), verification_radius_m: msg("Radius (m)"),
 };
 
 function csvEscape(val: string): string {
@@ -46,6 +48,7 @@ function downloadErroredCsv(result: { skippedRows: Array<Record<string, string>>
 }
 
 export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const t = useT();
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
           skipEmptyLines: true,
           transform: (v) => (typeof v === "string" ? v.trim() : String(v ?? "")),
         });
-        if (parsed.errors?.length) { setParseError(parsed.errors[0].message || "Invalid CSV format."); return; }
+        if (parsed.errors?.length) { setParseError(parsed.errors[0].message || msg("Invalid CSV format.")); return; }
         const data = (parsed.data ?? []).filter((r) => r && Object.keys(r).length > 0);
         setRows(data.map((r) => ({
           // "zone" is what the column is called on screen; older templates and the
@@ -93,10 +96,10 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
           verification_radius_m: r.verification_radius_m ?? "",
         })));
       } catch {
-        setParseError("Failed to parse CSV. Please use the downloaded template.");
+        setParseError(msg("Failed to parse CSV. Please use the downloaded template."));
       }
     };
-    reader.onerror = () => { if (!cancelled) setParseError("Could not read the file."); };
+    reader.onerror = () => { if (!cancelled) setParseError(msg("Could not read the file.")); };
     reader.readAsText(file);
     return () => { cancelled = true; };
   }, [file]);
@@ -116,11 +119,11 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
   }
   function rowErrors(r: Record<string, string>): string[] {
     const errs: string[] = [];
-    if (!r.name?.trim()) errs.push("Name");
-    if (!r.state?.trim()) errs.push("State");
+    if (!r.name?.trim()) errs.push(msg("Name"));
+    if (!r.state?.trim()) errs.push(msg("State"));
     else if (normState(r.state) !== ALL_STATE && !r.district?.trim()) errs.push(ZONE);
     const c = (r.code ?? "").trim().toLowerCase();
-    if (c && (codeCounts.get(c) ?? 0) > 1) errs.push("Duplicate code");
+    if (c && (codeCounts.get(c) ?? 0) > 1) errs.push(msg("Duplicate code"));
     errs.push(...geoRowErrors(r));
     return errs;
   }
@@ -131,10 +134,10 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
     const st = (r.state ?? "").trim();
     const di = (r.district ?? "").trim();
     if (st && !isKnownState(st)) {
-      warns.push("Unknown state");
+      warns.push(t("Unknown state"));
     } else if (st && di && !isValidDistrictForState(st, di)) {
       const label = STATES.find((s) => s.value === normState(st))?.label ?? st;
-      warns.push(`${ZONE} not in ${label}`);
+      warns.push(t("{zone} not in {state}", { zone: t(ZONE), state: label }));
     }
     return warns;
   }
@@ -169,7 +172,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
       setResult(res);
       onDone();
     } catch (err) {
-      setResult({ created: 0, skipped: 0, errors: [err instanceof Error ? err.message : "Upload failed."], corrections: [], skippedRows: [] });
+      setResult({ created: 0, skipped: 0, errors: [err instanceof Error ? err.message : msg("Upload failed.")], corrections: [], skippedRows: [] });
     } finally {
       setUploading(false);
     }
@@ -180,33 +183,33 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
   return (
     <div style={{ ...glassCard, textAlign: "left", marginBottom: "24px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <p style={labelStyle}>Bulk Upload Schools</p>
+        <p style={labelStyle}>{t("Bulk Upload Schools")}</p>
         <button onClick={onClose} style={closeBtnStyle}>✕</button>
       </div>
 
       <a href={getSchoolTemplateUrl()} download="opengrad_schools_template.csv"
         style={{ ...primaryButton, display: "inline-flex", alignItems: "center", gap: "6px", textDecoration: "none", fontSize: "12px", padding: "10px 20px", background: "linear-gradient(135deg, #006d6c 0%, #034852 100%)" }}>
-        ↓ Download Template CSV
+        {t("↓ Download Template CSV")}
       </a>
 
       {canAttachProgramme && (
         <div style={{ marginTop: "20px" }}>
-          <label style={formLabelStyle} htmlFor="bulk-programme">Attach to programme (optional)</label>
+          <label style={formLabelStyle} htmlFor="bulk-programme">{t("Attach to programme (optional)")}</label>
           <select id="bulk-programme" value={programmeId} onChange={(e) => setProgrammeId(e.target.value)}
             style={{ ...inputStyle, padding: "10px" }}>
-            <option value="">— No programme —</option>
+            <option value="">{t("— No programme —")}</option>
             {programmes.map((p) => (
               <option key={p.id} value={p.id}>{p.name}{p.cohort_label ? ` · ${p.cohort_label}` : ""}</option>
             ))}
           </select>
           <p style={{ margin: "6px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>
-            Every school created by this upload is attached to the selected programme.
+            {t("Every school created by this upload is attached to the selected programme.")}
           </p>
         </div>
       )}
 
       <div style={{ marginTop: "20px" }}>
-        <label style={formLabelStyle}>Upload CSV File</label>
+        <label style={formLabelStyle}>{t("Upload CSV File")}</label>
         <input type="file" accept=".csv"
           onChange={(e) => { setFile(e.target.files?.[0] ?? null); setResult(null); }}
           style={{ ...inputStyle, padding: "10px" }} />
@@ -214,25 +217,25 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
 
       {parseError && (
         <div style={{ marginTop: "12px", padding: "10px 14px", borderRadius: "10px", background: "rgba(229,62,62,0.06)", border: "1px solid rgba(229,62,62,0.2)", fontSize: "12px", fontWeight: 600, color: "#c53030" }}>
-          {parseError}
+          {t(parseError)}
         </div>
       )}
 
       {hasData && (
         <div style={{ marginTop: "20px" }}>
-          <p style={formLabelStyle}>Preview &amp; Edit</p>
+          <p style={formLabelStyle}>{t("Preview & Edit")}</p>
           <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap", padding: "12px 16px", borderRadius: "12px", marginBottom: "12px", background: errorCount > 0 ? "rgba(229,62,62,0.05)" : "rgba(10,190,98,0.06)", border: `1px solid ${errorCount > 0 ? "rgba(229,62,62,0.2)" : "rgba(10,190,98,0.2)"}` }}>
-            <span style={{ fontSize: "13px", fontWeight: 700, color: "#0abe62" }}>✓ {readyCount} ready</span>
-            {errorCount > 0 && <span style={{ fontSize: "13px", fontWeight: 700, color: "#e53e3e" }}>✗ {errorCount} with errors</span>}
+            <span style={{ fontSize: "13px", fontWeight: 700, color: "#0abe62" }}>{t("✓ {count} ready", { count: readyCount })}</span>
+            {errorCount > 0 && <span style={{ fontSize: "13px", fontWeight: 700, color: "#e53e3e" }}>{t("✗ {count} with errors", { count: errorCount })}</span>}
             {warnCount > 0 && (
               <span style={{ fontSize: "13px", fontWeight: 700, color: "#b7791f" }}>
-                ⚠ {warnCount} to review
+                {t("⚠ {count} to review", { count: warnCount })}
               </span>
             )}
             <div style={{ marginLeft: "auto" }}>
               <button onClick={() => void doUpload(errorCount > 0 ? readyResolved : resolvedRows)} disabled={uploading || readyCount === 0}
                 style={{ ...primaryButton, padding: "8px 16px", fontSize: "12px", opacity: uploading || readyCount === 0 ? 0.5 : 1 }}>
-                {uploading ? "Uploading…" : errorCount > 0 ? `Import Ready Rows (${readyCount})` : `Import All (${rows.length})`}
+                {uploading ? t("Uploading…") : errorCount > 0 ? t("Import Ready Rows ({count})", { count: readyCount }) : t("Import All ({count})", { count: rows.length })}
               </button>
             </div>
           </div>
@@ -244,10 +247,10 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
                   <th style={{ padding: "9px 10px", width: "32px" }} />
                   {HEADERS.map((h) => (
                     <th key={h} style={{ padding: "9px 10px", color: "rgba(3,72,82,0.7)", textTransform: "uppercase", letterSpacing: "0.06em", fontSize: "10px", fontWeight: 700 }}>
-                      {HEADER_LABELS[h]}
+                      {t(HEADER_LABELS[h])}
                     </th>
                   ))}
-                  <th style={{ padding: "9px 10px", color: "rgba(3,72,82,0.5)", fontSize: "10px", minWidth: "120px" }}>ERRORS</th>
+                  <th style={{ padding: "9px 10px", color: "rgba(3,72,82,0.5)", fontSize: "10px", minWidth: "120px" }}>{t("ERRORS")}</th>
                   <th style={{ padding: "9px 10px", width: "40px" }} />
                 </tr>
               </thead>
@@ -258,7 +261,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
                   return (
                     <tr key={idx} style={{ borderBottom: "1px solid rgba(3,72,82,0.06)", background: hasErr ? "rgba(229,62,62,0.02)" : "transparent" }}>
                       <td style={{ padding: "6px 8px", textAlign: "center" }}>
-                        <span title={hasErr ? errs.join(", ") : "Row is valid"}>{hasErr ? "⚠️" : "✅"}</span>
+                        <span title={hasErr ? errs.map((x) => t(x)).join(", ") : t("Row is valid")}>{hasErr ? "⚠️" : "✅"}</span>
                       </td>
                       {HEADERS.map((col) => {
                         const val = row[col] ?? "";
@@ -274,7 +277,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
                             <td key={col} style={{ padding: "4px 6px" }}>
                               <select value={val} onChange={(e) => updateCell(idx, col, e.target.value)}
                                 style={{ width: "100%", padding: "5px 7px", borderRadius: "6px", fontSize: "12px", border: "1.5px solid #b7791f", color: "#034852", boxSizing: "border-box", minWidth: "90px" }}>
-                                <option value={val}>{val} (keep)</option>
+                                <option value={val}>{t("{value} (keep)", { value: val })}</option>
                                 {res.candidates.map((c) => <option key={c} value={c}>{c}</option>)}
                               </select>
                             </td>
@@ -289,7 +292,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
                                 background: cellErr ? "rgba(229,62,62,0.04)" : corrected ? "rgba(10,190,98,0.06)" : "transparent",
                                 border: cellErr ? "1.5px solid #e53e3e" : corrected ? "1.5px solid #0abe62" : "1px solid transparent",
                                 outline: "none", boxSizing: "border-box", minWidth: "90px" }}
-                              placeholder={cellErr ? "Required" : ""} />
+                              placeholder={cellErr ? t("Required") : ""} />
                             {corrected && (
                               <span style={{ display: "block", fontSize: "10px", color: "#0abe62", fontWeight: 600 }}>
                                 {val} → {res!.value}
@@ -299,7 +302,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
                         );
                       })}
                       <td style={{ padding: "6px 10px", minWidth: "120px" }}>
-                        {hasErr && <span style={{ fontSize: "11px", color: "#e53e3e", fontWeight: 600 }}>{errs.join(", ")}</span>}
+                        {hasErr && <span style={{ fontSize: "11px", color: "#e53e3e", fontWeight: 600 }}>{errs.map((x) => t(x)).join(", ")}</span>}
                         {warnsPerRow[idx].length > 0 && (
                           <span style={{ display: "block", fontSize: "11px", color: "#b7791f", fontWeight: 600 }}>
                             ⚠ {warnsPerRow[idx].join(", ")}
@@ -307,7 +310,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
                         )}
                       </td>
                       <td style={{ padding: "6px 8px", textAlign: "center" }}>
-                        <button onClick={() => deleteRow(idx)} title="Remove row"
+                        <button onClick={() => deleteRow(idx)} title={t("Remove row")}
                           style={{ background: "none", border: "none", cursor: "pointer", fontSize: "13px", color: "#c53030" }}>🗑</button>
                       </td>
                     </tr>
@@ -317,7 +320,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
             </table>
           </div>
           <p style={{ margin: "8px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.45)" }}>
-            {rows.length} row{rows.length !== 1 ? "s" : ""} loaded. Click any cell to edit; use 🗑 to remove a row.
+            {t.n(rows.length, "{count} row loaded. Click any cell to edit; use 🗑 to remove a row.", "{count} rows loaded. Click any cell to edit; use 🗑 to remove a row.", { count: rows.length })}
           </p>
         </div>
       )}
@@ -325,18 +328,19 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
       {result && (
         <div style={{ marginTop: "20px", padding: "16px", borderRadius: "12px", background: "rgba(3,72,82,0.04)" }}>
           <p style={{ fontWeight: 700, color: "#034852", fontSize: "15px" }}>
-            ✅ {result.created} school{result.created !== 1 ? "s" : ""} created
-            {result.skipped > 0 && <>, ⚠️ {result.skipped} skipped</>}
+            {result.skipped > 0
+              ? t.n(result.created, "✅ {count} school created, ⚠️ {skipped} skipped", "✅ {count} schools created, ⚠️ {skipped} skipped", { count: result.created, skipped: result.skipped })
+              : t.n(result.created, "✅ {count} school created", "✅ {count} schools created", { count: result.created })}
           </p>
           {result.errors.length > 0 && (
             <ul style={{ marginTop: "10px", paddingLeft: "20px", fontSize: "12px", color: "#e53e3e", lineHeight: 1.8 }}>
-              {result.errors.map((err, i) => <li key={i}>{err}</li>)}
+              {result.errors.map((err, i) => <li key={i}>{t(err)}</li>)}
             </ul>
           )}
           {result.corrections.length > 0 && (
             <details style={{ marginTop: "8px" }}>
               <summary style={{ fontSize: "12px", color: "#0abe62", fontWeight: 700, cursor: "pointer" }}>
-                {result.corrections.length} auto-correction{result.corrections.length === 1 ? "" : "s"}
+                {t.n(result.corrections.length, "{count} auto-correction", "{count} auto-corrections", { count: result.corrections.length })}
               </summary>
               <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "11px", color: "#0a7d4a", lineHeight: 1.7 }}>
                 {result.corrections.map((c, i) => <li key={i}>{c}</li>)}
@@ -345,7 +349,7 @@ export function SchoolBulkUploadPanel({ onClose, onDone }: { onClose: () => void
           )}
           {result.skippedRows.length > 0 && (
             <button onClick={() => downloadErroredCsv(result)} style={{ ...primaryButton, marginTop: "10px", padding: "8px 16px", fontSize: "12px", background: "linear-gradient(135deg, #e53e3e 0%, #c53030 100%)" }}>
-              ↓ Download {result.skippedRows.length} errored row{result.skippedRows.length === 1 ? "" : "s"}
+              {t.n(result.skippedRows.length, "↓ Download {count} errored row", "↓ Download {count} errored rows", { count: result.skippedRows.length })}
             </button>
           )}
         </div>
@@ -368,16 +372,16 @@ function geoRowErrors(r: Record<string, string>): string[] {
   const radius = (r.verification_radius_m ?? "").trim();
 
   if ((lat === "") !== (lng === "")) {
-    errs.push("Latitude and longitude must both be set");
+    errs.push(msg("Latitude and longitude must both be set"));
   } else if (lat !== "") {
     const latN = Number(lat);
     const lngN = Number(lng);
-    if (!Number.isFinite(latN) || latN < -90 || latN > 90) errs.push("Latitude");
-    if (!Number.isFinite(lngN) || lngN < -180 || lngN > 180) errs.push("Longitude");
+    if (!Number.isFinite(latN) || latN < -90 || latN > 90) errs.push(msg("Latitude"));
+    if (!Number.isFinite(lngN) || lngN < -180 || lngN > 180) errs.push(msg("Longitude"));
   }
   if (radius !== "") {
     const n = Number(radius);
-    if (!Number.isInteger(n) || n < 25 || n > 5000) errs.push("Radius (25–5000 m)");
+    if (!Number.isInteger(n) || n < 25 || n > 5000) errs.push(msg("Radius (25–5000 m)"));
   }
   return errs;
 }

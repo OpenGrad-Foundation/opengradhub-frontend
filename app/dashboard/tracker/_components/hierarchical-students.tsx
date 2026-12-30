@@ -19,6 +19,8 @@ import {
 import { StudentDetailsForm } from "./student-details-form";
 import { StudentDetailsBulkUpload } from "./student-details-bulk-upload";
 import { IN_CHARGE_PLURAL } from "@/lib/labels";
+import { useT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n/core";
 
 type Level = "pm" | "zm" | "fellow" | "school" | "student";
 type Crumb = { level: Level; id: string; name: string };
@@ -28,42 +30,44 @@ type HierarchyItem = {
   programme?: string | null; programme_type?: string | null;
 };
 
-function getHomeLabel(startLevel: Level): string {
+function getHomeLabel(startLevel: Level, t: Translate): string {
   switch (startLevel) {
-    case "pm": return "Program Managers";
-    case "zm": return "Zonal Managers";
-    case "fellow": return IN_CHARGE_PLURAL;
-    case "school": return "Schools";
-    default: return "Students";
+    case "pm": return t("Program Managers");
+    case "zm": return t("Zonal Managers");
+    case "fellow": return t(IN_CHARGE_PLURAL);
+    case "school": return t("Schools");
+    default: return t("Students");
   }
 }
 
-function getListTitle(level: Level, parentName?: string): string {
+function getListTitle(level: Level, t: Translate, parentName?: string): string {
   if (parentName) {
     switch (level) {
-      case "zm": return `Zonal Managers under ${parentName}`;
-      case "fellow": return `${IN_CHARGE_PLURAL} under ${parentName}`;
-      case "school": return `Schools assigned to ${parentName}`;
-      case "student": return `Students in ${parentName}`;
+      case "zm": return t("Zonal Managers under {name}", { name: parentName });
+      case "fellow": return t("{role} under {name}", { role: t(IN_CHARGE_PLURAL), name: parentName });
+      case "school": return t("Schools assigned to {name}", { name: parentName });
+      case "student": return t("Students in {name}", { name: parentName });
     }
   }
   switch (level) {
-    case "pm": return "Program Managers";
-    case "zm": return "Your Zonal Managers";
-    case "fellow": return `Your ${IN_CHARGE_PLURAL}`;
-    case "school": return "Your Schools";
-    default: return "Students";
+    case "pm": return t("Program Managers");
+    case "zm": return t("Your Zonal Managers");
+    case "fellow": return t("Your {role}", { role: t(IN_CHARGE_PLURAL) });
+    case "school": return t("Your Schools");
+    default: return t("Students");
   }
 }
 
 export function HierarchicalStudentsPanel() {
+  const t = useT();
   const { has, isLoading } = usePermissions();
   if (isLoading) return null;
-  if (!has(PERM.students.view)) return <p>You do not have permission to view students.</p>;
+  if (!has(PERM.students.view)) return <p>{t("You do not have permission to view students.")}</p>;
   return <ScopedStudentsPanel />;
 }
 
 function ScopedStudentsPanel() {
+  const t = useT();
   const canFill = usePermissions().has(PERM.tracker.fill);
   const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
   const [startLevel, setStartLevel] = useState<Level>("student");
@@ -92,12 +96,12 @@ function ScopedStudentsPanel() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm text-gray-600">Browse
-          <select aria-label="Browse team and students" value={startLevel} onChange={event => { setStartLevel(event.target.value as Level); setPath([]); }} className="rounded-md border border-gray-300 bg-white px-2 py-1">
-            {(["student", "pm", "zm", "fellow"] as Level[]).map(level => <option key={level} value={level}>{getHomeLabel(level)}</option>)}
+        <label className="flex items-center gap-2 text-sm text-gray-600">{t("Browse")}
+          <select aria-label={t("Browse team and students")} value={startLevel} onChange={event => { setStartLevel(event.target.value as Level); setPath([]); }} className="rounded-md border border-gray-300 bg-white px-2 py-1">
+            {(["student", "pm", "zm", "fellow"] as Level[]).map(level => <option key={level} value={level}>{getHomeLabel(level, t)}</option>)}
           </select>
         </label>
-        {canFill && <button type="button" onClick={() => setBulkUploadOpen(true)} className="min-h-11 shrink-0 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Bulk Upload</button>}
+        {canFill && <button type="button" onClick={() => setBulkUploadOpen(true)} className="min-h-11 shrink-0 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">{t("Bulk Upload")}</button>}
       </div>
       {bulkUploadOpen && <StudentDetailsBulkUpload onClose={() => setBulkUploadOpen(false)} />}
       {path.length > 0 && (
@@ -107,7 +111,7 @@ function ScopedStudentsPanel() {
             onClick={() => setPath([])}
             className="rounded-md px-2 py-1 font-medium hover:bg-gray-100 hover:text-gray-900 transition-colors"
           >
-            {getHomeLabel(startLevel)}
+            {getHomeLabel(startLevel, t)}
           </button>
           {path.map((crumb, i) => (
             <React.Fragment key={crumb.id}>
@@ -179,6 +183,7 @@ function LevelRenderer({
   userId: string;
   onSelect: (crumb: Crumb) => void;
 }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const rootStudents = level === "student" && !parentId;
@@ -208,7 +213,7 @@ function LevelRenderer({
     getProps = (p) => ({
       id: p.id,
       name: p.name,
-      subtitle: `${p.zm_count} ZMs`,
+      subtitle: t("{count} ZMs", { count: String(p.zm_count) }),
     });
   } else if (level === "zm") {
     const qNode = parentId ? pmZmsQuery : zmsQuery;
@@ -218,7 +223,7 @@ function LevelRenderer({
     getProps = (z) => ({
       id: z.id,
       name: z.name,
-      subtitle: `${z.fellow_count} ${IN_CHARGE_PLURAL}`,
+      subtitle: t("{count} {role}", { count: String(z.fellow_count), role: t(IN_CHARGE_PLURAL) }),
     });
   } else if (level === "fellow") {
     const qNode = parentId ? zmFellowsQuery : fellowsQuery;
@@ -228,7 +233,7 @@ function LevelRenderer({
     getProps = (f) => ({
       id: f.id,
       name: f.name,
-      subtitle: f.state ? f.state : "No state",
+      subtitle: f.state ? f.state : t("No state"),
     });
   } else if (level === "school") {
     data = fellowSchoolsQuery.data;
@@ -237,7 +242,7 @@ function LevelRenderer({
     getProps = (s) => ({
       id: s.id,
       name: s.name,
-      subtitle: s.district ? `${s.district}${s.state ? `, ${s.state}` : ""}` : s.state || "No location",
+      subtitle: s.district ? `${s.district}${s.state ? `, ${s.state}` : ""}` : s.state || t("No location"),
     });
   } else if (level === "student") {
     data = rootStudents ? rosterQuery.data?.items : schoolStudentsQuery.data;
@@ -246,10 +251,10 @@ function LevelRenderer({
     getProps = (st) => ({
       id: st.id,
       name: st.name,
-      subtitle: st.programme_type || st.programme || "No programme",
+      subtitle: st.programme_type || st.programme || t("No programme"),
       rightItem: (
         <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 transition group-hover:border-teal-300 group-hover:bg-teal-50 group-hover:text-teal-700">
-          {canFill ? "Edit details" : "View details"} <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          {canFill ? t("Edit details") : t("View details")} <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       ),
     });
@@ -267,7 +272,7 @@ function LevelRenderer({
     return (
       <div className="flex min-h-40 items-center justify-center rounded-lg border border-red-100 bg-red-50 p-6 text-center">
         <p className="text-sm font-medium text-red-800">
-          {error instanceof Error ? error.message : "Failed to load data."}
+          {error instanceof Error ? t(error.message) : t("Failed to load data.")}
         </p>
       </div>
     );
@@ -279,20 +284,20 @@ function LevelRenderer({
     <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 px-5 py-4">
         <div>
-          <h3 className="text-base font-semibold text-gray-950">{getListTitle(level, parentName)}</h3>
+          <h3 className="text-base font-semibold text-gray-950">{getListTitle(level, t, parentName)}</h3>
         </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
           <input
             value={q}
             onChange={(e) => { setQ(e.target.value); setPage(0); }}
-            placeholder="Search…"
+            placeholder={t("Search…")}
             className="h-9 w-64 rounded-md border border-gray-300 bg-white pl-9 pr-3 text-sm outline-none transition-colors focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
           />
         </div>
       </div>
       {shown.length === 0 ? (
-        <p className="px-5 py-8 text-sm text-gray-500">No results match “{q}”.</p>
+        <p className="px-5 py-8 text-sm text-gray-500">{t("No results match “{query}”.", { query: q })}</p>
       ) : (
         <ul className="divide-y divide-gray-100">
           {shown.map((item) => {
@@ -313,7 +318,7 @@ function LevelRenderer({
                       props.rightItem
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 transition-colors group-hover:bg-teal-100">
-                        View <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("View")} <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     )}
                   </div>
@@ -324,9 +329,9 @@ function LevelRenderer({
         </ul>
       )}
       {rootStudents && <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm">
-        <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
-        <span>{rosterQuery.data?.total ?? 0} students · Page {page + 1}</span>
-        <button type="button" disabled={!rosterQuery.data?.has_more} onClick={() => setPage(page + 1)}>Next</button>
+        <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>{t("Previous")}</button>
+        <span>{t("{count} students · Page {page}", { count: rosterQuery.data?.total ?? 0, page: page + 1 })}</span>
+        <button type="button" disabled={!rosterQuery.data?.has_more} onClick={() => setPage(page + 1)}>{t("Next")}</button>
       </div>}
     </section>
   );

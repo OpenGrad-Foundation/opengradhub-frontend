@@ -12,6 +12,8 @@ import {
   type QuizDestination,
   type QuizMovePreflight,
 } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 
 /**
  * Moves one quiz between the global test bank and a course module.
@@ -31,6 +33,7 @@ export function MoveQuizModal({
   onClose: () => void;
   onMoved: () => void;
 }) {
+  const t = useT();
   const [preflight, setPreflight] = useState<QuizMovePreflight | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -52,7 +55,7 @@ export function MoveQuizModal({
         // Default to the opposite of where it is — that is the only move there is.
         setTarget(pf.current.kind === "MODULE" ? "GLOBAL" : "MODULE");
       })
-      .catch((e) => live && setLoadError(e instanceof Error ? e.message : "Failed to load."));
+      .catch((e) => live && setLoadError(e instanceof Error ? e.message : msg("Failed to load.")));
     return () => { live = false; };
   }, [quizId]);
 
@@ -62,7 +65,7 @@ export function MoveQuizModal({
     let live = true;
     getCourses(undefined, undefined, undefined, true)
       .then((cs) => live && setCourses(cs.filter((c) => c.can_manage !== false)))
-      .catch((e) => live && setError(e instanceof Error ? e.message : "Failed to load courses."));
+      .catch((e) => live && setError(e instanceof Error ? e.message : msg("Failed to load courses.")));
     return () => { live = false; };
   }, [target, courses.length]);
 
@@ -73,7 +76,7 @@ export function MoveQuizModal({
     let live = true;
     getCourseModules(courseId)
       .then((ms) => live && setModules(ms))
-      .catch((e) => live && setError(e instanceof Error ? e.message : "Failed to load modules."));
+      .catch((e) => live && setError(e instanceof Error ? e.message : msg("Failed to load modules.")));
     return () => { live = false; };
   }, [courseId]);
 
@@ -94,69 +97,68 @@ export function MoveQuizModal({
       await moveQuiz(quizId, destination);
       onMoved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to move quiz.");
+      setError(e instanceof Error ? e.message : msg("Failed to move quiz."));
       setSubmitting(false);
     }
   }
 
   const currentLabel =
     preflight?.current.kind === "MODULE"
-      ? `${preflight.current.course_title ?? "Course"} → ${preflight.current.module_title ?? "Module"}`
-      : "Global Test Bank";
+      ? `${preflight.current.course_title ?? t("Course")} → ${preflight.current.module_title ?? t("Module")}`
+      : t("Global Test Bank");
 
   return (
     <div style={overlay}>
       <div style={panel}>
         <div style={header}>
           <div>
-            <p style={eyebrow}>Move Quiz</p>
+            <p style={eyebrow}>{t("Move Quiz")}</p>
             <h2 style={title}>{quizTitle}</h2>
           </div>
-          <button onClick={onClose} disabled={submitting} style={iconBtn} aria-label="Close">
+          <button onClick={onClose} disabled={submitting} style={iconBtn} aria-label={t("Close")}>
             <X size={24} />
           </button>
         </div>
 
         <div style={body}>
-          {loadError && <p style={errorText}>{loadError}</p>}
-          {!preflight && !loadError && <p style={muted}>Checking this quiz…</p>}
+          {loadError && <p style={errorText}>{t(loadError)}</p>}
+          {!preflight && !loadError && <p style={muted}>{t("Checking this quiz…")}</p>}
 
           {preflight && (
             <>
               <p style={muted}>
-                Currently in <strong style={{ color: "#034852" }}>{currentLabel}</strong>.
+                {t.rich("Currently in {label}.", { label: <strong style={{ color: "#034852" }}>{currentLabel}</strong> })}
               </p>
 
               {preflight.blockers.length > 0 && (
                 <div style={blockerBox}>
                   {preflight.blockers.map((b) => (
-                    <p key={b} style={{ margin: "0 0 6px", fontSize: "13px", color: "#8a2f2f" }}>{b}</p>
+                    <p key={b} style={{ margin: "0 0 6px", fontSize: "13px", color: "#8a2f2f" }}>{t(b)}</p>
                   ))}
                 </div>
               )}
 
               {preflight.attempts > 0 && preflight.can_move && (
                 <div style={noteBox}>
-                  {preflight.attempts} past attempt(s) stay attached to this quiz. Analytics will
-                  count them under the new scope from now on.
+                  {t("{count} past attempt(s) stay attached to this quiz. Analytics will count them under the new scope from now on.", { count: preflight.attempts })}
                 </div>
               )}
 
               <fieldset style={fieldset} disabled={!preflight.can_move || submitting}>
-                <legend style={legend}>Move to</legend>
+                <legend style={legend}>{t("Move to")}</legend>
                 <label style={radioRow}>
                   <input type="radio" checked={target === "GLOBAL"} onChange={() => setTarget("GLOBAL")} />
-                  <span>Global Test Bank</span>
+                  <span>{t("Global Test Bank")}</span>
                 </label>
                 <label style={radioRow}>
                   <input type="radio" checked={target === "MODULE"} onChange={() => setTarget("MODULE")} />
-                  <span>A course module</span>
+                  <span>{t("A course module")}</span>
                 </label>
 
                 {target === "MODULE" && (
                   <div style={{ display: "grid", gap: "10px", marginTop: "10px" }}>
                     <select value={courseId} onChange={(e) => setCourseId(e.target.value)} style={select}>
-                      <option value="">Select a course…</option>
+                      <option value="">{t("Select a course…")}</option>
                       {courses.map((c) => (
                         <option key={c.id} value={c.id}>{c.title}</option>
                       ))}
@@ -167,7 +169,7 @@ export function MoveQuizModal({
                       style={select}
                       disabled={!courseId}
                     >
-                      <option value="">{courseId ? "Select a module…" : "Pick a course first"}</option>
+                      <option value="">{courseId ? t("Select a module…") : t("Pick a course first")}</option>
                       {modules.map((m) => (
                         <option key={m.id} value={m.id}>{m.title}</option>
                       ))}
@@ -176,13 +178,13 @@ export function MoveQuizModal({
                 )}
               </fieldset>
 
-              {error && <p style={errorText}>{error}</p>}
+              {error && <p style={errorText}>{t(error)}</p>}
             </>
           )}
         </div>
 
         <div style={footer}>
-          <button onClick={onClose} disabled={submitting} style={secondaryBtn}>Cancel</button>
+          <button onClick={onClose} disabled={submitting} style={secondaryBtn}>{t("Cancel")}</button>
           <button
             onClick={() => void handleMove()}
             disabled={submitting || !preflight?.can_move || !destination || isNoop}
@@ -192,7 +194,7 @@ export function MoveQuizModal({
             }}
           >
             <ArrowRightLeft size={16} />
-            {submitting ? "Moving…" : isNoop ? "Already here" : "Move Quiz"}
+            {submitting ? t("Moving…") : isNoop ? t("Already here") : t("Move Quiz")}
           </button>
         </div>
       </div>

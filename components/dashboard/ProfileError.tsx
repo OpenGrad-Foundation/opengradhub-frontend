@@ -4,8 +4,10 @@ import { useClerk } from '@clerk/nextjs';
 import { clearUserCache, type useCurrentUser } from '@/hooks/use-current-user';
 import { useRetryCountdown } from '@/hooks/use-retry-countdown';
 import { clearStoredAuthToken, isClerkMode } from '@/lib/auth-session';
+import { useT } from '@/lib/i18n';
 
 export default function ProfileError({ profile }: { profile: ReturnType<typeof useCurrentUser> }) {
+  const t = useT();
   const clerk = useClerk();
   const seconds = useRetryCountdown(profile.retryAt);
   const backToLogin = profile.errorKind === 'session' || profile.errorKind === 'not-provisioned';
@@ -18,13 +20,13 @@ export default function ProfileError({ profile }: { profile: ReturnType<typeof u
     window.location.replace('/');
   }
 
-  let message = profile.error ?? 'Could not load your OpenGradHub profile.';
+  let message = t(profile.error ?? 'Could not load your OpenGradHub profile.');
   if (transient && profile.isFetching) {
-    message = seconds ? `Server is busy, retrying in ${seconds} s…` : 'Server is busy, retrying…';
+    message = seconds ? t('Server is busy, retrying in {s} s…', { s: seconds }) : t('Server is busy, retrying…');
   } else if (transient && seconds) {
-    message = `Server is busy. Try again in ${seconds} s.`;
+    message = t('Server is busy. Try again in {s} s.', { s: seconds });
   } else if (transient) {
-    message = 'Server is busy. Please try again.';
+    message = t('Server is busy. Please try again.');
   }
 
   return (
@@ -37,7 +39,7 @@ export default function ProfileError({ profile }: { profile: ReturnType<typeof u
           disabled={!backToLogin && (profile.isFetching || seconds > 0)}
           className="mt-3 rounded-xl bg-[#006d6c] px-5 py-2 text-sm font-bold text-white disabled:opacity-60"
         >
-          {backToLogin ? 'Back to login' : profile.errorKind === 'signed-out' ? 'Reload' : 'Retry'}
+          {backToLogin ? t('Back to login') : profile.errorKind === 'signed-out' ? t('Reload') : t('Retry')}
         </button>
       )}
     </div>

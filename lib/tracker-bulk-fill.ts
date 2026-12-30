@@ -9,6 +9,7 @@
  *  only ever accepted against a grid that still contains those rows.
  */
 import type { TrackerCell, TrackerField, TrackerGridRow } from "./tracker-api";
+import { english, type Translate } from "./i18n/core";
 
 /** Packs a multiselect's values into one cell. Mirrors MULTISELECT_CSV_DELIMITER on the
  *  backend, which refuses to let an option value contain this character. */
@@ -155,7 +156,7 @@ function isValidCalendarDate(v: string): boolean {
 /** Converts one cell of sheet text into the value the API expects, applying the same rules the
  *  server enforces so a bad cell is caught in the preview instead of failing a whole batch.
  *  Callers handle blanks before getting here — a blank means "leave as it was", never "clear". */
-export function parseCellValue(field: TrackerField, raw: string): ParsedCell {
+export function parseCellValue(field: TrackerField, raw: string, t: Translate = english): ParsedCell {
   // Undo the export-side formula shield first, so a file that came straight back out of the
   // grid parses to the values it was built from.
   const text = unescapeSpreadsheetValue(raw).trim();
@@ -164,21 +165,26 @@ export function parseCellValue(field: TrackerField, raw: string): ParsedCell {
       const lower = text.toLowerCase();
       if (TRUE_WORDS.has(lower)) return { ok: true, value: true };
       if (FALSE_WORDS.has(lower)) return { ok: true, value: false };
-      return { ok: false, message: `${field.label} must be true or false` };
+      return { ok: false, message: t("{label} must be true or false", { label: field.label }) };
     }
     case "number": {
-      if (Number.isNaN(Number(text))) return { ok: false, message: `${field.label} must be a number` };
+      if (Number.isNaN(Number(text))) return { ok: false, message: t("{label} must be a number", { label: field.label }) };
       return { ok: true, value: Number(text) };
     }
     case "date": {
       if (!isValidCalendarDate(text))
-        return { ok: false, message: `${field.label} must be a date in YYYY-MM-DD form` };
+        return { ok: false, message: t("{label} must be a date in YYYY-MM-DD form", { label: field.label }) };
       return { ok: true, value: text };
     }
     case "select": {
       const options = field.options ?? [];
       if (!options.includes(text))
-        return { ok: false, message: `${field.label}: "${text}" is not one of ${options.join(", ")}` };
+        return {
+          ok: false,
+          message: t('{label}: "{value}" is not one of {options}', {
+            label: field.label, value: text, options: options.join(", "),
+          }),
+        };
       return { ok: true, value: text };
     }
     case "multiselect": {
@@ -188,14 +194,18 @@ export function parseCellValue(field: TrackerField, raw: string): ParsedCell {
       if (unknown.length)
         return {
           ok: false,
-          message: `${field.label}: ${unknown.map((u) => `"${u}"`).join(", ")} `
-            + `is not one of ${options.join(", ")} (separate multiple values with "${MULTI_DELIM}")`,
+          message: t('{label}: {values} is not one of {options} (separate multiple values with "{delimiter}")', {
+            label: field.label,
+            values: unknown.map((u) => `"${u}"`).join(", "),
+            options: options.join(", "),
+            delimiter: MULTI_DELIM,
+          }),
         };
       return { ok: true, value: Array.from(new Set(parts)) };
     }
     case "url": {
       if (!/^https?:\/\/.+/.test(text))
-        return { ok: false, message: `${field.label} must start with http:// or https://` };
+        return { ok: false, message: t("{label} must start with http:// or https://", { label: field.label }) };
       return { ok: true, value: text };
     }
     default:

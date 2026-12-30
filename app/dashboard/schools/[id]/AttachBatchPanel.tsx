@@ -5,6 +5,8 @@ import { getBatches, updateBatch, type Batch } from "@/lib/api";
 import { useInvalidate } from "@/lib/mutations/invalidation";
 import { usePermissions } from "@/hooks/use-permission";
 import { PERM } from "@/lib/permissions";
+import { useT } from "@/lib/i18n";
+import { msg } from "@/lib/i18n/core";
 import { BatchFormModal } from "../../batches/BatchFormModal";
 import {
   labelStyle, titleStyle, secondaryButton, closeBtnStyle, inputStyle, linkBtnStyle,
@@ -30,6 +32,7 @@ export function AttachBatchPanel({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const t = useT();
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -46,7 +49,7 @@ export function AttachBatchPanel({
     setLoading(true);
     return getBatches("ACTIVE")
       .then((rows) => setBatches(rows))
-      .catch((e) => setErr(e instanceof Error ? e.message : "Failed to load batches."))
+      .catch((e) => setErr(e instanceof Error ? e.message : msg("Failed to load batches.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -68,7 +71,7 @@ export function AttachBatchPanel({
       setAttachedIds((prev) => new Set(prev).add(batch.id));
       onChanged();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to attach batch.");
+      setErr(e instanceof Error ? e.message : msg("Failed to attach batch."));
     } finally {
       setAttachingId(null);
     }
@@ -83,7 +86,7 @@ export function AttachBatchPanel({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Attach batch to school"
+        aria-label={t("Attach batch to school")}
         style={{
           position: "fixed", top: 0, right: 0, bottom: 0, width: "min(520px, 100vw)",
           background: "#ffffff", borderLeft: "1px solid rgba(3,72,82,0.1)",
@@ -94,10 +97,10 @@ export function AttachBatchPanel({
         {/* Header */}
         <div style={{ padding: "24px 28px 16px", borderBottom: "1px solid rgba(3,72,82,0.08)", display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexShrink: 0 }}>
           <div style={{ minWidth: 0 }}>
-            <p style={labelStyle}>Add Batch</p>
+            <p style={labelStyle}>{t("Add Batch")}</p>
             <h2 style={{ ...titleStyle, fontSize: "20px", margin: "4px 0 2px" }}>{schoolName}</h2>
           </div>
-          <button onClick={onClose} style={closeBtnStyle} aria-label="Close panel">✕</button>
+          <button onClick={onClose} style={closeBtnStyle} aria-label={t("Close panel")}>✕</button>
         </div>
 
         {/* Body */}
@@ -108,8 +111,8 @@ export function AttachBatchPanel({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search batches by name…"
-              aria-label="Search batches"
+              placeholder={t("Search batches by name…")}
+              aria-label={t("Search batches")}
               style={{ ...inputStyle, flex: 1, minWidth: 0 }}
             />
             {canCreateBatch && (
@@ -117,23 +120,23 @@ export function AttachBatchPanel({
                 onClick={() => setShowCreate(true)}
                 style={{ ...secondaryButton, whiteSpace: "nowrap", flexShrink: 0 }}
               >
-                + New batch
+                {t("+ New batch")}
               </button>
             )}
           </div>
-          {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: "10px 0 0" }}>{err}</p>}
+          {err && <p style={{ color: "#c53030", fontWeight: 600, fontSize: "13px", margin: "10px 0 0" }}>{t(err)}</p>}
 
           <div style={{ marginTop: "14px", display: "grid", gap: "8px" }}>
             {loading ? (
-              <p style={hintStyle}>Loading batches…</p>
+              <p style={hintStyle}>{t("Loading batches…")}</p>
             ) : candidates.length === 0 ? (
               <div style={{ display: "grid", gap: "8px", justifyItems: "start" }}>
                 <p style={hintStyle}>
-                  {q ? "No batch matches that search." : "No existing batch is available to add."}
+                  {q ? t("No batch matches that search.") : t("No existing batch is available to add.")}
                 </p>
                 {canCreateBatch && (
                   <button onClick={() => setShowCreate(true)} style={secondaryButton}>
-                    Create a new batch for {schoolName}
+                    {t("Create a new batch for {schoolName}", { schoolName })}
                   </button>
                 )}
               </div>
@@ -147,8 +150,8 @@ export function AttachBatchPanel({
                     {b.name}{b.programme_type ? ` · ${b.programme_type}` : ""}
                   </p>
                   <p style={{ margin: 0, fontSize: "12px", color: b.school_name ? "#b7791f" : "rgba(3,72,82,0.55)" }}>
-                    {b.school_name ? `Currently at ${b.school_name} — will be moved` : "Independent"}
-                    {` · ${b.member_count} student${b.member_count === 1 ? "" : "s"}`}
+                    {b.school_name ? t("Currently at {school} — will be moved", { school: b.school_name }) : t("Independent")}
+                    {` · ${t.n(b.member_count, "{count} student", "{count} students", { count: b.member_count })}`}
                   </p>
                 </div>
                 <button
@@ -156,15 +159,15 @@ export function AttachBatchPanel({
                   disabled={attachingId === b.id}
                   style={{ ...linkBtnStyle, opacity: attachingId === b.id ? 0.5 : 1 }}
                 >
-                  {attachingId === b.id ? "Adding…" : "Add"}
+                  {attachingId === b.id ? t("Adding…") : t("Add")}
                 </button>
               </div>
             ))}
             {(attachedIds.size > 0 || createdCount > 0) && (
               <p style={{ ...hintStyle, color: "#209379", fontWeight: 600 }}>
                 {[
-                  attachedIds.size > 0 && `${attachedIds.size} batch${attachedIds.size === 1 ? "" : "es"} added`,
-                  createdCount > 0 && `${createdCount} batch${createdCount === 1 ? "" : "es"} created here`,
+                  attachedIds.size > 0 && t.n(attachedIds.size, "{count} batch added", "{count} batches added", { count: attachedIds.size }),
+                  createdCount > 0 && t.n(createdCount, "{count} batch created here", "{count} batches created here", { count: createdCount }),
                 ].filter(Boolean).join(" · ")}.
               </p>
             )}
@@ -173,7 +176,7 @@ export function AttachBatchPanel({
 
         {/* Footer */}
         <div style={{ padding: "16px 28px 24px", borderTop: "1px solid rgba(3,72,82,0.08)", flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>
-          <button onClick={onClose} style={secondaryButton}>Done</button>
+          <button onClick={onClose} style={secondaryButton}>{t("Done")}</button>
         </div>
       </div>
 

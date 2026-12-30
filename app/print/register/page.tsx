@@ -19,6 +19,7 @@ import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import { useCurrentUser } from "@/lib/queries/current-user";
 import { useSheetData } from "@/lib/queries/attendance";
+import { useT } from "@/lib/i18n";
 import type { RegisterDescriptor, SheetPage } from "@/lib/attendance-api";
 
 const mm = (n: number) => `${n}mm`;
@@ -110,7 +111,7 @@ function Sheet({ d, page, pageCount, schoolName, printedMonth }: {
           textAlign: "center", fontSize: "2.6mm", color: "#555",
         }}
       >
-        Photograph the WHOLE page — all 4 black corner squares must be in the picture.
+        {/* i18n-ignore: machine-read printed form stays English */}Photograph the WHOLE page — all 4 black corner squares must be in the picture.
       </div>
 
       {qrUrl && (
@@ -125,22 +126,22 @@ function Sheet({ d, page, pageCount, schoolName, printedMonth }: {
       {/* Header text starts right of the TL fiducial (which spans 4–13mm) —
           at table.x it would sit underneath the black square. */}
       <div style={{ position: "absolute", left: mm(16), top: mm(d.header.titleY - 5), fontSize: "5mm", fontWeight: 700 }}>
-        OpenGrad Attendance Register
+        {/* i18n-ignore: machine-read printed form stays English */}OpenGrad Attendance Register
       </div>
       <div style={{ position: "absolute", left: mm(16), top: mm(d.header.titleY + 3), fontSize: "3.2mm" }}>
-        School: <b>{schoolName}</b> — page {page.page}/{pageCount}
+        {/* i18n-ignore: machine-read printed form stays English */}School: <b>{schoolName}</b> — page {page.page}/{pageCount}
       </div>
 
       {printedMonth ? (
         // Month-specific print: the month is set at print time and signed into
         // the QR — nothing to handwrite, nothing to machine-read.
         <div style={{ position: "absolute", left: mm(d.table.x), top: mm(d.header.monthComb.y + 1.5), fontSize: "3.6mm", fontWeight: 700 }}>
-          Month &amp; Year: {monthLabelText(printedMonth)}
+          {/* i18n-ignore: machine-read printed form stays English */}Month &amp; Year: {monthLabelText(printedMonth)}
         </div>
       ) : (
         <>
           <div style={{ position: "absolute", left: mm(d.table.x), top: mm(d.header.monthComb.y + 1.5), fontSize: "3.2mm" }}>
-            Month &amp; Year:
+            {/* i18n-ignore: machine-read printed form stays English */}Month &amp; Year:
           </div>
           {monthCombBoxes(d).map((b, i) => <div key={i} style={boxStyle(b)} />)}
           <div
@@ -156,21 +157,21 @@ function Sheet({ d, page, pageCount, schoolName, printedMonth }: {
         </>
       )}
       <div style={{ position: "absolute", left: mm(d.table.x), top: mm(d.header.monthComb.y + 10), fontSize: "2.6mm" }}>
-        One big mark per box: ✓ = present, ✗ = absent, leave blank if unknown. Write the day
-        (one digit per small box) in each column header{printedMonth ? "" : ", and the month & year above"}.
+        {/* i18n-ignore: machine-read printed form stays English */}One big mark per box: ✓ = present, ✗ = absent, leave blank if unknown. Write the day
+        (one digit per small box) in each column header{printedMonth ? "" : ", and the month & year above" /* i18n-ignore */}.
         Do not change printed names or codes.
       </div>
 
       {/* table outline + header labels */}
       <div style={boxStyle({ x: d.table.x, y: d.table.y, w: d.table.codeW, h: d.table.headerH })}>
-        <span style={{ fontSize: "2.8mm", fontWeight: 700, paddingLeft: "1mm" }}>Code</span>
+        <span style={{ fontSize: "2.8mm", fontWeight: 700, paddingLeft: "1mm" }}>{/* i18n-ignore: machine-read printed form stays English */}Code</span>
       </div>
       <div style={boxStyle({ x: d.table.x + d.table.codeW, y: d.table.y, w: d.table.nameW, h: d.table.headerH })}>
-        <span style={{ fontSize: "2.8mm", fontWeight: 700, paddingLeft: "1mm" }}>Student name</span>
+        <span style={{ fontSize: "2.8mm", fontWeight: 700, paddingLeft: "1mm" }}>{/* i18n-ignore: machine-read printed form stays English */}Student name</span>
       </div>
       {Array.from({ length: d.table.dateCols }, (_, c) => (
         <div key={c} style={boxStyle({ x: dateColX(d, c), y: d.table.y, w: d.table.dateColW, h: d.table.headerH })}>
-          <span style={{ position: "absolute", left: "0.4mm", top: "0.4mm", fontSize: "1.8mm", color: "#666" }}>Day</span>
+          <span style={{ position: "absolute", left: "0.4mm", top: "0.4mm", fontSize: "1.8mm", color: "#666" }}>{/* i18n-ignore: machine-read printed form stays English */}Day</span>
         </div>
       ))}
       {Array.from({ length: d.table.dateCols }, (_, c) =>
@@ -212,6 +213,7 @@ function Sheet({ d, page, pageCount, schoolName, printedMonth }: {
 }
 
 function SheetInner() {
+  const t = useT();
   const params = useSearchParams();
   const schoolId = params.get("school_id");
   // Still honoured when present so previously printed links keep working.
@@ -222,23 +224,31 @@ function SheetInner() {
   const { isLoading: authLoading } = useCurrentUser();
   const { data, isLoading, error } = useSheetData(schoolId, month);
 
-  if (!schoolId) return <p className="p-6 text-slate-600">Missing school.</p>;
-  if (authLoading || isLoading) return <p className="p-6 text-slate-500">Loading…</p>;
-  if (error || !data) return <p className="p-6 text-red-600">Could not load sheet data.</p>;
+  if (!schoolId) return <p className="p-6 text-slate-600">{t("Missing school.")}</p>;
+  if (authLoading || isLoading) return <p className="p-6 text-slate-500">{t("Loading…")}</p>;
+  if (error || !data) return <p className="p-6 text-red-600">{t("Could not load sheet data.")}</p>;
 
   return (
     <div className="mx-auto bg-white p-6 print:p-0" style={{ maxWidth: "230mm" }}>
       <div className="flex items-start justify-between print:hidden">
         <p className="text-sm text-slate-500">
-          Print at <b>100% scale on A4</b> and hand to the school. Teacher writes the <b>day</b>
-          {data.month ? "" : " and the month & year"} (one digit per box) and marks each student:{" "}
-          <b>✓ present</b>, <b>✗ absent</b>, blank if unknown.
+          {t.rich(
+            data.month
+              ? "Print at {scale} and hand to the school. Teacher writes the {day} (one digit per box) and marks each student: {present}, {absent}, blank if unknown."
+              : "Print at {scale} and hand to the school. Teacher writes the {day} and the month & year (one digit per box) and marks each student: {present}, {absent}, blank if unknown.",
+            {
+              scale: <b>{t("100% scale on A4")}</b>,
+              day: <b>{t("day")}</b>,
+              present: <b>{t("✓ present")}</b>,
+              absent: <b>{t("✗ absent")}</b>,
+            },
+          )}
         </p>
         <button
           onClick={() => window.print()}
           className="ml-4 shrink-0 rounded-lg px-4 py-2 text-sm font-semibold text-white bg-[linear-gradient(135deg,#0abe62_0%,#006d6c_100%)] shadow-[0_4px_12px_rgba(10,190,98,0.2)]"
         >
-          Print
+          {t("Print")}
         </button>
       </div>
 
@@ -255,6 +265,7 @@ function SheetInner() {
         ))}
       </div>
 
+      {/* i18n-ignore: print CSS */}
       <style jsx global>{`
         @media print {
           @page { size: A4 portrait; margin: 0; }
@@ -277,9 +288,14 @@ function SheetInner() {
   );
 }
 
+function LoadingFallback() {
+  const t = useT();
+  return <p className="p-6 text-slate-500">{t("Loading…")}</p>;
+}
+
 export default function SheetPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-slate-500">Loading…</p>}>
+    <Suspense fallback={<LoadingFallback />}>
       <SheetInner />
     </Suspense>
   );

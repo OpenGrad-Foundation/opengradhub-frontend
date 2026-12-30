@@ -9,11 +9,13 @@ import { applyFilters, type FilterDef, type FilterState } from "@/lib/filters";
 import { StatusCards } from "./status-cards";
 import { FilterBar } from "./filter-bar";
 import { myTasksGroupFilterSpec, myTasksRecordFilterSpec } from "./filter-specs";
+import { useT } from "@/lib/i18n";
+import { msg, type Translate } from "@/lib/i18n/core";
 
 const TARGET_NOUN: Record<TrackerMyTask["target_type"], string> = {
-  student: "students",
-  fellow: "staff",
-  school: "schools",
+  student: msg("{count} students"),
+  fellow: msg("{count} staff"),
+  school: msg("{count} schools"),
 };
 
 /** One row per task. A task targeting many students/schools produces one record per
@@ -66,6 +68,7 @@ export function MyTasksList({
   onOpen: (templateId: string) => void;
   filters?: FilterControls;
 }) {
+  const t = useT();
   const { data = [], isLoading, error } = useTrackerMyTasks();
   if (isLoading) {
     return <div className="flex min-h-40 items-center justify-center rounded-lg border border-gray-200 bg-white"><Loader2 className="h-5 w-5 animate-spin text-teal-600" aria-hidden="true" /></div>;
@@ -74,11 +77,11 @@ export function MyTasksList({
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-red-100 bg-red-50 px-5 text-center">
         <AlertCircle className="h-6 w-6 text-red-600" aria-hidden="true" />
-        <p className="text-sm font-medium text-red-800">{error instanceof Error ? error.message : "Failed to load your tasks."}</p>
+        <p className="text-sm font-medium text-red-800">{t(error instanceof Error ? error.message : "Failed to load your tasks.")}</p>
       </div>
     );
   }
-  return <TaskListView tasks={data} onOpen={onOpen} filters={filters} emptyTitle="You're all caught up" emptyDetail="Tasks assigned to you will show up here." />;
+  return <TaskListView tasks={data} onOpen={onOpen} filters={filters} emptyTitle={t("You're all caught up")} emptyDetail={t("Tasks assigned to you will show up here.")} />;
 }
 
 /** Filter state plus its setters. Supplied by the page (URL-backed) for the main
@@ -106,8 +109,8 @@ export function TaskListView({
   tasks,
   onOpen,
   filters,
-  emptyTitle = "No tasks",
-  emptyDetail = "Nothing here yet.",
+  emptyTitle,
+  emptyDetail,
 }: {
   tasks: TrackerMyTask[];
   onOpen: (templateId: string) => void;
@@ -115,6 +118,7 @@ export function TaskListView({
   emptyTitle?: string;
   emptyDetail?: string;
 }) {
+  const t = useT();
   const local = useLocalFilters();
   const f = filters ?? local;
   const [sort, setSort] = useState<"priority" | "deadline" | "newest" | "oldest">("priority");
@@ -123,7 +127,7 @@ export function TaskListView({
   // a name, and filtering by name would silently merge them.
   const schoolOptions = useMemo(() => {
     const byId = new Map<string, string>();
-    for (const t of tasks) if (t.school_id) byId.set(t.school_id, t.school_name ?? t.school_id);
+    for (const r of tasks) if (r.school_id) byId.set(r.school_id, r.school_name ?? r.school_id);
     return [...byId].map(([value, label]) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [tasks]);
@@ -161,8 +165,8 @@ export function TaskListView({
   if (tasks.length === 0) {
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-1 rounded-lg border border-gray-200 bg-white px-5 text-center">
-        <p className="text-sm font-semibold text-gray-950">{emptyTitle}</p>
-        <p className="text-sm text-gray-500">{emptyDetail}</p>
+        <p className="text-sm font-semibold text-gray-950">{emptyTitle ?? t("No tasks")}</p>
+        <p className="text-sm text-gray-500">{emptyDetail ?? t("Nothing here yet.")}</p>
       </div>
     );
   }
@@ -191,14 +195,14 @@ export function TaskListView({
         primaryKeys={["priority", "status"]}
       >
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className={selCls + " ml-auto"}>
-          <option value="priority">Sort: Priority</option>
-          <option value="deadline">Sort: Deadline</option>
-          <option value="newest">Sort: Newest</option>
-          <option value="oldest">Sort: Oldest</option>
+          <option value="priority">{t("Sort: Priority")}</option>
+          <option value="deadline">{t("Sort: Deadline")}</option>
+          <option value="newest">{t("Sort: Newest")}</option>
+          <option value="oldest">{t("Sort: Oldest")}</option>
         </select>
       </FilterBar>
       {ordered.length === 0 ? (
-        <p className="rounded-lg border border-gray-200 bg-white px-4 py-8 text-center text-sm text-gray-500">No tasks match these filters.</p>
+        <p className="rounded-lg border border-gray-200 bg-white px-4 py-8 text-center text-sm text-gray-500">{t("No tasks match these filters.")}</p>
       ) : (
       <ul className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       {ordered.map((task) => {
@@ -214,16 +218,16 @@ export function TaskListView({
                 <p className="truncate text-sm font-medium text-gray-950">
                   {task.name}
                   {task.count === 1 && task.target_name ? <span className="text-gray-500"> — {task.target_name}</span> : null}
-                  {task.count > 1 ? <span className="text-gray-500"> · {task.count} {TARGET_NOUN[task.target_type]}</span> : null}
+                  {task.count > 1 ? <span className="text-gray-500"> · {t(TARGET_NOUN[task.target_type], { count: task.count })}</span> : null}
                 </p>
                 <p className="mt-0.5 text-xs text-gray-500">
-                  {task.count > 1 ? `${task.doneCount}/${task.count} done · ` : ""}
-                  {task.deadline ? `Due ${formatDate(task.deadline)}` : "No deadline"}
+                  {task.count > 1 ? `${t("{done}/{total} done", { done: task.doneCount, total: task.count })} · ` : ""}
+                  {task.deadline ? t("Due {date}", { date: formatDate(task.deadline, t) }) : t("No deadline")}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <PriorityChip priority={task.priority} />
-                <Pill label={meta.label} tone={meta.tone} />
+                <PriorityChip priority={task.priority} t={t} />
+                <Pill label={t(meta.label)} tone={meta.tone} />
                 <ChevronRight className="h-4 w-4 text-gray-400" aria-hidden="true" />
               </div>
             </button>
@@ -236,13 +240,13 @@ export function TaskListView({
   );
 }
 
-function PriorityChip({ priority }: { priority: TrackerMyTask["priority"] }) {
+function PriorityChip({ priority, t }: { priority: TrackerMyTask["priority"]; t: Translate }) {
   const map = {
     high: "border-red-200 bg-red-50 text-red-700",
     medium: "border-gray-200 bg-gray-50 text-gray-600",
     low: "border-gray-200 bg-white text-gray-400",
   } as const;
-  return <span className={`inline-flex w-16 justify-center rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize ${map[priority]}`}>{priority}</span>;
+  return <span className={`inline-flex w-16 justify-center rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize ${map[priority]}`}>{t(priority)}</span>;
 }
 
 function Pill({ label, tone }: { label: string; tone: "green" | "gray" | "red" | "amber" }) {
@@ -255,8 +259,8 @@ function Pill({ label, tone }: { label: string; tone: "green" | "gray" | "red" |
   return <span className={`inline-flex w-24 justify-center rounded-full px-2.5 py-1 text-xs font-semibold ${toneClass}`}>{label}</span>;
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, t: Translate): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString(t.dateLocale(), { day: "2-digit", month: "short", year: "numeric" });
 }

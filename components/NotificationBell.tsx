@@ -18,6 +18,8 @@ import { computeInboxToasts, latestTimestamp, DROPDOWN_CAP } from "@/lib/inbox-t
 import { notificationRoute } from "@/lib/notification-routes";
 import { usePush } from "@/lib/push/use-push";
 import WidgetError from "@/components/dashboard/primitives/WidgetError";
+import { useT } from "@/lib/i18n";
+import { english, type Translate } from "@/lib/i18n/core";
 
 // ── Type icon map ──────────────────────────────────────────────
 
@@ -32,15 +34,15 @@ function itemIcon(item: InboxItem): string {
   return "🔔";
 }
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, t: Translate = english): string {
   const diff = Date.now() - new Date(iso).getTime();
   const min  = Math.floor(diff / 60_000);
   const hrs  = Math.floor(min  / 60);
   const days = Math.floor(hrs  / 24);
-  if (min  < 1)  return "Just now";
-  if (min  < 60) return `${min}m ago`;
-  if (hrs  < 24) return `${hrs}h ago`;
-  return `${days}d ago`;
+  if (min  < 1)  return t("Just now");
+  if (min  < 60) return t("{min}m ago", { min });
+  if (hrs  < 24) return t("{hrs}h ago", { hrs });
+  return t("{days}d ago", { days });
 }
 
 // ── Toast baseline persistence ─────────────────────────────────
@@ -72,6 +74,7 @@ function writeBaseline(key: string | null, value: string): void {
 // ── Component ──────────────────────────────────────────────────
 
 export default function NotificationBell() {
+  const t = useT();
   const unread = useInboxUnreadCount();
   const count = unread.data?.count ?? 0;
   const invalidate = useInvalidate();
@@ -120,6 +123,13 @@ export default function NotificationBell() {
     baselineRef.current = undefined;
   }
 
+  // The toast effect must not re-run when the language changes, so it reads the
+  // translator through a ref instead of depending on it.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   useEffect(() => {
     // Never baseline off a half-loaded feed — that is the whole bug.
     if (!isSettled) return;
@@ -150,13 +160,13 @@ export default function NotificationBell() {
     if (total > 1) {
       toast(
         overflow > 0
-          ? `${overflow} more new notification${overflow === 1 ? "" : "s"}`
-          : `${total} new notifications`,
+          ? tRef.current.n(overflow, "{count} more new notification", "{count} more new notifications")
+          : tRef.current("{total} new notifications", { total }),
         {
-          description: "Open your inbox to see all of them.",
+          description: tRef.current("Open your inbox to see all of them."),
           icon: "🔔",
           duration: 10_000,
-          action: { label: "Dismiss all", onClick: () => toast.dismiss() },
+          action: { label: tRef.current("Dismiss all"), onClick: () => toast.dismiss() },
         },
       );
     }
@@ -230,8 +240,8 @@ export default function NotificationBell() {
         type="button"
         onClick={handleOpen}
         className="relative flex items-center rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer select-none"
-        title={unread.isError ? "Couldn't load the unread count" : "Notifications"}
-        aria-label="Notifications"
+        title={unread.isError ? t("Couldn't load the unread count") : t("Notifications")}
+        aria-label={t("Notifications")}
       >
         <Bell size={18} aria-hidden="true" />
         {(unread.isError || count > 0) && (
@@ -261,7 +271,7 @@ export default function NotificationBell() {
           {/* Dropdown header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px 10px" }}>
             <p style={{ margin: 0, fontSize: "13px", fontWeight: 700, color: "#034852" }}>
-              Notifications {!unread.isError && count > 0 && <span style={{ fontSize: "11px", color: "#e53e3e", marginLeft: "4px" }}>({count} unread)</span>}
+              {t("Notifications")} {!unread.isError && count > 0 && <span style={{ fontSize: "11px", color: "#e53e3e", marginLeft: "4px" }}>{t("({count} unread)", { count })}</span>}
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               {!unread.isError && count > 0 && (
@@ -269,21 +279,21 @@ export default function NotificationBell() {
                   onClick={() => void handleMarkAll()}
                   style={{ background: "none", border: "none", fontSize: "11px", color: "#209379", fontWeight: 700, cursor: "pointer", padding: 0 }}
                 >
-                  Mark all read
+                  {t("Mark all read")}
                 </button>
               )}
               {items.length > 0 && (
                 <button
                   onClick={() => void handleClearAll()}
                   disabled={clearAll.isPending}
-                  title="Dismiss every notification, read or unread"
+                  title={t("Dismiss every notification, read or unread")}
                   style={{
                     background: "none", border: "none", fontSize: "11px",
                     color: clearAll.isPending ? "rgba(3,72,82,0.35)" : "#e53e3e",
                     fontWeight: 700, cursor: clearAll.isPending ? "default" : "pointer", padding: 0,
                   }}
                 >
-                  {clearAll.isPending ? "Clearing…" : "Clear all"}
+                  {clearAll.isPending ? t("Clearing…") : t("Clear all")}
                 </button>
               )}
             </div>
@@ -292,14 +302,14 @@ export default function NotificationBell() {
           {/* List */}
           <div style={{ maxHeight: "360px", overflowY: "auto" }}>
             {unread.isError && (
-              <WidgetError message="Couldn't load the unread count." onRetry={unread.refetch} retryAt={unread.retryAt} isFetching={unread.isFetching} />
+              <WidgetError message={t("Couldn't load the unread count.")} onRetry={unread.refetch} retryAt={unread.retryAt} isFetching={unread.isFetching} />
             )}
             {feed.isError ? (
-              <WidgetError message="Couldn't load notifications." onRetry={feed.refetch} retryAt={feed.retryAt} isFetching={feed.isFetching} />
+              <WidgetError message={t("Couldn't load notifications.")} onRetry={feed.refetch} retryAt={feed.retryAt} isFetching={feed.isFetching} />
             ) : isLoading ? (
-              <p style={{ textAlign: "center", padding: "20px", fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>Loading…</p>
+              <p style={{ textAlign: "center", padding: "20px", fontSize: "13px", color: "rgba(3,72,82,0.5)" }}>{t("Loading…")}</p>
             ) : items.length === 0 ? (
-              <p style={{ textAlign: "center", padding: "24px", fontSize: "13px", color: "rgba(3,72,82,0.4)" }}>No notifications yet</p>
+              <p style={{ textAlign: "center", padding: "24px", fontSize: "13px", color: "rgba(3,72,82,0.4)" }}>{t("No notifications yet")}</p>
             ) : (
               items.slice(0, DROPDOWN_CAP).map(item => {
                 const route = item.source === "notification"
@@ -329,7 +339,7 @@ export default function NotificationBell() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#034852", lineHeight: 1.3 }}>{item.title}</p>
                       <p style={{ margin: "2px 0 0", fontSize: "12px", color: "rgba(3,72,82,0.6)", lineHeight: 1.4 }}>{item.body}</p>
-                      <p style={{ margin: "4px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.4)" }}>{relativeTime(item.created_at)}</p>
+                      <p style={{ margin: "4px 0 0", fontSize: "11px", color: "rgba(3,72,82,0.4)" }}>{relativeTime(item.created_at, t)}</p>
                     </div>
                     {!item.is_read && (
                       <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#0abe62", flexShrink: 0, marginTop: "6px" }} />
@@ -343,35 +353,35 @@ export default function NotificationBell() {
           {/* Push toggle */}
           {push.supported && (
             <div style={{ padding: "10px 18px", borderTop: "1px solid rgba(3,72,82,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-              <span style={{ fontSize: "12px", color: "#034852", fontWeight: 600 }}>Push notifications</span>
+              <span style={{ fontSize: "12px", color: "#034852", fontWeight: 600 }}>{t("Push notifications")}</span>
               {push.permission === "denied" ? (
-                <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>Blocked in browser settings</span>
+                <span style={{ fontSize: "11px", color: "rgba(3,72,82,0.5)" }}>{t("Blocked in browser settings")}</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => void (push.subscribed ? push.disable() : push.enable()).catch((error: unknown) => {
-                    toast.error(error instanceof Error ? error.message : "Could not update push notifications.");
+                    toast.error(t(error instanceof Error ? error.message : "Could not update push notifications."));
                   })}
                   style={{ fontSize: "11px", fontWeight: 700, color: "#209379", background: "none", border: "1px solid #209379", borderRadius: "999px", padding: "3px 10px", cursor: "pointer" }}
                 >
-                  {push.subscribed ? "On" : "Enable"}
+                  {push.subscribed ? t("On") : t("Enable")}
                 </button>
               )}
             </div>
           )}
           {push.isIosNeedsInstall && (
             <div style={{ padding: "10px 18px", borderTop: "1px solid rgba(3,72,82,0.06)", fontSize: "11px", color: "rgba(3,72,82,0.6)" }}>
-              Install to Home Screen (Share → Add to Home Screen) to get push notifications.
+              {t("Install to Home Screen (Share → Add to Home Screen) to get push notifications.")}
             </div>
           )}
 
           {/* Footer */}
           <div style={{ padding: "10px 18px", borderTop: "1px solid rgba(3,72,82,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <Link href="/dashboard/inbox" onClick={() => setOpen(false)} style={{ fontSize: "12px", color: "#209379", fontWeight: 700, textDecoration: "none" }}>
-              View all →
+              {t("View all →")}
             </Link>
             <a href="/dashboard/inbox" target="_blank" rel="noopener noreferrer" style={{ fontSize: "12px", color: "#209379", fontWeight: 700, textDecoration: "none" }}>
-              Open in new tab ↗
+              {t("Open in new tab ↗")}
             </a>
           </div>
         </div>
