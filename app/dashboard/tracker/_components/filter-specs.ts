@@ -166,6 +166,7 @@ export function gridFilterSpec(
   columns: TrackerField[],
   template: { require_photo?: boolean; require_location?: boolean },
   t: Translate = english,
+  facets?: { states: string[]; districts: string[]; schools: Array<{ id: string; name: string }> },
 ): FilterDef<TrackerGridRow>[] {
   const options = (pick: (r: TrackerGridRow) => string | null | undefined,
                    labelOf: (r: TrackerGridRow) => string | null | undefined) => {
@@ -178,9 +179,15 @@ export function gridFilterSpec(
       .sort((a, b) => a.label.localeCompare(b.label));
   };
 
-  const schools = options((r) => r.school_id, (r) => r.school_name);
-  const states = options((r) => r.state, (r) => r.state);
-  const zones = options((r) => r.district, (r) => r.district);
+  const schools = facets
+    ? facets.schools.map((s) => ({ value: s.id, label: s.name }))
+    : options((r) => r.school_id, (r) => r.school_name);
+  const states = facets
+    ? facets.states.map((s) => ({ value: s, label: s }))
+    : options((r) => r.state, (r) => r.state);
+  const zones = facets
+    ? facets.districts.map((d) => ({ value: d, label: d }))
+    : options((r) => r.district, (r) => r.district);
   const wantsProof = template.require_photo === true || template.require_location === true;
 
   // Grid params are namespaced `g.*` because the grid shares its URL with the task

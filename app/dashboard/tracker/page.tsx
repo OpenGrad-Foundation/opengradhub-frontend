@@ -166,7 +166,6 @@ export default function TrackerPage() {
   const currentDrill = drillTask ?? (deepLinkDrill && drillDefinition ? {
     template_id: deepLinkDrill, name: drillDefinition.name, target_type: drillDefinition.target_type,
   } : null);
-  const grid = useTrackerGrid(fillTemplateId ?? undefined, fillFellowId ?? undefined);
   const navigationKey = (params: { get: (key: string) => string | null }) =>
     JSON.stringify(["tab", "task", "owner", "from", "view", "manage", "drill"].map(key => params.get(key)));
   const urlKey = navigationKey(searchParams);
@@ -312,7 +311,7 @@ export default function TrackerPage() {
               label={currentDrill ? t("Back to {name}", { name: currentDrill.name }) : t("Back to all tasks")}
               onStay={closeTask}
             />
-            <GridPanel template={templates.find((tpl) => tpl.id === fillTemplateId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? t("this team member") } : null} />
+            <GridPanel template={templates.find((tpl) => tpl.id === fillTemplateId) ?? null} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? t("this team member") } : null} />
           </div>
         )}
         {currentDrill ? (
@@ -354,7 +353,7 @@ export default function TrackerPage() {
               label={fillFellowId ? t("Back to team tasks") : t("Back to my tasks")}
               onStay={closeTask}
             />
-            <GridPanel template={templates.find((tpl) => tpl.id === fillTemplateId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? t("this team member") } : null} />
+            <GridPanel template={templates.find((tpl) => tpl.id === fillTemplateId) ?? null} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} owner={fillFellowId ? { id: fillFellowId, name: fillFellowName ?? t("this team member") } : null} />
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -557,7 +556,6 @@ function ManageTasksPanel({ canAuthor, canShareExternally, canFill, canClear, ca
   const [listView, setListView] = useState<"active" | "archived">("active");
   const { data: templates = [], isLoading } = useTrackerTemplates(listView === "archived" ? "archived" : undefined);
   const [gridId, setGridId] = useState<string | null>(null);
-  const grid = useTrackerGrid(gridId ?? undefined);
 
   const tabCls = (on: boolean) =>
     "rounded-md px-3 py-1.5 text-sm font-medium transition " + (on ? "bg-teal-600 text-white" : "text-gray-600 hover:text-gray-900");
@@ -568,7 +566,7 @@ function ManageTasksPanel({ canAuthor, canShareExternally, canFill, canClear, ca
         <button type="button" onClick={() => setGridId(null)} className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-gray-600 hover:text-gray-900">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t("Back to task")}
         </button>
-        <GridPanel template={templates.find((tpl) => tpl.id === gridId) ?? null} grid={grid.data} loading={grid.isLoading} error={grid.error} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} embedded />
+        <GridPanel template={templates.find((tpl) => tpl.id === gridId) ?? null} canFill={canFill} canClear={canClear} canOverrideFill={canOverrideFill} embedded />
       </div>
     );
   }
@@ -741,23 +739,25 @@ function BackFromTask({
   );
 }
 
+const GRID_PAGE_SIZE = 50;
+
 function GridPanel({
   template,
-  grid,
+  grid: gridProp,
   embedded,
-  loading,
-  error,
+  loading: loadingProp,
+  error: errorProp,
   canFill,
   canClear,
   canOverrideFill = false,
   owner = null,
 }: {
   template: TrackerTemplate | null;
-  grid: TrackerGrid | undefined;
+  grid?: TrackerGrid | undefined;
   /** Set where this grid is embedded in another view and must not own the URL. */
   embedded?: boolean;
-  loading: boolean;
-  error: unknown;
+  loading?: boolean;
+  error?: unknown;
   canFill: boolean;
   canClear: boolean;
   /** Drilled into another person's rows (a manager reviewing a fellow). */
@@ -768,6 +768,25 @@ function GridPanel({
 }) {
   const t = useT();
   const perms = usePermissions();
+  const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState<25 | 50 | 100>(GRID_PAGE_SIZE);
+  const [serverFilters, setServerFilters] = useState<{ q?: string; status?: string; state?: string; district?: string; schoolId?: string }>({});
+
+  const templateId = template?.id;
+  const ownerId = owner?.id;
+  useEffect(() => {
+    setOffset(0);
+  }, [templateId, ownerId, pageSize, serverFilters.q, serverFilters.status, serverFilters.state, serverFilters.district, serverFilters.schoolId]);
+
+  const query = useTrackerGrid(
+    gridProp ? undefined : templateId,
+    ownerId,
+    { limit: pageSize, offset, ...serverFilters },
+  );
+  const grid = gridProp ?? query.data;
+  const loading = loadingProp ?? query.isLoading;
+  const error = errorProp ?? query.error;
+
   const canOverrideGeo = perms.has(PERM.tracker.geo_override);
   const canGrantExtension = perms.has(PERM.tracker.extension_grant);
   // Managers only. A doer already has the fill template download; the export is the
@@ -775,11 +794,14 @@ function GridPanel({
   const canExport = perms.has(PERM.tracker.author) || perms.has(PERM.tracker.admin)
     || perms.has(PERM.tracker.blocker_clear);
   if (!template) return <EmptyPanel title={t("No task selected")} detail={t("Choose a task type to view rows.")} />;
-  if (loading) return <TrackerLoading />;
+  if (loading && !grid) return <TrackerLoading />;
   if (error) return <ErrorPanel message={error instanceof Error ? t(error.message) : t("Failed to load grid.")} />;
+  const hasActiveServerFilter = Boolean(
+    serverFilters.q || serverFilters.status || serverFilters.state || serverFilters.district || serverFilters.schoolId,
+  );
   // A repeating task keeps its list (and the earlier-day picker) even when today has no rows —
   // e.g. after its end date — so past days stay viewable and exportable.
-  if (!grid || (grid.rows.length === 0 && !template.recurrence_frequency))
+  if (!grid || (grid.rows.length === 0 && !hasActiveServerFilter && !template.recurrence_frequency))
     return <EmptyPanel title={t("No rows")} detail={t("Assigned rows will appear here.")} />;
 
   return (
@@ -788,6 +810,10 @@ function GridPanel({
       canFill={canFill} canClear={canClear}
       canOverrideGeo={canOverrideGeo} canGrantExtension={canGrantExtension}
       canOverrideFill={canOverrideFill} canExport={canExport} owner={owner}
+      offset={offset} onPageChange={setOffset}
+      pageSize={pageSize} onPageSizeChange={(n) => setPageSize(n as 25 | 50 | 100)}
+      fetching={query.isFetching}
+      onServerFiltersChange={setServerFilters}
     />
   );
 }
@@ -796,6 +822,7 @@ function GridPanel({
 function GridPanelBody({
   template, grid, filters, canFill, canClear,
   canOverrideGeo, canGrantExtension, canOverrideFill, canExport, owner, embedded,
+  offset = 0, onPageChange, pageSize = GRID_PAGE_SIZE, onPageSizeChange, fetching = false, onServerFiltersChange,
 }: {
   template: TrackerTemplate;
   grid: TrackerGrid;
@@ -809,11 +836,17 @@ function GridPanelBody({
   owner: { id: string; name: string } | null;
   /** True where this grid is not the page's main surface and must not own the URL. */
   embedded?: boolean;
+  offset?: number;
+  onPageChange?: (nextOffset: number) => void;
+  pageSize?: number;
+  onPageSizeChange?: (nextSize: number) => void;
+  fetching?: boolean;
+  onServerFiltersChange?: (next: { q?: string; status?: string; state?: string; district?: string; schoolId?: string }) => void;
 }) {
   const t = useT();
   const spec = useMemo(
-    () => gridFilterSpec(grid.rows, grid.columns, template, t),
-    [grid.rows, grid.columns, template, t],
+    () => gridFilterSpec(grid.rows, grid.columns, template, t, grid.facets),
+    [grid.rows, grid.columns, template, t, grid.facets],
   );
   // Built here, not by the page: the value filters are derived from THIS template's
   // columns, so only this component knows the full key set to read out of the URL.
@@ -821,22 +854,47 @@ function GridPanelBody({
   const local = useLocalFilters();
   const f = filters ?? (embedded ? local : urlFilters);
   const statusFilter = (f.state.status ?? "") as TaskState | "";
+  const qVal = typeof f.state.q === "string" ? f.state.q.trim() : "";
+  const stateVal = typeof f.state.state === "string" ? f.state.state.trim() : "";
+  const districtVal = typeof f.state.district === "string" ? f.state.district.trim() : "";
+  const schoolVal = typeof f.state.schoolId === "string" ? f.state.schoolId.trim() : "";
 
-  // Filters first, status last: the cards count what the OTHER filters admit, so
-  // every card shows a reachable number and picking one does not move the rest.
+  useEffect(() => {
+    onServerFiltersChange?.({
+      q: qVal || undefined,
+      status: statusFilter || undefined,
+      state: stateVal || undefined,
+      district: districtVal || undefined,
+      schoolId: schoolVal || undefined,
+    });
+  }, [qVal, statusFilter, stateVal, districtVal, schoolVal, onServerFiltersChange]);
+
+  const isServerPaginated = grid.total !== undefined;
+
+  // When server-paginated, q/status/state/district/schoolId are already filtered in SQL;
+  // any remaining client-only dynamic field filters still apply to the current page.
   const beforeStatus = useMemo(
-    () => applyFilters(grid.rows, spec, f.state),
-    [grid.rows, spec, f.state],
+    () => (isServerPaginated ? grid.rows : applyFilters(grid.rows, spec, f.state)),
+    [isServerPaginated, grid.rows, spec, f.state],
   );
   const visibleRows = useMemo(
-    () => (statusFilter
-      ? beforeStatus.filter((r) => taskStateFromLifecycle(r.lifecycle) === statusFilter)
-      : beforeStatus),
-    [beforeStatus, statusFilter],
+    () => (isServerPaginated || !statusFilter
+      ? beforeStatus
+      : beforeStatus.filter((r) => taskStateFromLifecycle(r.lifecycle) === statusFilter)),
+    [isServerPaginated, beforeStatus, statusFilter],
   );
 
   // Per-task breakdown of THIS task's targets. Skipped for a single-target task (1/0/0/0 is noise).
-  const counts = grid.rows.length > 1 ? countByTaskState(beforeStatus.map((r) => r.lifecycle)) : null;
+  const counts = useMemo(() => {
+    if (grid.counts) {
+      const c = grid.counts;
+      const totalAll = c.done + c.not_started + c.in_progress + c.overdue + c.blocked;
+      if (totalAll <= 1) return null;
+      return { done: c.done, pending: c.not_started + c.in_progress, overdue: c.overdue, blocked: c.blocked };
+    }
+    return grid.rows.length > 1 ? countByTaskState(beforeStatus.map((r) => r.lifecycle)) : null;
+  }, [grid.counts, grid.rows.length, beforeStatus]);
+
   return (
     <div className="flex flex-col gap-4">
       {counts && (
@@ -863,7 +921,11 @@ function GridPanelBody({
         grid={grid}
         canFill={canFill}
         canClear={canClear}
-       
+        pagination={
+          onPageChange && grid.total !== undefined
+            ? { total: grid.total, limit: grid.limit ?? pageSize, offset, onPageChange, onPageSizeChange, loading: fetching }
+            : undefined
+        }
         canOverrideGeo={canOverrideGeo}
         canGrantExtension={canGrantExtension}
         canOverrideFill={canOverrideFill}

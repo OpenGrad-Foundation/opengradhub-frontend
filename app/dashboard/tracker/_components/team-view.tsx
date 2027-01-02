@@ -39,10 +39,17 @@ export function TeamView({ onOpen, onAssign, initialOwnerId }: {
   const [person, setPerson] = useState<Person | null>(null);
   const [q, setQ] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [offset, setOffset] = useState(0);
   const canAuthor = usePermissions().has(PERM.tracker.author);
 
+  const TEAM_LIMIT = 50;
   const current = path[path.length - 1] ?? null;
-  const level = useTrackerTeam(current?.id ?? null, !person);
+  const level = useTrackerTeam(current?.id ?? null, !person, {
+    limit: TEAM_LIMIT,
+    offset,
+    q: q.trim() || undefined,
+    role: roleFilter || undefined,
+  });
   const ownTasks = useTrackerFellowTasks(person?.id ?? current?.id);
 
   // Deep link: the flat in-scope staff list resolves the id to a name, then the leaf
@@ -57,9 +64,9 @@ export function TeamView({ onOpen, onAssign, initialOwnerId }: {
     setSeeded(true);
   }, [flat.data, initialOwnerId, seeded]);
 
-  const goTo = (depth: number) => { setPerson(null); setPath((p) => p.slice(0, depth)); setQ(""); setRoleFilter(""); };
+  const goTo = (depth: number) => { setPerson(null); setPath((p) => p.slice(0, depth)); setQ(""); setRoleFilter(""); setOffset(0); };
   const openRow = (m: TrackerTeamMember) => {
-    if (m.report_count > 0) { setPath((p) => [...p, { id: m.id, name: m.name, role: m.role }]); setQ(""); setRoleFilter(""); }
+    if (m.report_count > 0) { setPath((p) => [...p, { id: m.id, name: m.name, role: m.role }]); setQ(""); setRoleFilter(""); setOffset(0); }
     else setPerson({ id: m.id, name: m.name, role: m.role });
   };
 
@@ -94,10 +101,16 @@ export function TeamView({ onOpen, onAssign, initialOwnerId }: {
     );
   }
 
-  const rows = level.data ?? [];
-  const roles = Array.from(new Set(rows.map((m) => m.role))).sort();
-  const shown = rows.filter((m) =>
-    (!roleFilter || m.role === roleFilter) && m.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const rawLevel = level.data;
+  const isPaged = Boolean(rawLevel && !Array.isArray(rawLevel));
+  const rows: TrackerTeamMember[] = Array.isArray(rawLevel) ? rawLevel : (rawLevel?.items ?? []);
+  const teamTotal = Array.isArray(rawLevel) ? rawLevel.length : (rawLevel?.total ?? 0);
+  const roles = Array.isArray(rawLevel)
+    ? Array.from(new Set(rows.map((m) => m.role))).sort()
+    : (rawLevel?.roles ?? []);
+  const shown = isPaged
+    ? rows
+    : rows.filter((m) => (!roleFilter || m.role === roleFilter) && m.name.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div className="flex flex-col gap-4">
@@ -119,23 +132,24 @@ export function TeamView({ onOpen, onAssign, initialOwnerId }: {
           <div className="flex flex-wrap items-center gap-2">
             {roles.length > 1 && (
               <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600">{t("Role")}
-                <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="h-9 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-900 outline-none focus:border-teal-500">
+                <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setOffset(0); }} className="h-9 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-900 outline-none focus:border-teal-500">
                   <option value="">{t("All")}</option>
                   {roles.map((r) => <option key={r} value={r}>{t(roleLabel(r))}</option>)}
                 </select>
               </label>
             )}
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search team…")} className="h-9 w-48 rounded-md border border-gray-300 bg-white px-3 text-sm outline-none focus:border-teal-500" />
+            <input value={q} onChange={(e) => { setQ(e.target.value); setOffset(0); }} placeholder={t("Search team…")} className="h-9 w-48 rounded-md border border-gray-300 bg-white px-3 text-sm outline-none focus:border-teal-500" />
           </div>
         </div>
-        {level.isLoading ? (
+        {level.isLoading && !rawLevel ? (
           <div className="flex min-h-24 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-teal-600" aria-hidden="true" /></div>
-        ) : rows.length === 0 ? (
+        ) : teamTotal === 0 && !q.trim() && !roleFilter ? (
           <p className="px-4 py-8 text-center text-sm text-gray-500">{current ? t("Nobody reports to {name}.", { name: current.name }) : t("Staff you manage will appear here.")}</p>
         ) : shown.length === 0 ? (
           <p className="px-4 py-8 text-sm text-gray-500">{t("No team members match.")}</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <>
+            <ul className="divide-y divide-gray-100">
             {shown.map((m) => (
               <li key={m.id} className="flex items-center gap-2 px-1">
                 <button type="button" onClick={() => openRow(m)}
@@ -171,6 +185,36 @@ export function TeamView({ onOpen, onAssign, initialOwnerId }: {
               </li>
             ))}
           </ul>
+          {isPaged && teamTotal > TEAM_LIMIT && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50 px-4 py-2.5 text-xs text-gray-600">
+              <span>
+                {t("Showing {from}–{to} of {total}", {
+                  from: offset + 1,
+                  to: Math.min(offset + shown.length, teamTotal),
+                  total: teamTotal,
+                })}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOffset((o) => Math.max(0, o - TEAM_LIMIT))}
+                  disabled={offset === 0}
+                  className="rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                >
+                  {t("Previous")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOffset((o) => o + TEAM_LIMIT)}
+                  disabled={offset + TEAM_LIMIT >= teamTotal}
+                  className="rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                >
+                  {t("Next")}
+                </button>
+              </div>
+            </div>
+          )}
+        </>
         )}
       </section>
     </div>

@@ -112,7 +112,7 @@ export const qk = {
 
   trackerTemplates: (status?: string) => ['og', 'tracker', 'templates', 'list', status ?? 'default'] as const,
   trackerTemplate: (id: string) => ['og', 'tracker', 'templates', id] as const,
-  trackerGrid: (templateId: string, fellowId = '') => ['og', 'tracker', 'grid', templateId, fellowId] as const,
+  trackerGrid: (templateId: string, fellowId = '', optsKey = '') => ['og', 'tracker', 'grid', templateId, fellowId, optsKey] as const,
   trackerSummary: (templateId: string) => ['og', 'tracker', 'summary', templateId] as const,
   trackerBlockersMine: () => ['og', 'tracker', 'blockers', 'mine'] as const,
   trackerBlockersQueue: () => ['og', 'tracker', 'blockers', 'queue'] as const,
@@ -151,7 +151,7 @@ export const qk = {
   ) => ['og', 'tracker', 'task-breakdown', templateId, level, parentId, q, status, page] as const,
   trackerFacets: () => ['og', 'tracker', 'facets'] as const,
   trackerZms: () => ['og', 'tracker', 'zms'] as const,
-  trackerTeam: (managerId: string) => ['og', 'tracker', 'team', managerId] as const,
+  trackerTeam: (managerId: string, optsKey = '') => ['og', 'tracker', 'team', managerId, optsKey] as const,
   trackerZmFellows: (zmId: string) => ['og', 'tracker', 'zm-fellows', zmId] as const,
   trackerFellowSchools: (fellowId: string) => ['og', 'tracker', 'fellow-schools', fellowId] as const,
   trackerSchoolStudents: (schoolId: string) => ['og', 'tracker', 'school-students', schoolId] as const,
