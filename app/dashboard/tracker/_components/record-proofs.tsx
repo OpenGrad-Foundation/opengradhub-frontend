@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, MapPin, X } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, MapPin, X } from "lucide-react";
 import {
   useCaptureProofLocation,
   useDeleteProofPhoto,
@@ -66,6 +66,7 @@ export function RecordProofs({
   const capture = useCaptureProofLocation(recordId);
   const del = useDeleteProofPhoto(recordId);
   const fileRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
 
@@ -138,15 +139,23 @@ export function RecordProofs({
                   </div>
                 ))}
                 {editable && photos.length < 5 && (
-                  <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.isPending}
-                    className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-gray-300 text-xs font-medium text-gray-500 hover:border-teal-400 hover:text-teal-600 disabled:opacity-50">
-                    {upload.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Camera className="h-5 w-5" aria-hidden="true" />}
-                    {t("Take photo")}
-                  </button>
+                  <>
+                    <button type="button" onClick={() => fileRef.current?.click()} disabled={upload.isPending}
+                      className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-gray-300 text-xs font-medium text-gray-500 hover:border-teal-400 hover:text-teal-600 disabled:opacity-50">
+                      {upload.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Camera className="h-5 w-5" aria-hidden="true" />}
+                      {t("Take photo")}
+                    </button>
+                    <button type="button" onClick={() => uploadRef.current?.click()} disabled={upload.isPending}
+                      className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-gray-300 text-xs font-medium text-gray-500 hover:border-teal-400 hover:text-teal-600 disabled:opacity-50">
+                      {upload.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ImageIcon className="h-5 w-5" aria-hidden="true" />}
+                      {t("Upload")}
+                    </button>
+                  </>
                 )}
                 {!editable && photos.length === 0 && <p className="text-xs text-gray-400">{t("No photo")}</p>}
               </div>
-              <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onPick} className="hidden" />
+              <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onPick} className="hidden" aria-label={t("Take photo input")} />
+              <input ref={uploadRef} type="file" accept="image/*" onChange={onPick} className="hidden" aria-label={t("Upload photo input")} />
             </div>
           )}
 
