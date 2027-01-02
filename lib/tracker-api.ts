@@ -130,9 +130,39 @@ export type TrackerGridRow = {
   lifecycle: "done" | "blocked" | "overdue" | "not_started" | "in_progress";
 };
 
+export type TrackerGridCounts = {
+  done: number;
+  in_progress: number;
+  not_started: number;
+  overdue: number;
+  blocked: number;
+};
+
+export type TrackerGridFacets = {
+  states: string[];
+  districts: string[];
+  schools: Array<{ id: string; name: string }>;
+};
+
 export type TrackerGrid = {
   columns: TrackerField[];
   rows: TrackerGridRow[];
+  total?: number;
+  limit?: number;
+  offset?: number;
+  has_more?: boolean;
+  counts?: TrackerGridCounts;
+  facets?: TrackerGridFacets;
+};
+
+export type TrackerGridQueryOpts = {
+  limit?: number;
+  offset?: number;
+  q?: string;
+  status?: string;
+  state?: string;
+  district?: string;
+  schoolId?: string;
 };
 
 export type TrackerBlocker = {
@@ -308,11 +338,23 @@ export function assignTrackerDoers(
   );
 }
 
-export function getTrackerGrid(templateId: string, fellowId?: string, period?: string) {
+export function getTrackerGrid(
+  templateId: string,
+  fellowId?: string,
+  period?: string,
+  opts?: TrackerGridQueryOpts,
+) {
   const q = new URLSearchParams();
   if (fellowId) q.set("fellowId", fellowId);
   // A past day / week / month of a repeating task; omitted = the current one.
   if (period) q.set("period", period);
+  if (opts?.limit !== undefined) q.set("limit", String(opts.limit));
+  if (opts?.offset !== undefined) q.set("offset", String(opts.offset));
+  if (opts?.q) q.set("q", opts.q);
+  if (opts?.status) q.set("status", opts.status);
+  if (opts?.state) q.set("state", opts.state);
+  if (opts?.district) q.set("district", opts.district);
+  if (opts?.schoolId) q.set("schoolId", opts.schoolId);
   const qs = q.toString();
   return trackerJson<TrackerGrid>(`/tracker/templates/${encodeURIComponent(templateId)}/grid${qs ? `?${qs}` : ""}`);
 }
@@ -551,10 +593,34 @@ export type TrackerTeamMember = {
   last_nudged_all_at: string | null;
 };
 
+export type TrackerTeamPage = {
+  items: TrackerTeamMember[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+  roles: string[];
+};
+
+export type TrackerTeamQueryOpts = {
+  limit?: number;
+  offset?: number;
+  q?: string;
+  role?: string;
+};
+
 /** Direct reports of `managerId`, or of the caller's root when omitted. */
-export function getTrackerTeam(managerId?: string | null) {
-  const qs = managerId ? `?manager=${encodeURIComponent(managerId)}` : "";
-  return trackerJson<TrackerTeamMember[]>(`/tracker/team${qs}`);
+export function getTrackerTeam(managerId?: string | null): Promise<TrackerTeamMember[]>;
+export function getTrackerTeam(managerId: string | null | undefined, opts: TrackerTeamQueryOpts): Promise<TrackerTeamPage>;
+export function getTrackerTeam(managerId?: string | null, opts?: TrackerTeamQueryOpts) {
+  const q = new URLSearchParams();
+  if (managerId) q.set("manager", managerId);
+  if (opts?.limit !== undefined) q.set("limit", String(opts.limit));
+  if (opts?.offset !== undefined) q.set("offset", String(opts.offset));
+  if (opts?.q) q.set("q", opts.q);
+  if (opts?.role) q.set("role", opts.role);
+  const qs = q.toString();
+  return trackerJson<TrackerTeamMember[] | TrackerTeamPage>(`/tracker/team${qs ? `?${qs}` : ""}`);
 }
 
 // --- Task-first list + task-scoped org drill (redesigned All Tasks tab) --------
