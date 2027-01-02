@@ -1,10 +1,12 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import {
   assignTrackerTargets,
   clearTrackerBlocker,
   createTrackerTemplate,
+  type TrackerGridQueryOpts,
+  type TrackerTeamQueryOpts,
   getTrackerGrid,
   getTrackerMineBlockers,
   getTrackerQueueBlockers,
@@ -100,12 +102,19 @@ export function useTrackerTemplate(id: string | undefined) {
   });
 }
 
-export function useTrackerGrid(templateId: string | undefined, fellowId?: string) {
+export function useTrackerGrid(
+  templateId: string | undefined,
+  fellowId?: string,
+  opts?: TrackerGridQueryOpts,
+) {
+  const effectiveOpts: TrackerGridQueryOpts = { limit: 50, offset: 0, ...opts };
+  const optsKey = JSON.stringify(effectiveOpts);
   return useQuery({
-    queryKey: qk.trackerGrid(templateId ?? '', fellowId ?? ''),
-    queryFn: () => getTrackerGrid(templateId as string, fellowId),
+    queryKey: qk.trackerGrid(templateId ?? '', fellowId ?? '', optsKey),
+    queryFn: () => getTrackerGrid(templateId as string, fellowId, undefined, effectiveOpts),
     enabled: Boolean(templateId),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -225,12 +234,19 @@ export function useTrackerSchoolStudents(schoolId: string | undefined) {
 }
 
 /** "By team" drill. `managerId` null = the caller's root; `enabled` false skips the fetch. */
-export function useTrackerTeam(managerId: string | null, enabled = true) {
+export function useTrackerTeam(
+  managerId: string | null,
+  enabled = true,
+  opts?: TrackerTeamQueryOpts,
+) {
+  const effectiveOpts: TrackerTeamQueryOpts = { limit: 50, offset: 0, ...opts };
+  const optsKey = JSON.stringify(effectiveOpts);
   return useQuery({
-    queryKey: qk.trackerTeam(managerId ?? 'root'),
-    queryFn: () => getTrackerTeam(managerId),
+    queryKey: qk.trackerTeam(managerId ?? 'root', optsKey),
+    queryFn: () => getTrackerTeam(managerId, effectiveOpts),
     enabled,
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 }
 

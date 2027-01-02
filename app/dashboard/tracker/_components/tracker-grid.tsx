@@ -14,7 +14,7 @@ import {
 } from "@/lib/queries/tracker";
 import { fetchTaskExport, getTaskPeriods, getTrackerGrid } from "@/lib/tracker-api";
 import type { TrackerBatchEdit, TrackerEvent, TrackerGrid, TrackerGridRow, TrackerTemplate } from "@/lib/tracker-api";
-import { taskStateFromLifecycle, TASK_STATE_META, TASK_STATE_ORDER, type TaskState } from "@/lib/tracker-status";
+import { TASK_STATE_META, TASK_STATE_ORDER, type TaskState } from "@/lib/tracker-status";
 import { IN_CHARGE, roleLabel } from "@/lib/labels";
 import { useT } from "@/lib/i18n";
 import { msg, type Translate } from "@/lib/i18n/core";
@@ -62,6 +62,7 @@ export function TrackerEditableGrid({
   canOverrideFill: canOverrideFillProp = false,
   canExport = false,
   owner = null,
+  pagination,
 }: {
   template: TrackerTemplate;
   grid: TrackerGrid;
@@ -91,6 +92,14 @@ export function TrackerEditableGrid({
   /** The person whose rows these are, when drilled in. Names the banner and resets
    *  override mode when the manager switches to someone else. */
   owner?: { id: string; name: string } | null;
+  pagination?: {
+    total: number;
+    limit: number;
+    offset: number;
+    onPageChange: (nextOffset: number) => void;
+    onPageSizeChange?: (nextSize: number) => void;
+    loading?: boolean;
+  };
 }) {
   const t = useT();
   // A repeating task shows its current period; a past one can be picked to look at (and
@@ -99,6 +108,7 @@ export function TrackerEditableGrid({
   const [periods, setPeriods] = useState<string[] | null>(null);
   const [viewPeriod, setViewPeriod] = useState("");
   const [pastGrid, setPastGrid] = useState<TrackerGrid | null>(null);
+  const [pastOffset, setPastOffset] = useState(0);
   const viewingPast = viewPeriod !== "";
   const grid: TrackerGrid = useMemo(
     () => (viewingPast ? (pastGrid ?? { columns: currentGrid.columns, rows: [] }) : currentGrid),
@@ -111,20 +121,34 @@ export function TrackerEditableGrid({
   const canClear = canClearProp && !viewingPast;
   const canOverrideGeo = canOverrideGeoProp && !viewingPast;
   const canGrantExtension = canGrantExtensionProp && !viewingPast;
+  const activeLimit = pagination?.limit ?? 50;
   function loadPeriods() {
     if (template.recurrence_frequency && periods === null)
       getTaskPeriods(template.id).then(setPeriods).catch(() => setPeriods([]));
   }
-  // Only the latest pick may land: a slow answer for an earlier pick is dropped.
-  const pickSeq = useRef(0);
+  useEffect(() => {
+    if (!viewPeriod) return;
+    let cancelled = false;
+    getTrackerGrid(template.id, owner?.id, viewPeriod, { limit: activeLimit, offset: pastOffset })
+      .then((g) => { if (!cancelled) setPastGrid(g); })
+      .catch(() => { if (!cancelled) setPastGrid({ columns: currentGrid.columns, rows: [] }); });
+    return () => { cancelled = true; };
+  }, [viewPeriod, pastOffset, activeLimit, template.id, owner?.id, currentGrid.columns]);
+
   function pickPeriod(p: string) {
-    const seq = ++pickSeq.current;
     setViewPeriod(p);
     setPastGrid(null);
-    if (p) getTrackerGrid(template.id, owner?.id, p)
-      .then((g) => { if (seq === pickSeq.current) setPastGrid(g); })
-      .catch(() => { if (seq === pickSeq.current) setPastGrid({ columns: currentGrid.columns, rows: [] }); });
+    setPastOffset(0);
   }
+  const activePagination = viewingPast && pastGrid && pastGrid.total !== undefined
+    ? {
+        total: pastGrid.total,
+        limit: pastGrid.limit ?? activeLimit,
+        offset: pastOffset,
+        onPageChange: (nextOffset: number) => setPastOffset(nextOffset),
+        loading: false,
+      }
+    : (!viewingPast ? pagination : undefined);
   // Unfiltered by default: a grid rendered without a filter set shows all its rows. The
   // filters above describe the current period, so a past one shows every row.
   const visibleRows = viewingPast ? grid.rows : (visibleRowsProp ?? grid.rows);
@@ -770,9 +794,14 @@ export function TrackerEditableGrid({
                       <span className="font-medium text-gray-800">{t(label)}</span>
                       <span className="text-[11px] text-gray-500">
                         {part === "records"
-                          ? (viewingPast
-                            ? t("All {count} rows for {period} with status, evidence and last update", { count: grid.rows.length, period: viewPeriod })
-                            : t("All {count} rows with status, evidence and last update", { count: grid.rows.length }))
+                          ? (() => {
+                              const exportCount = grid.counts
+                                ? grid.counts.done + grid.counts.in_progress + grid.counts.not_started + grid.counts.overdue + grid.counts.blocked
+                                : (grid.total ?? grid.rows.length);
+                              return viewingPast
+                                ? t("All {count} rows for {period} with status, evidence and last update", { count: exportCount, period: viewPeriod })
+                                : t("All {count} rows with status, evidence and last update", { count: exportCount });
+                            })()
                           : t("The full event log, one row per change")}
                       </span>
                     </button>
@@ -980,6 +1009,51 @@ export function TrackerEditableGrid({
           </div>
         ))}
       </div>
+
+      {activePagination && (activePagination.total > activePagination.limit || activePagination.onPageSizeChange) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600">
+          <span>
+            {t("Showing {from}–{to} of {total}", {
+              from: visibleRows.length === 0 ? 0 : activePagination.offset + 1,
+              to: Math.min(activePagination.offset + visibleRows.length, activePagination.total),
+              total: activePagination.total,
+            })}
+            {activePagination.loading ? ` · ${t("Loading…")}` : ""}
+          </span>
+          <div className="flex items-center gap-2">
+            {activePagination.onPageSizeChange && (
+              <label className="flex items-center gap-1.5 text-xs text-gray-600">
+                {t("Per page")}
+                <select
+                  value={activePagination.limit}
+                  onChange={(e) => activePagination.onPageSizeChange?.(Number(e.target.value))}
+                  className="rounded border border-gray-300 bg-white px-1.5 py-1 text-xs text-gray-700"
+                >
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={() => activePagination.onPageChange(Math.max(0, activePagination.offset - activePagination.limit))}
+              disabled={activePagination.offset === 0}
+              className="rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+            >
+              {t("Previous")}
+            </button>
+            <button
+              type="button"
+              onClick={() => activePagination.onPageChange(activePagination.offset + activePagination.limit)}
+              disabled={activePagination.offset + activePagination.limit >= activePagination.total}
+              className="rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+            >
+              {t("Next")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {historyRecordId && (
         <HistoryDrawer

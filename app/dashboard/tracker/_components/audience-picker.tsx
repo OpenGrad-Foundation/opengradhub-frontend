@@ -50,6 +50,8 @@ export function AudiencePicker({
   const [roleFilter, setRoleFilter] = useState("");
   const [schoolFilter, setSchoolFilter] = useState("");
   const [nameQuery, setNameQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
 
   const uniq = (vals: (string | null | undefined)[]) => Array.from(new Set(vals.filter(Boolean) as string[])).sort();
   const all = useMemo(
@@ -102,9 +104,9 @@ export function AudiencePicker({
   // Narrowing the programme can strip the downstream selections of their meaning —
   // a state the new programme does not run in would filter everything to nothing
   // while still reading as an active choice. Clear them, as State already does.
-  const onProgramme = (v: string) => { setProgrammeFilter(v); setStateFilter(""); setDistrictFilter(""); setSchoolFilter(""); };
-  const onState = (v: string) => { setStateFilter(v); setDistrictFilter(""); setSchoolFilter(""); };
-  const onDistrict = (v: string) => { setDistrictFilter(v); setSchoolFilter(""); };
+  const onProgramme = (v: string) => { setProgrammeFilter(v); setStateFilter(""); setDistrictFilter(""); setSchoolFilter(""); setPage(1); };
+  const onState = (v: string) => { setStateFilter(v); setDistrictFilter(""); setSchoolFilter(""); setPage(1); };
+  const onDistrict = (v: string) => { setDistrictFilter(v); setSchoolFilter(""); setPage(1); };
   const toggle = (id: string) => {
     const next = new Set(selected);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -195,7 +197,7 @@ export function AudiencePicker({
             })}
           </div>
           <div className="grid max-h-56 gap-1 overflow-auto sm:grid-cols-2">
-            {visible.map((a) => (
+            {visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((a) => (
               <label key={a.id} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50">
                 <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
                 <span className="text-gray-900">{a.name}</span>
@@ -206,6 +208,21 @@ export function AudiencePicker({
               </label>
             ))}
           </div>
+          {visible.length > PAGE_SIZE && (
+            <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
+              <span>
+                {t("Showing {from}–{to} of {total}", {
+                  from: (page - 1) * PAGE_SIZE + 1,
+                  to: Math.min(page * PAGE_SIZE, visible.length),
+                  total: visible.length,
+                })}
+              </span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="rounded border border-gray-300 bg-white px-2 py-0.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40">{t("Previous")}</button>
+                <button type="button" onClick={() => setPage((p) => (p * PAGE_SIZE < visible.length ? p + 1 : p))} disabled={page * PAGE_SIZE >= visible.length} className="rounded border border-gray-300 bg-white px-2 py-0.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40">{t("Next")}</button>
+              </div>
+            </div>
+          )}
         </>
       )}
       {/* Clear lives outside the list so a filter that empties the view cannot strand

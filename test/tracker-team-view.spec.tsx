@@ -99,4 +99,30 @@ describe("TeamView — assign from the row", () => {
     expect(onAssign).toHaveBeenCalledWith({ id: "zm1", name: "Ravi ZM" });
     expect(screen.getByText("Priya PM")).toBeTruthy(); // still at root
   });
+
+  it("supports paginated TrackerTeamPage responses with Next/Previous", () => {
+    team.mockImplementation((managerId: string | null) => {
+      if (managerId === null) {
+        return {
+          data: {
+            items: [PM, ZM],
+            total: 120,
+            limit: 50,
+            offset: 0,
+            has_more: true,
+            roles: ["PROGRAM_MANAGER", "ZONAL_MANAGER"],
+          },
+          isLoading: false,
+        };
+      }
+      return { data: [], isLoading: false };
+    });
+
+    render(<TeamView onOpen={vi.fn()} />);
+    expect(screen.getByText("Showing 1–2 of 120")).toBeTruthy();
+    const next = screen.getByRole("button", { name: "Next" }) as HTMLButtonElement;
+    expect(next.disabled).toBe(false);
+    fireEvent.click(next);
+    expect(team).toHaveBeenLastCalledWith(null, true);
+  });
 });
